@@ -5,8 +5,13 @@ addon.ReleaseNotes = Notes
 -- Newest first. Only the latest few versions are shown; full history lives in release/.
 Notes.history = {
     {version = "0.2.8",
-        en = "• Quest items to use now get a button in the navigator, also for Classic quests where the item sits in your bags (detected from Questie, only items with a 'Use:' effect).\n• The Mark targets window shows the item only when the quest has mobs to mark; there it stays usable in combat.",
-        de = "• Zu benutzende Questgegenstände bekommen einen Knopf im Navigator, auch bei Classic-Quests, bei denen der Gegenstand in der Tasche liegt (erkannt über Questie, nur Gegenstände mit 'Benutzen:'-Effekt).\n• Das Fenster 'Ziele markieren' zeigt den Gegenstand nur, wenn die Quest Mobs zum Markieren hat; dort bleibt er im Kampf benutzbar."},
+        en = "• New languages: French, Spanish, Italian, Portuguese and Russian (Russian on Russian clients).\n• A mob that counts for two quests now shows both, e.g. 'Kill 4/10' and 'Murloc Eyes · Drop 3/8', in the Mark targets window, on the nameplate and under the objective.\n• Quest items to use get a button in the navigator, also when the item sits in your bags.",
+        de = "• Neue Sprachen: Französisch, Spanisch, Italienisch, Portugiesisch und Russisch (Russisch im russischen Spiel).\n• Ein Mob, der für zwei Quests zählt, zeigt jetzt beides, z. B. 'Töten 4/10' und 'Murlocaugen · Drop 3/8', im Fenster 'Ziele markieren', auf der Namensplakette und unter dem Ziel.\n• Zu benutzende Questgegenstände bekommen einen Knopf im Navigator, auch wenn der Gegenstand in der Tasche liegt.",
+        fr = "• Nouvelles langues : français, espagnol, italien, portugais et russe (russe sur un client russe).\n• Un monstre qui compte pour deux quêtes affiche maintenant les deux, par ex. « Tuer 4/10 » et « Yeux de murloc · Butin 3/8 », dans la fenêtre de marquage, sur la barre de nom et sous l'objectif.\n• Les objets de quête à utiliser ont un bouton dans le navigateur, même quand l'objet est dans vos sacs.",
+        es = "• Nuevos idiomas: francés, español, italiano, portugués y ruso (ruso en clientes rusos).\n• Un enemigo que cuenta para dos misiones ahora muestra ambas, p. ej. «Matar 4/10» y «Ojos de múrloc · Botín 3/8», en la ventana de marcas, en la placa de nombre y bajo el objetivo.\n• Los objetos de misión que hay que usar tienen un botón en el navegador, también si están en tus bolsas.",
+        it = "• Nuove lingue: francese, spagnolo, italiano, portoghese e russo (russo sui client russi).\n• Un mostro che conta per due missioni ora mostra entrambe, ad es. \"Uccidere 4/10\" e \"Occhi di murloc · Bottino 3/8\", nella finestra dei segni, sulla targhetta e sotto l'obiettivo.\n• Gli oggetti della missione da usare hanno un pulsante nel navigatore, anche se sono nelle borse.",
+        pt = "• Novos idiomas: francês, espanhol, italiano, português e russo (russo em clientes russos).\n• Um monstro que conta para duas missões agora mostra as duas, ex. \"Matar 4/10\" e \"Olhos de murloc · Saque 3/8\", na janela de marcas, na placa de nome e sob o objetivo.\n• Itens de missão a usar ganham um botão no navegador, mesmo quando estão nas bolsas.",
+        ru = "• Новые языки: французский, испанский, итальянский, португальский и русский (русский — в русском клиенте).\n• Противник, который нужен для двух заданий, теперь показывает оба, напр. «Убить 4/10» и «Глаза мурлоков · Добыча 3/8», в окне меток, на табличке и под целью.\n• Предметы заданий, которые нужно использовать, получают кнопку в навигаторе, даже если лежат в сумках."},
     {version = "0.2.7",
         en = "• Smooth in cities: route planning in Undercity went from about 93 ms to 10 ms per update, quest log updates from about 330 ms to 30 ms.\n• Fewer background scans for nearby quest givers while standing still.",
         de = "• Flüssig in Städten: Die Routenplanung in Undercity sank von etwa 93 ms auf 10 ms pro Aktualisierung, Questlog-Aktualisierungen von etwa 330 ms auf 30 ms.\n• Weniger Hintergrundsuchen nach Questgebern in der Nähe, wenn du stillstehst."},
@@ -56,7 +61,7 @@ function Notes.Text(version, language)
     local parts = {"Forever Quest Navigator " .. tostring(version or "")}
     for index = 1, math.min(Notes.shown, #Notes.history) do
         local entry = Notes.history[index]
-        parts[#parts + 1] = entry.version .. "\n" .. (language == "de" and entry.de or entry.en)
+        parts[#parts + 1] = entry.version .. "\n" .. (entry[language] or entry.en)
     end
     return table.concat(parts, "\n\n")
 end

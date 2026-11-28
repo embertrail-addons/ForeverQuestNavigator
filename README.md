@@ -4,7 +4,7 @@ FQN helps you choose and navigate outdoor quests in World of Warcraft Forever. I
 
 **Current release: 0.2.8.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
 
-0.2.8 adds a button for quest items you have to use, also for Classic quests where the item sits in your bags. [0.2.8 changes](release/curseforge-changelog-0.2.8.md).
+0.2.8 adds French, Spanish, Italian, Portuguese and Russian, shows clearly when a mob counts for two quests, and adds a button for quest items you have to use, also from the bags. [0.2.8 changes](release/curseforge-changelog-0.2.8.md).
 
 0.2.7 makes FQN smooth in cities: route planning in Undercity dropped from about 93 ms to 10 ms per update. [0.2.7 changes](release/curseforge-changelog-0.2.7.md).
 
@@ -48,7 +48,7 @@ Install the Forever build, then restart WoW. For a manual installation, extract 
 
 Questie and QuestieDB are optional integrations for supported objective positions, nearby offers and follow-ups. The screenshot demo requires both. FQN does not bundle, disable, uninstall or overwrite Questie. Its ZIP contains only the ForeverQuestNavigator directory. The CurseForge app and the game must use the same WoW installation.
 
-The addon targets Forever 1.60.1 (interface 16001). English and German interfaces are available. In-game quest names and objective text come from the client or Questie.
+The addon targets Forever 1.60.1 (interface 16001). The interface is available in English, German, French, Spanish, Italian and Portuguese, and in Russian on Russian clients (the default fonts of other clients lack Cyrillic letters). In-game quest names and objective text come from the client or Questie.
 
 ## Questing
 

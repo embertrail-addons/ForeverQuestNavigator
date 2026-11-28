@@ -6,6 +6,8 @@ Forever Quest Navigator (FQN) is a quest companion for **World of Warcraft: Fore
 
 ## New in 0.2.8
 
+*   **Five new languages:** French, Spanish, Italian, Portuguese and Russian (Russian on Russian clients).
+*   **One mob, two quests:** when a mob counts for two quests (for example kill murlocs and collect murloc eyes), FQN shows both with their progress in the Mark targets window, on the nameplate and under the objective.
 *   **Quest item button:** items you have to use for a quest get a button in the navigator, also when the item simply sits in your bags.
 
 ## New in 0.2.7
@@ -90,7 +92,7 @@ When **Share quest progress with my group** is enabled, FQN sends your active qu
 *   Adjust text size, width, height and background opacity; text stays readable at any opacity. Try changes in a live preview.
 *   Three color designs, high contrast and reduced colors. Quest symbols or action words.
 *   Position the navigator and arrow with guides (`/fqn arrange`), use appearance profiles and key bindings, and share display settings as a code with preview.
-*   Undo supported changes through the change history. **English and German** interfaces are available.
+*   Undo supported changes through the change history. Available in **English, German, French, Spanish, Italian, Portuguese** and **Russian** (Russian on Russian clients).
 
 ## Getting started
 
