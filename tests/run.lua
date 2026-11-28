@@ -950,6 +950,7 @@ test("Target marks list kill targets with skull and quest NPCs with star, shown 
     itemSettings.opacityPercent = 30 itemWindow:UpdateOpacity() near(itemWindow.backdropAlpha, .3)
     equal(itemWindow.itemButton.attributes.type, "item") equal(itemWindow.itemButton.attributes.item, "item:77")
     equal(itemWindow.itemButton.label.text, "Torch ×2")
+    equal(itemWindow.divider:IsShown(), true, "a line separates the item from the targets")
     assert(itemWindow.rows[1].label.text:find("3/8", 1, true))
     -- Rows cycle through the living mobs of that name shown on nameplates.
     equal(itemWindow.rows[1].attributes["fqn-unit1"], "nameplate2") equal(itemWindow.rows[1].attributes["fqn-icon"], 8)
@@ -959,6 +960,7 @@ test("Target marks list kill targets with skull and quest NPCs with star, shown 
     itemWindow:Refresh() equal(itemWindow:IsShown(), false, "an item alone does not open the window")
     list = {{name = "Marshal", icon = 1, kind = "turnIn", questID = 2}}
     itemWindow:Refresh() equal(itemWindow:IsShown(), true) equal(itemWindow.itemButton:IsShown(), false, "no item next to a turn-in NPC")
+    equal(itemWindow.divider:IsShown(), false, "no line without an item")
     extra = {} list = {} itemWindow:Refresh() equal(itemWindow:IsShown(), false) equal(itemWindow.itemButton.attributes.type, nil)
 
     -- Instances: quests listed under the dungeon heading, and the next turn-in after leaving.

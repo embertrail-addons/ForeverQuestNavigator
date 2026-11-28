@@ -135,6 +135,11 @@ function addon.CreateTargetMarkWindow(settings, source)
     item:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     item:Hide()
     frame.itemButton = item
+    -- Thin line between the quest item and the targets below it.
+    frame.divider = frame:CreateTexture(nil, "ARTWORK")
+    frame.divider:SetHeight(1)
+    frame.divider:SetColorTexture(1, 1, 1, .18)
+    frame.divider:Hide()
 
     -- Loot reminder: killed quest-item droppers that were not looted yet.
     frame.loot = addon.UI.CreateLabel(frame, "GameFontNormalSmall")
@@ -209,11 +214,15 @@ function addon.CreateTargetMarkWindow(settings, source)
             item.label:SetText((hint.name or L.QuestItemAction) .. ((hint.count or 0) > 1 and (" ×" .. hint.count) or ""))
             item:ClearAllPoints()
             item:SetPoint("TOPLEFT", 3, -top) item:SetPoint("TOPRIGHT", -3, -top)
-            top = top + ROW_HEIGHT + 2
+            top = top + ROW_HEIGHT + 3
+            self.divider:ClearAllPoints()
+            self.divider:SetPoint("TOPLEFT", 6, -top) self.divider:SetPoint("TOPRIGHT", -6, -top)
+            top = top + 4
         elseif item.assigned then
             item:SetAttribute("type", nil) item:SetAttribute("item", nil) item.assigned = nil
         end
         item:SetShown(hint ~= nil)
+        self.divider:SetShown(hint ~= nil)
         for index, row in ipairs(self.rows) do
             local entry = entries[index]
             row.entry = entry
