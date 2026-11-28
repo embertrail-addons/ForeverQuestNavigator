@@ -757,7 +757,7 @@ local function RenderQuestList(ranked, routeQuest, routeNote, routeDetails, play
         routeDetails = routeDetails .. "\n" .. advisory reason = reason .. "\n" .. advisory
     end
     if not routeNote and not (S.settings.showQuestXP and reward and reward >= xpNeeded) then routeNote = explanation end
-    local itemHint = addon.QuestItemHints.Read(C_QuestLog, quest.id, GetQuestLogSpecialItemInfo, GetItemCount)
+    local itemHint = not quest.readyToTurnIn and addon.QuestItemHints.Find(C_QuestLog, quest.id)
     if itemHint then
         local hint = L.QuestItemHint:format(itemHint.name)
         routeDetails = routeDetails and (routeDetails .. "\n" .. hint) or hint
@@ -1535,7 +1535,7 @@ BuildTargetMarkEntries = function()
     -- mobs of group members' current quests (shared marks).
     local extra = {loot = addon.NameplateMarks.LootCount()}
     if shown and not shown.readyToTurnIn and not addon.DemoMode.IsActive() then
-        extra.item = addon.QuestItemHints.Read(C_QuestLog, shown.id, GetQuestLogSpecialItemInfo, GetItemCount, IsQuestLogSpecialItemInRange)
+        extra.item = addon.QuestItemHints.Find(C_QuestLog, shown.id)
     end
     if addon.GroupSync.Showing(S.settings) then
         extra.shared = {}

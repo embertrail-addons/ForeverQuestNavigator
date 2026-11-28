@@ -21,7 +21,7 @@ function addon.CreateQuestItemButton(owner, parent)
     function controller:Read()
         if not self.quest or self.quest.readyToTurnIn or owner.detour or owner.recoveryState then return end
         if addon.DemoMode and addon.DemoMode.IsActive() then return end
-        return addon.QuestItemHints.Read(C_QuestLog, self.quest.id, GetQuestLogSpecialItemInfo, GetItemCount, IsQuestLogSpecialItemInRange)
+        return addon.QuestItemHints.Find(C_QuestLog, self.quest.id)
     end
     function controller:CreateClick()
         if self.button or Combat() or not RegisterStateDriver then return end

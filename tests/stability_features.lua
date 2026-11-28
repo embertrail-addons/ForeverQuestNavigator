@@ -337,6 +337,35 @@ return function(test, addon, equal, near)
         local unknown = Value.Minutes(buzzards, {yards = 350}, nil, model)
         near(known, unknown)
     end)
+    test("Usable quest items in the bags are offered when the quest log has none", function()
+        -- Classic quests rarely link a quest-log item; the item to use sits in the bags.
+        local Hints = addon.QuestItemHints
+        local queries = 0
+        local db = {sourceItemId = function(id) if id == 1 then queries = queries + 1 end return id == 1 and 501 or nil end,
+            requiredSourceItems = function(id) return id == 1 and {502, 501} or id == 2 and {503} or nil end}
+        local bags = {[501] = 1, [502] = 3, [503] = 0}
+        local spells = {[502] = "Throw Torch", [503] = "Signal"}
+        local lookups = {db = db, count = function(id) return bags[id] or 0 end, spell = function(id) return spells[id] end,
+            info = function(id) return "Item " .. id, "|Hitem:" .. id .. "|h[Item " .. id .. "]|h" end,
+            icon = function() return 134400 end, range = function() return 1 end}
+        local hint = Hints.ReadBag(1, lookups)
+        equal(hint.id, 502, "501 has no use effect, 502 is usable and in the bags")
+        equal(hint.count, 3) equal(hint.bagItem, true) equal(hint.inRange, true) equal(hint.name, "Item 502")
+        equal(Hints.ReadBag(2, lookups), nil, "a usable item that is not in the bags is not offered")
+        equal(Hints.ReadBag(3, lookups), nil)
+        Hints.ReadBag(1, lookups) Hints.ReadBag(1, lookups)
+        equal(queries, 1, "candidate items are looked up once per quest")
+        -- The quest-log item wins when the client offers one.
+        local api = {GetLogIndexForQuestID = function() return 4 end}
+        local logHint = Hints.Read(api, 1, function() return "|Hitem:777|h[Log item]|h", 1 end, function() return 1 end)
+        equal(logHint.id, 777)
+        -- Bag items use the item cooldown.
+        local previous = GetItemCooldown
+        GetItemCooldown = function(id) equal(id, 502) return 100, 30 end
+        local start, duration, remaining = Hints.Cooldown(hint, nil, 110)
+        equal(start, 100) equal(duration, 30) equal(remaining, 20)
+        GetItemCooldown = previous
+    end)
     test("Questie results are kept while only kill counts change", function()
         local Integration = addon.QuestieIntegration
         local goals = {[1] = {{finished = false, numFulfilled = 3}, {finished = true}}, [2] = {{finished = false}}}
