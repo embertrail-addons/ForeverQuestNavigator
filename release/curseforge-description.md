@@ -4,6 +4,10 @@
 
 Forever Quest Navigator (FQN) is a quest companion for **World of Warcraft: Forever 1.60.1**. It compares your accepted quests across zone borders, shows where to go next and guides you there. You stay in control: FQN never accepts, completes or turns in quests for you.
 
+## New in 0.2.8
+
+*   **Quest item button:** items you have to use for a quest get a button in the navigator, also when the item simply sits in your bags.
+
 ## New in 0.2.7
 
 *   **Smooth in cities:** route planning in Undercity dropped from about 93 ms to 10 ms per update.

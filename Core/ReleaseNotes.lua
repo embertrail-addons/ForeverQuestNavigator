@@ -4,6 +4,9 @@ addon.ReleaseNotes = Notes
 
 -- Newest first. Only the latest few versions are shown; full history lives in release/.
 Notes.history = {
+    {version = "0.2.8",
+        en = "• Quest items to use now get a button in the navigator, also for Classic quests where the item sits in your bags (detected from Questie, only items with a 'Use:' effect).\n• The Mark targets window shows the item only when the quest has mobs to mark; there it stays usable in combat.",
+        de = "• Zu benutzende Questgegenstände bekommen einen Knopf im Navigator, auch bei Classic-Quests, bei denen der Gegenstand in der Tasche liegt (erkannt über Questie, nur Gegenstände mit 'Benutzen:'-Effekt).\n• Das Fenster 'Ziele markieren' zeigt den Gegenstand nur, wenn die Quest Mobs zum Markieren hat; dort bleibt er im Kampf benutzbar."},
     {version = "0.2.7",
         en = "• Smooth in cities: route planning in Undercity went from about 93 ms to 10 ms per update, quest log updates from about 330 ms to 30 ms.\n• Fewer background scans for nearby quest givers while standing still.",
         de = "• Flüssig in Städten: Die Routenplanung in Undercity sank von etwa 93 ms auf 10 ms pro Aktualisierung, Questlog-Aktualisierungen von etwa 330 ms auf 30 ms.\n• Weniger Hintergrundsuchen nach Questgebern in der Nähe, wenn du stillstehst."},
