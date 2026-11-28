@@ -192,6 +192,7 @@ function addon.CreateTargetMarkWindow(settings, source)
             end
         end
         local signature = addon.TargetMarks.Signature(entries) .. "|units:" .. table.concat(unitKey, ";") .. "|item:" .. tostring(hint and hint.id)
+            .. ":" .. tostring(hint and hint.name)
             .. ":" .. tostring(hint and hint.count) .. "|loot:" .. lootCount
         if signature == self.signature then return end
         self.signature, self.entries = signature, entries
