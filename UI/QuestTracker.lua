@@ -533,7 +533,13 @@ function addon.CreateQuestTracker(settings, actions, version)
                 row.label:ClearAllPoints() row.label:SetPoint("TOPLEFT", 8, -captionHeight - 2)
                 row.label:SetPoint("TOPRIGHT", row.counter:IsShown() and -row.counter:GetStringWidth() - 12 or -4, -captionHeight - 2)
                 row.counter:ClearAllPoints() row.counter:SetPoint("TOPRIGHT", -4, -captionHeight - 2)
-                local height = captionHeight + math.max(15, row.label:GetStringHeight(), row.counter:GetStringHeight()) + (row.fraction and 7 or 4)
+                local height = captionHeight + math.max(15, row.label:GetStringHeight(), row.counter:GetStringHeight())
+                if row.shared:IsShown() then
+                    row.shared:ClearAllPoints()
+                    row.shared:SetPoint("TOPLEFT", 14, -height) row.shared:SetPoint("TOPRIGHT", -4, -height)
+                    height = height + row.shared:GetStringHeight() + 1
+                end
+                height = height + (row.fraction and 7 or 4)
                 if row.fraction then row.bar:SetWidth(math.max(0.1, (body:GetWidth() - 40) * row.fraction)) end
                 row:SetHeight(height)
                 detailsBottom = detailsBottom + height
@@ -945,6 +951,8 @@ function addon.CreateQuestTracker(settings, actions, version)
             end
             local description, counter, fraction = addon.TrackerPresentation.ObjectiveProgress(goal)
             row.label:SetText(description)
+            row.shared:SetText(goal.sharedText or "")
+            row.shared:SetShown(goal.sharedText ~= nil and not goal.finished and not goal.avoided)
             row.counter:SetText(counter or "") row.counter:SetShown(counter ~= nil)
             row.counter:SetTextColor(addon.UI.Theme.Color((goal.finished or goal.avoided) and "muted" or (active and "heading" or "text")))
             row.fraction = fraction

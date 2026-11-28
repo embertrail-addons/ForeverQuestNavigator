@@ -113,7 +113,8 @@ function Presentation.SameTargets(a, b)
         local other = b[index]
         if goal.index ~= other.index or goal.text ~= other.text or goal.finished ~= other.finished
             or goal.numFulfilled ~= other.numFulfilled or goal.numRequired ~= other.numRequired
-            or goal.selectable ~= other.selectable or goal.avoided ~= other.avoided then return false end
+            or goal.selectable ~= other.selectable or goal.avoided ~= other.avoided
+            or goal.sharedText ~= other.sharedText then return false end
     end
     return true
 end

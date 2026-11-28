@@ -560,13 +560,9 @@ local function ContextNote(quest, routeNote, routeQuest, tourID, playerLevel)
     local feedback = S.navigationSnapshot.feedback and S.navigationSnapshot.feedback[quest.id]
     if feedback then routeNote = (routeNote and (routeNote .. " · ") or "") .. L.FeedbackActive summaryImportant = true end
     -- Mobs here also count for other open quests (for example kill murlocs + collect murloc eyes).
+    -- The details ("Murloc Eyes · Drop 3/8") are shown under the matching objective line.
     local sharing = not quest.readyToTurnIn and addon.TargetMarks.SharedQuests(S.insights.combatMarkers, quest.id, S.eligibleQuests)
-    if sharing and #sharing > 0 then
-        local titles = {}
-        for index, other in ipairs(sharing) do if index <= 2 then titles[index] = other.title end end
-        routeNote = (routeNote and (routeNote .. " · ") or "") .. L.SharedMobs:format(table.concat(titles, ", "))
-        summaryImportant = true
-    end
+    if sharing and #sharing > 0 then summaryImportant = true end
     local mates = addon.GroupSync.Showing(S.settings) and addon.GroupSync.Describe(quest.id)
     if mates then routeNote = (routeNote and (routeNote .. " · ") or "") .. L.GroupSyncMates:format(mates) end
     if quest.readyToTurnIn and S.navigationSnapshot.capacity and (S.navigationSnapshot.capacity.full or S.navigationSnapshot.capacity.reserveNeeded) then
@@ -708,6 +704,17 @@ local function RenderQuestList(ranked, routeQuest, routeNote, routeDetails, play
     end
     local rawObjectives = C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(quest.id)
     local targets = GetObjectiveTargets(quest, rawObjectives)
+    if targets and not quest.readyToTurnIn then
+        local _, byObjective = addon.TargetMarks.SharedDetails(S.insights.combatMarkers, quest.id, S.eligibleQuests,
+            function(id) return C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) end)
+        for _, goal in ipairs(targets) do
+            local lines = {}
+            for index, record in ipairs(not goal.finished and byObjective[goal.index] or {}) do
+                if index <= 2 then lines[index] = L.SharedObjective:format(addon.TargetMarks.SharedText(record, L)) end
+            end
+            goal.sharedText = #lines > 0 and table.concat(lines, "\n") or nil
+        end
+    end
     local hasMap = destination ~= nil
     local text = quest.readyToTurnIn and L.ReadyToTurnIn or (not targets and L.SeeQuestLog or "")
     if quest.special and quest.readyToTurnIn and not (destination and destination.target) then text = text .. "\n" .. L.SpecialTurnInUnknown end
@@ -1570,13 +1577,13 @@ BuildTargetMarkEntries = function()
         objectives = function(id) return C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) end,
         finisher = function(id) return integration.QuestNpcName(id, "finishedBy") end,
     })
-    -- Mobs that also count for other open quests: "also for: Murloc Eyes".
+    -- Mobs that also count for other open quests ("Murloc Eyes · Drop 3/8"), and mobs that
+    -- stay marked for those quests after the shown quest no longer needs them.
     if shown then
-        local _, byNpc = addon.TargetMarks.SharedQuests(relations, shown.id, S.eligibleQuests)
-        for _, entry in ipairs(entries) do
-            local titles = entry.npcID and byNpc[entry.npcID]
-            if titles then entry.alsoFor = table.concat(titles, ", ") end
-        end
+        S.insights.sharedMemory = S.insights.sharedMemory or {}
+        addon.TargetMarks.Annotate(entries, {relations = relations, shownID = shown.id, quests = S.eligibleQuests,
+            objectives = function(id) return C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) end,
+            npcName = integration.NpcName, memory = S.insights.sharedMemory, L = L})
     end
     -- Danger: elite mobs or mobs three or more levels above the player; told once per quest.
     local level = UnitLevel and UnitLevel("player")

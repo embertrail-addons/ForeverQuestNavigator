@@ -46,6 +46,17 @@ end
 
 local function Alive(unit) return not (UnitIsDead and UnitIsDead(unit)) end
 
+-- "4/10 · 3/8": the shown quest's progress, then (in blue) what the same mob brings for
+-- the other open quests.
+function Marks.ProgressText(entry)
+    local parts = {}
+    if entry.progress then parts[1] = entry.progress end
+    for index, record in ipairs(entry.also or {}) do
+        if index <= 2 and record.progress then parts[#parts + 1] = "|cff66ccff" .. record.progress .. "|r" end
+    end
+    return table.concat(parts, " · ")
+end
+
 -- Shows or hides the badge for one nameplate unit. A unit carrying a real raid icon needs
 -- no badge: Blizzard already draws that icon on its nameplate.
 function Marks.Update(unit)
@@ -61,7 +72,7 @@ function Marks.Update(unit)
         local badge = Badge(plate)
         badge.icon:SetTexture(ICON:format(entry and entry.icon or addon.TargetMarks.SKULL))
         badge.icon:SetAlpha(entry and 1 or .55)
-        badge.progress:SetText(entry and entry.progress or member or "")
+        badge.progress:SetText(entry and Marks.ProgressText(entry) or member or "")
         badge:Show()
     elseif badges[plate] then
         badges[plate]:Hide()

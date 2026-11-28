@@ -106,6 +106,123 @@ function Marks.SharedQuests(relations, questID, quests)
     return others, byNpc
 end
 
+-- Item name of an item objective ("Murloc Eye: 3/8" -> "Murloc Eye"), nil otherwise.
+function Marks.GoalItem(goal)
+    if not (goal and goal.type == "item" and type(goal.text) == "string") then return end
+    local item = goal.text:gsub("%s*:?%s*%d+%s*/%s*%d+%s*$", "")
+    if item ~= "" then return item end
+end
+
+-- What the same mobs bring for the other open quests: kill or drop, and that quest's progress.
+-- objectives(questID) returns C_QuestLog-style goals. Returns
+--   byNpc[npcID]          = {{questID, title, kind = "kill"|"loot", item, progress}, ...}
+--   byObjective[index]    = the same records for each objective of questID that the mob serves
+function Marks.SharedDetails(relations, questID, quests, objectives)
+    local mine, byNpc, byObjective = {}, {}, {}
+    relations = relations or {}
+    for _, relation in ipairs(relations[questID] or {}) do
+        mine[relation.npcID] = mine[relation.npcID] or {}
+        local list = mine[relation.npcID]
+        list[#list + 1] = relation.objectiveIndex
+    end
+    local function Add(target, key, record)
+        target.keys = target.keys or {}
+        if target.keys[key] then return end
+        target.keys[key] = true
+        target[#target + 1] = record
+    end
+    for _, quest in ipairs(quests or {}) do
+        if quest.id ~= questID and not quest.readyToTurnIn then
+            local goals
+            for _, relation in ipairs(relations[quest.id] or {}) do
+                local indexes = mine[relation.npcID]
+                if indexes then
+                    goals = goals or objectives and objectives(quest.id) or {}
+                    local goal = goals[relation.objectiveIndex]
+                    local item = Marks.GoalItem(goal)
+                    local record = {questID = quest.id, title = quest.title, kind = item and "loot" or "kill",
+                        item = item, progress = Marks.Progress(goal)}
+                    local key = quest.id .. ":" .. tostring(relation.objectiveIndex)
+                    byNpc[relation.npcID] = byNpc[relation.npcID] or {}
+                    Add(byNpc[relation.npcID], key, record)
+                    for _, index in ipairs(indexes) do
+                        byObjective[index] = byObjective[index] or {}
+                        Add(byObjective[index], key, record)
+                    end
+                end
+            end
+        end
+    end
+    for _, list in pairs(byNpc) do list.keys = nil end
+    for _, list in pairs(byObjective) do list.keys = nil end
+    return byNpc, byObjective
+end
+
+-- "Murloc Eyes · Drop 3/8" for one record of SharedDetails.
+function Marks.SharedText(record, L)
+    local text = (L["SharedKind_" .. record.kind] or "") .. (record.progress and (" " .. record.progress) or "")
+    return (record.title or "") .. " · " .. text
+end
+
+-- Adds entry.also (records of SharedDetails) and entry.alsoFor (tooltip/signature text) to the
+-- entries of the shown quest. memory[shownID] remembers which mobs were shared while that quest
+-- is shown: once its own objective for a mob is done (for example kills 10/10) while another
+-- quest still needs the same mob (drops 3/8), the mob stays listed for that other quest.
+-- input: relations, shownID, quests, objectives(questID), npcName(npcID), memory, L
+function Marks.Annotate(entries, input)
+    local byNpc = Marks.SharedDetails(input.relations, input.shownID, input.quests, input.objectives)
+    for key in pairs(input.memory) do if key ~= input.shownID then input.memory[key] = nil end end
+    local remembered = input.memory[input.shownID] or {}
+    input.memory[input.shownID] = remembered
+    local function Describe(entry, list)
+        local lines = {}
+        for index, record in ipairs(list) do lines[index] = Marks.SharedText(record, input.L) end
+        entry.also, entry.alsoFor = list, table.concat(lines, ", ")
+    end
+    local present = {}
+    for _, entry in ipairs(entries) do
+        local list = entry.npcID and byNpc[entry.npcID]
+        if list then Describe(entry, list) remembered[entry.npcID] = true end
+        if entry.npcID then present[entry.npcID] = true end
+    end
+    -- Remembered mobs the shown quest no longer lists: keep them for the quests still needing them.
+    local byQuest = {}
+    for _, quest in ipairs(input.quests or {}) do byQuest[quest.id] = quest end
+    local names = {}
+    for _, entry in ipairs(entries) do names[entry.name] = true end
+    for npcID in pairs(remembered) do
+        if not present[npcID] and #entries < (input.limit or Marks.LIMIT) then
+            local list = {}
+            for questID, relations in pairs(input.relations or {}) do
+                local quest = byQuest[questID]
+                if questID ~= input.shownID and quest and not quest.readyToTurnIn then
+                    for _, relation in ipairs(relations) do
+                        if relation.npcID == npcID then
+                            local goal = (input.objectives(questID) or {})[relation.objectiveIndex]
+                            local item = Marks.GoalItem(goal)
+                            list[#list + 1] = {questID = questID, title = quest.title, kind = item and "loot" or "kill",
+                                item = item, progress = Marks.Progress(goal)}
+                        end
+                    end
+                end
+            end
+            local name = #list > 0 and input.npcName and input.npcName(npcID)
+            if name and not names[name] then
+                table.sort(list, function(a, b) return a.questID < b.questID end)
+                local first = list[1]
+                local entry = {name = name, icon = Marks.SKULL, kind = first.kind, questID = first.questID,
+                    title = first.title, item = first.item, npcID = npcID, carried = true}
+                Describe(entry, list)
+                entries[#entries + 1] = entry
+                names[name] = true
+            elseif not name then
+                remembered[npcID] = nil
+            end
+        end
+    end
+    return entries
+end
+
 -- Count of other open quests sharing mobs, per quest (ranking input).
 function Marks.SharedCounts(relations, quests)
     local counts

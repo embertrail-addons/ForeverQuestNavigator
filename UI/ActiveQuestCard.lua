@@ -52,6 +52,11 @@ function addon.CreateObjectiveRow(parent, actions)
     row.caption:SetPoint("TOPLEFT", 8, -2)
     row.caption:SetMaxLines(2)
     row.caption:SetJustifyH("LEFT")
+    -- Same mobs, other quest: "+ Murloc Eyes · Drop 3/8" under the objective, in blue.
+    row.shared = addon.UI.CreateLabel(row, "GameFontHighlightSmall")
+    row.shared:SetJustifyH("LEFT")
+    row.shared:SetTextColor(.4, .8, 1)
+    row.shared:Hide()
     row.counter = addon.UI.CreateLabel(row, "GameFontHighlightSmall")
     row.counter:SetJustifyH("RIGHT")
     row.barBackground = row:CreateTexture(nil, "BACKGROUND")
@@ -74,6 +79,7 @@ function addon.CreateObjectiveRow(parent, actions)
         if self.goal.selectable then
             detail = detail .. "\n" .. (self.goal.avoided and L.RestoreObjectiveHint or L.AvoidObjectiveHint)
         end
+        if self.goal.sharedText then detail = self.goal.sharedText .. (detail and ("\n" .. detail) or "") end
         ShowTextTooltip(self, self.goal.text, detail)
     end)
     row:SetScript("OnLeave", HideTextTooltip)

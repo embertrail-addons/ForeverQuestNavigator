@@ -160,12 +160,19 @@ function addon.CreateTargetMarkWindow(settings, source)
         row.cycles = addon.TargetMarks.WrapCycle(row, frame.cycleHandler)
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(13, 13)
-        row.icon:SetPoint("LEFT", 2, 0)
+        row.icon:SetPoint("TOPLEFT", 2, -2)
         row.label = addon.UI.CreateLabel(row, "GameFontHighlightSmall")
         row.label:SetPoint("LEFT", row.icon, "RIGHT", 4, 0)
         row.label:SetPoint("RIGHT", -2, 0)
         row.label:SetJustifyH("LEFT")
         row.label:SetMaxLines(1)
+        -- Same mob, other quest: "» Murloc Eyes · Drop 3/8" under the row, in blue.
+        row.also = addon.UI.CreateLabel(row, "GameFontHighlightSmall")
+        row.also:SetPoint("TOPLEFT", row.icon, "BOTTOMLEFT", 6, -3)
+        row.also:SetPoint("RIGHT", -2, 0)
+        row.also:SetJustifyH("LEFT")
+        row.also:SetTextColor(.4, .8, 1)
+        row.also:Hide()
         local highlight = row:CreateTexture(nil, "HIGHLIGHT")
         highlight:SetAllPoints()
         highlight:SetColorTexture(1, 1, 1, .08)
@@ -231,14 +238,24 @@ function addon.CreateTargetMarkWindow(settings, source)
                 row.icon:SetTexture(ICON:format(entry.icon))
                 -- Progress, danger and respawn at a glance; the dropped item is in the tooltip.
                 local text = entry.danger and ("|cffff5555" .. entry.name .. "|r") or entry.name
+                -- With a second quest on the same mob, name what it brings for this one too.
+                local kind = entry.also and not entry.carried and L["SharedKind_" .. entry.kind]
+                if kind then text = text .. " |cff9d9d9d" .. kind .. "|r" end
                 if entry.progress then text = text .. " |cff9d9d9d" .. entry.progress .. "|r" end
                 if entry.danger then text = text .. " |cffff5555" .. entry.danger .. "|r" end
                 if entry.respawn then text = text .. " |cff9d9d9d" .. entry.respawn .. "|r" end
-                if entry.alsoFor then text = text .. " |cff66ccff+1|r" end
                 row.label:SetText(text)
+                local lines = {}
+                for position, record in ipairs(entry.also or {}) do
+                    if position <= 2 then lines[position] = "» " .. addon.TargetMarks.SharedText(record, L) end
+                end
+                row.also:SetText(table.concat(lines, "\n"))
+                row.also:SetShown(#lines > 0)
+                local height = ROW_HEIGHT + #lines * (ROW_HEIGHT - 3)
+                row:SetHeight(height)
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT", 3, -top) row:SetPoint("TOPRIGHT", -3, -top)
-                top = top + ROW_HEIGHT
+                top = top + height
             end
             row:SetShown(entry ~= nil)
         end

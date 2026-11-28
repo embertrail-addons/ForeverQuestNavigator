@@ -998,6 +998,84 @@ test("Target marks list kill targets with skull and quest NPCs with star, shown 
     window:SetEnabled(false) equal(window:IsShown(), false) equal(window.ticker:IsShown(), false)
 end)
 
+test("A mob that serves two quests shows both: kind and progress in window, nameplate and navigator", function()
+    local frames, createFrame, createFont = mockUI()
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local Marks, L = ui.TargetMarks, ui.L
+    -- Quest 1 kills murlocs (npc 50), quest 2 collects murloc eyes from the same murlocs.
+    local quests = {{id = 1, title = "Murloc Hunt"}, {id = 2, title = "Murloc Eyes"}, {id = 3, title = "Wolves"}}
+    local goals = {
+        [1] = {{type = "monster", text = "Murloc slain: 4/10", numFulfilled = 4, numRequired = 10}},
+        [2] = {{type = "item", text = "Murloc Eye: 3/8", numFulfilled = 3, numRequired = 8}},
+        [3] = {{type = "monster", text = "Wolf slain: 1/5", numFulfilled = 1, numRequired = 5}},
+    }
+    local relations = {[1] = {{objectiveIndex = 1, npcID = 50}}, [2] = {{objectiveIndex = 1, npcID = 50}},
+        [3] = {{objectiveIndex = 1, npcID = 60}}}
+    local function Objectives(id) return goals[id] end
+    local byNpc, byObjective = Marks.SharedDetails(relations, 1, quests, Objectives)
+    equal(#byNpc[50], 1) equal(byNpc[50][1].kind, "loot") equal(byNpc[50][1].item, "Murloc Eye")
+    equal(byNpc[50][1].progress, "3/8") equal(byNpc[60], nil)
+    equal(Marks.SharedText(byObjective[1][1], L), "Murloc Eyes · Drop 3/8")
+
+    local memory = {}
+    local function Entries(shownID)
+        local entries = shownID == 1 and #relations[1] > 0
+            and {{name = "Murloc", icon = 8, kind = "kill", questID = 1, title = "Murloc Hunt", progress = "4/10", npcID = 50}} or {}
+        return Marks.Annotate(entries, {relations = relations, shownID = shownID, quests = quests, objectives = Objectives,
+            npcName = function(id) return id == 50 and "Murloc" or nil end, memory = memory, L = L})
+    end
+    local entries = Entries(1)
+    equal(entries[1].also[1].title, "Murloc Eyes") equal(entries[1].alsoFor, "Murloc Eyes · Drop 3/8")
+
+    -- Window: the kind on the mob row and a blue second line for the other quest.
+    local list = entries
+    local window = ui.CreateTargetMarkWindow({}, function() return list end)
+    window:SetEnabled(true)
+    local row = window.rows[1]
+    assert(row.label.text:find("Kill", 1, true)) assert(row.label.text:find("4/10", 1, true))
+    equal(row.also:IsShown(), true) equal(row.also.text, "» Murloc Eyes · Drop 3/8")
+    assert(row.height > 16, "the row grows for the second line")
+
+    -- Nameplate: both progress values, the other quest's in blue.
+    equal(ui.NameplateMarks.ProgressText(entries[1]), "4/10 · |cff66ccff3/8|r")
+    equal(ui.NameplateMarks.ProgressText({progress = "2/6"}), "2/6")
+
+    -- Kills done: the murloc stays listed for the eyes, with only what is still open.
+    relations[1] = {}
+    goals[1][1].numFulfilled, goals[1][1].finished = 10, true
+    entries = Entries(1)
+    equal(#entries, 1) equal(entries[1].name, "Murloc") equal(entries[1].carried, true)
+    equal(entries[1].kind, "loot") equal(entries[1].questID, 2) equal(entries[1].progress, nil)
+    equal(entries[1].alsoFor, "Murloc Eyes · Drop 3/8")
+    equal(ui.NameplateMarks.ProgressText(entries[1]), "|cff66ccff3/8|r")
+    list = entries window:Refresh()
+    equal(row.label.text, "Murloc") equal(row.also.text, "» Murloc Eyes · Drop 3/8")
+    -- Another quest shown: nothing carried over from the murlocs.
+    equal(#Entries(3), 0)
+    equal(#Entries(1), 0, "the memory belongs to the quest that was shown")
+    -- Eyes collected too: nothing left to carry.
+    relations[1] = {{objectiveIndex = 1, npcID = 50}}
+    Entries(1) relations[1] = {} relations[2] = {}
+    equal(#Entries(1), 0)
+
+    -- Navigator: the line under the objective says what the same mobs bring for the other quest.
+    local open = {{type = "monster", text = "Murloc slain: 4/10", numFulfilled = 4, numRequired = 10}}
+    local targets = ui.TrackerPresentation.Targets({id = 1}, open, nil, nil, {}, nil)
+    local copy = ui.TrackerPresentation.Targets({id = 1}, open, nil, nil, {}, nil)
+    copy[1].sharedText = L.SharedObjective:format("Murloc Eyes · Drop 3/8")
+    equal(ui.TrackerPresentation.SameTargets(targets, copy), false, "a new shared line re-renders the objectives")
+    equal(copy[1].sharedText, "Also: Murloc Eyes · Drop 3/8")
+    env.GameTooltip = { SetOwner = noOp, SetText = noOp, AddLine = noOp, Show = noOp, Hide = noOp, IsOwned = function() return false end }
+    local tracker = ui.CreateQuestTracker({ x = 0, y = 0, opacityPercent = 80 }, {}, "0.2.8")
+    tracker:Render({ id = 1, title = "Murloc Hunt", level = 10 }, "", {}, {}, false, nil, nil, nil, nil, nil, nil, copy)
+    local goalRow = tracker.goalRows[1]
+    equal(goalRow.shared:IsShown(), true) equal(goalRow.shared.text, "Also: Murloc Eyes · Drop 3/8")
+    tracker:Render({ id = 1, title = "Murloc Hunt", level = 10 }, "", {}, {}, false, nil, nil, nil, nil, nil, nil, targets)
+    equal(goalRow.shared:IsShown(), false)
+end)
+
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()
     local env = setmetatable({
