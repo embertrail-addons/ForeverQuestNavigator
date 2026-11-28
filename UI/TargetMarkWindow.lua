@@ -181,8 +181,13 @@ function addon.CreateTargetMarkWindow(settings, source)
         if self.enabled and settings.displayMode ~= "off" and not addon.TargetMarks.Hidden() then entries, extra = source() end
         entries, extra = entries or {}, extra or {}
         local hint, lootCount = extra.item, extra.loot or 0
-        -- Only there while the active quest has targets or an item; secure frames change only out of combat.
-        self:SetShown(#entries > 0 or hint ~= nil)
+        -- The quest item belongs here only next to mobs to mark (it stays usable in combat here,
+        -- unlike the navigator's); quests without mobs keep it in the navigator only.
+        local hasMobs = false
+        for _, entry in ipairs(entries) do if entry.kind ~= "turnIn" then hasMobs = true break end end
+        if not hasMobs then hint = nil end
+        -- Only there while the active quest has targets; secure frames change only out of combat.
+        self:SetShown(#entries > 0)
         -- Candidate units per mob row (living nameplates with that name) for click cycling.
         local unitKey = {}
         for index, entry in ipairs(entries) do

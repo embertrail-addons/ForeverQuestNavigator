@@ -954,9 +954,12 @@ test("Target marks list kill targets with skull and quest NPCs with star, shown 
     -- Rows cycle through the living mobs of that name shown on nameplates.
     equal(itemWindow.rows[1].attributes["fqn-unit1"], "nameplate2") equal(itemWindow.rows[1].attributes["fqn-icon"], 8)
     assert(itemWindow.loot:IsShown()) assert(itemWindow.loot.text:find("2", 1, true))
+    -- Without mobs to mark the item stays in the navigator only.
     list = {} extra = {item = {id = 77, name = "Torch", count = 1}}
-    itemWindow:Refresh() equal(itemWindow:IsShown(), true, "a usable quest item alone keeps the window")
-    extra = {} itemWindow:Refresh() equal(itemWindow:IsShown(), false) equal(itemWindow.itemButton.attributes.type, nil)
+    itemWindow:Refresh() equal(itemWindow:IsShown(), false, "an item alone does not open the window")
+    list = {{name = "Marshal", icon = 1, kind = "turnIn", questID = 2}}
+    itemWindow:Refresh() equal(itemWindow:IsShown(), true) equal(itemWindow.itemButton:IsShown(), false, "no item next to a turn-in NPC")
+    extra = {} list = {} itemWindow:Refresh() equal(itemWindow:IsShown(), false) equal(itemWindow.itemButton.attributes.type, nil)
 
     -- Instances: quests listed under the dungeon heading, and the next turn-in after leaving.
     local Instance, L = ui.InstanceQuests, ui.L
