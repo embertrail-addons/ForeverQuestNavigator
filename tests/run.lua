@@ -1031,11 +1031,38 @@ test("German UI uses the client locale and preserves quest text", function()
     equal(tooltipText, "Einstellungen")
     equal(tracker.routeMap.text, "Karte")
     env.GetLocale = function() return "frFR" end
+    equal(loadAddon(env, false).L.Settings, "Réglages")
+    env.GetLocale = function() return "koKR" end
     equal(loadAddon(env, false).L.Settings, "Settings")
     localized.SetLanguage("deDE")
     equal(localized.L.Settings, "Einstellungen")
     localized.SetLanguage("auto")
     equal(localized.L.Settings, "Settings")
+end)
+
+test("Bundled languages load, follow client aliases and keep Russian to Russian clients", function()
+    local _, createFrame, createFont = mockUI()
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GetLocale = function() return "ruRU" end }, { __index = _G })
+    local russian = loadAddon(env, false)
+    equal(russian.L.Settings, "Настройки")
+    equal(russian.LanguageAvailable("ruRU"), true)
+    for _, code in ipairs({ "frFR", "esES", "itIT", "ptBR" }) do
+        equal(russian.LanguageAvailable(code), true)
+        russian.SetLanguage(code)
+        equal(russian.L.QuestNumber:format(7):find("7", 1, true) ~= nil, true)
+    end
+    russian.SetLanguage("itIT")
+    equal(russian.L.Settings, "Impostazioni")
+    env.GetLocale = function() return "esMX" end
+    equal(loadAddon(env, false).L.Settings, "Ajustes")
+    env.GetLocale = function() return "ptPT" end
+    equal(loadAddon(env, false).L.Settings, "Configurações")
+    env.GetLocale = function() return "enUS" end
+    local english = loadAddon(env, false)
+    equal(english.LanguageAvailable("ruRU"), false)
+    english.SetLanguage("ruRU")
+    equal(english.L.Settings, "Settings")
 end)
 
 test("TOC startup and quest events update the tracker with or without optional addons", function()
@@ -1317,10 +1344,10 @@ test("TOC startup and quest events update the tracker with or without optional a
                     return
                 end
                 equal(setting, settingsByKey.language)
-                equal(#options, 3)
-                equal(options[1].value, "auto")
-                equal(options[2].value, "deDE")
-                equal(options[3].value, "enUS")
+                -- auto, Deutsch, English, then the added languages; Russian only on a Russian client.
+                local values = {}
+                for index, option in ipairs(options) do values[index] = option.value end
+                equal(table.concat(values, ","), "auto,deDE,enUS,frFR,esES,itIT,ptBR")
             end,
             CreateCheckbox = function(owner, registeredSetting)
                 equal(owner, category)
@@ -3644,7 +3671,7 @@ test("TOC startup and quest events update the tracker with or without optional a
         quick.search:SetText("Language") quick.search.scripts.OnTextChanged()
         equal(quick.rows[1].entry.key, "language") assert(quick.rows[1].choose:IsShown())
         local previousLanguage = env.ForeverQuestNavigatorDB.language
-        quick.rows[1].choose:Click() equal(#historyMenu.entries, 3)
+        quick.rows[1].choose:Click() equal(#historyMenu.entries, 7) -- auto, de, en, fr, es, it, pt-BR
         for _, entry in ipairs(historyMenu.entries) do if entry.label:find("Deutsch", 1, true) then entry.restore() break end end
         equal(env.ForeverQuestNavigatorDB.language, "deDE")
         settingsByKey.language:SetValue(previousLanguage)

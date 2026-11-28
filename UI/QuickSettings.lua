@@ -19,7 +19,11 @@ end
 local function Display(entry, value)
     if entry.key == "repeatablePolicy" then return L["RepeatableShort_" .. value] end
     if entry.key == "theme" then return L["Design_" .. value] end
-    if entry.key == "language" then return value == "auto" and L.AutoShort or value == "deDE" and "Deutsch" or "English" end
+    if entry.key == "language" then
+        if value == "auto" then return L.AutoShort end
+        for _, language in ipairs(addon.Languages) do if language.code == value then return language.name end end
+        return "English"
+    end
     if entry.key == "detailMode" then return value == "compact" and L.DetailCompact or L.DetailDetailed end
     if entry.key == "navigatorView" then return L["NavigatorView_" .. value] end
     if entry.key == "opacityPercent" or entry.key == "fontPercent" then return tostring(value) .. "%" end

@@ -16,7 +16,9 @@ end
 -- limits: DEFAULT_OPACITY, DEFAULT_OFFER_RADIUS, MAX_OFFER_RADIUS.
 -- isNew: true when no saved settings existed (fresh install).
 function Defaults.Normalize(settings, limits, isNew)
-    if settings.language ~= "deDE" and settings.language ~= "enUS" then settings.language = "auto" end
+    local knownLanguage = false
+    for _, language in ipairs(addon.Languages or {}) do if language.code == settings.language then knownLanguage = true end end
+    if not knownLanguage then settings.language = "auto" end
     settings.showUpdateNotes = On(settings.showUpdateNotes)
     settings.x = Finite(settings.x) and settings.x or 0
     settings.y = Finite(settings.y) and settings.y or 140

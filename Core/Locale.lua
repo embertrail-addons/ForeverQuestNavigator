@@ -645,7 +645,7 @@ local english = {
     HighContrast = "High contrast",
     HighContrastHelp = "Brighter headings, borders and row highlights. Background opacity remains adjustable; text stays opaque.",
     TravelPreparation = "Show travel preparation hints",
-    TravelPreparationHelp = "Quiet hints in the recommendation details before journeys of at least 1500 yards: three or fewer free general bag slots, or equipment at 25% durability or less.",
+    TravelPreparationHelp = "Quiet hints in the recommendation details before journeys of at least 1500 yards: three or fewer free general bag slots, or equipment durability of 25% or less.",
     PrepareBags = "Before travelling: only %d general bag slots free.",
     PrepareRepair = "Before travelling: equipment durability is 25% or lower.",
     ExportFixture = "Export regression case",
@@ -2331,11 +2331,38 @@ local german = setmetatable({
 
 addon.L = {}
 
+-- Language tables: English is the base; every other language falls back to it per text.
+-- Further languages live in Locales/<code>.lua and register themselves.
+local tables = {enUS = english, deDE = german}
+-- Language names in their own language, in menu order.
+addon.Languages = {{code = "deDE", name = "Deutsch"}, {code = "enUS", name = "English"}}
+-- Client locales that share a translation.
+local aliases = {enGB = "enUS", esMX = "esES", ptPT = "ptBR"}
+-- Languages whose letters only the matching client's fonts can draw (Cyrillic).
+local clientOnly = {ruRU = true}
+
+local function Client() return GetLocale and GetLocale() or "enUS" end
+
+-- Can this language be chosen on this client? (Russian needs a Russian client for its fonts.)
+function addon.LanguageAvailable(code)
+    if not tables[code] then return false end
+    return not clientOnly[code] or (aliases[Client()] or Client()) == code
+end
+
 function addon.SetLanguage(language)
-    if language ~= "deDE" and language ~= "enUS" then
-        language = GetLocale and GetLocale()
+    addon.languageSetting = language
+    if not (language and addon.LanguageAvailable(language)) then
+        local client = Client()
+        language = aliases[client] or client
     end
-    setmetatable(addon.L, { __index = language == "deDE" and german or english })
+    setmetatable(addon.L, { __index = tables[language] or english })
+end
+
+-- Called by Locales/<code>.lua.
+function addon.RegisterLocale(code, name, texts)
+    tables[code] = setmetatable(texts, { __index = english })
+    addon.Languages[#addon.Languages + 1] = {code = code, name = name}
+    addon.SetLanguage(addon.languageSetting)
 end
 
 addon.SetLanguage()

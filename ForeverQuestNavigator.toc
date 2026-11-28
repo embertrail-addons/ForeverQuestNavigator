@@ -4,6 +4,12 @@
 ## IconTexture: Interface\AddOns\ForeverQuestNavigator\Media\icon
 ## Notes: Recommends accepted quests by distance, level, and known follow-ups.
 ## Notes-deDE: Empfiehlt angenommene Quests nach Entfernung, Stufe und bekannten Folgequests.
+## Notes-frFR: Recommande les quêtes acceptées selon la distance, le niveau et les suites connues.
+## Notes-esES: Recomienda las misiones aceptadas según la distancia, el nivel y las continuaciones conocidas.
+## Notes-esMX: Recomienda las misiones aceptadas según la distancia, el nivel y las continuaciones conocidas.
+## Notes-itIT: Consiglia le missioni accettate in base a distanza, livello e seguiti conosciuti.
+## Notes-ptBR: Recomenda as missões aceitas por distância, nível e continuações conhecidas.
+## Notes-ruRU: Рекомендует принятые задания по расстоянию, уровню и известным продолжениям.
 ## Version: 0.2.8
 ## OptionalDeps: Questie, QuestieDB
 ## X-License: All Rights Reserved
@@ -12,6 +18,11 @@
 ## SavedVariablesPerCharacter: ForeverQuestNavigatorCharacterDB
 
 Core\Locale.lua
+Locales\frFR.lua
+Locales\esES.lua
+Locales\itIT.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
 Core\Performance.lua
 Core\ReleaseNotes.lua
 Core\QuestLog.lua

@@ -33,7 +33,12 @@ function addon.SettingsController.Register(context)
         local entry = { key = key, name = name, control = control, basic = basic[key], section = currentSection,
             effect = logicKeys[key] and "logic" or "view",
             kind = kind == Settings.VarType.Boolean and "boolean" or kind }
-        if key == "language" then entry.choices = {"auto", "deDE", "enUS"} end
+        if key == "language" then
+            entry.choices = {"auto"}
+            for _, language in ipairs(addon.Languages) do
+                if addon.LanguageAvailable(language.code) then entry.choices[#entry.choices + 1] = language.code end
+            end
+        end
         if key == "detailMode" then entry.choices = {"detailed", "compact"} end
         if key == "navigatorView" then entry.choices = {"goal", "all"} end
         if key == "theme" then entry.choices = {"graphite", "parchment", "midnight"} end
@@ -110,8 +115,9 @@ function addon.SettingsController.Register(context)
         "language", settings, Settings.VarType.String, L.Language, "auto")
     local languageOptions = Settings.CreateControlTextContainer()
     languageOptions:Add("auto", L.LanguageAutomatic)
-    languageOptions:Add("deDE", "Deutsch")
-    languageOptions:Add("enUS", "English")
+    for _, entry in ipairs(addon.Languages) do
+        if addon.LanguageAvailable(entry.code) then languageOptions:Add(entry.code, entry.name) end
+    end
     language:SetValueChangedCallback(function() print(L.LanguageReload) end)
     Dropdown(category, language, function() return languageOptions:GetData() end, L.LanguageHelp)
     Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.OpenSession, L.OpenSession,

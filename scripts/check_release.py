@@ -9,6 +9,43 @@ from zipfile import ZipFile
 import package
 
 
+LINE = re.compile(r'^    ([A-Za-z_][A-Za-z_0-9]*) = "((?:[^"\\]|\\.)*)",\r?$', re.M)
+PLACEHOLDER = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?[sdifgx]|%%")
+ESCAPE = re.compile(r"\|[TtcrnH]")
+
+
+def check_locales(root, english_block, english_keys):
+    """Every Locales/<code>.lua (listed in the TOC) must hold every English key, no unknown ones,
+    and the same printf placeholders and WoW escape codes as the English text."""
+    english = dict(LINE.findall(english_block))
+    toc = (root / "ForeverQuestNavigator.toc").read_text(encoding="utf-8-sig")
+    files = re.findall(r"^(Locales[\\/]\w+\.lua)\s*$", toc, re.M)
+    folder = root / "Locales"
+    on_disk = sorted(path.name for path in folder.glob("*.lua")) if folder.is_dir() else []
+    listed = sorted(Path(name.replace("\\", "/")).name for name in files)
+    if on_disk != listed:
+        raise ValueError(f"Locale files and TOC differ: {on_disk} vs {listed}")
+    for name in files:
+        text = (root / name.replace("\\", "/")).read_text(encoding="utf-8")
+        found = dict(LINE.findall(text))
+        names = re.findall(r"^    ([A-Za-z_][A-Za-z_0-9]*) =", text, re.M)
+        duplicates = [key for key, count in Counter(names).items() if count > 1]
+        if duplicates:
+            raise ValueError(f"{name}: duplicate keys {', '.join(duplicates[:5])}")
+        missing, unknown = sorted(english_keys - set(found)), sorted(set(found) - english_keys)
+        if missing or unknown:
+            raise ValueError(f"{name}: {len(missing)} missing ({', '.join(missing[:5])}), unknown: {', '.join(unknown[:5])}")
+        for key, value in found.items():
+            base = english.get(key)
+            if base is None:
+                continue  # English text spans several lines; checked when the file is generated
+            # Placeholders in the same order (string.format fills them left to right).
+            if PLACEHOLDER.findall(base) != PLACEHOLDER.findall(value):
+                raise ValueError(f"{name}: {key} changes the placeholders or their order")
+            if Counter(ESCAPE.findall(base)) != Counter(ESCAPE.findall(value)):
+                raise ValueError(f"{name}: {key} changes escape codes")
+
+
 def check(root, tag=None):
     root = Path(root)
     toc = (root / "ForeverQuestNavigator.toc").read_text(encoding="utf-8-sig")
@@ -38,6 +75,7 @@ def check(root, tag=None):
     missing = sorted(set(keys[0]) ^ set(keys[1]))
     if missing:
         raise ValueError("English/German translation parity failed: " + ", ".join(missing))
+    check_locales(root, english, set(keys[0]))
     with TemporaryDirectory() as temporary:
         archive = package.build(root, Path(temporary), tag)
         with ZipFile(archive) as zipped:
