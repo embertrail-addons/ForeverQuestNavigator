@@ -352,6 +352,8 @@ return function(test, addon, equal, near)
         equal(hint.id, 502, "501 has no use effect, 502 is usable and in the bags")
         equal(hint.count, 3) equal(hint.bagItem, true) equal(hint.inRange, true) equal(hint.name, "Item 502")
         equal(Hints.ReadBag(2, lookups), nil, "a usable item that is not in the bags is not offered")
+        local unloaded = {db = db, count = lookups.count, spell = lookups.spell, info = function() return nil end}
+        equal(Hints.ReadBag(1, unloaded).name, addon.L.QuestItemAction, "no bare item number before the name is loaded")
         equal(Hints.ReadBag(3, lookups), nil)
         Hints.ReadBag(1, lookups) Hints.ReadBag(1, lookups)
         equal(queries, 1, "candidate items are looked up once per quest")

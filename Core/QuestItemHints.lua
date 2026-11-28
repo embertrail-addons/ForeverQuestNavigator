@@ -58,7 +58,8 @@ function addon.QuestItemHints.ReadBag(id, lookups)
                 local ok, value = pcall(lookups.range, itemID)
                 if ok and (value == true or value == 1) then inRange = true elseif ok and (value == false or value == 0) then inRange = false end
             end
-            return {id = itemID, name = name or tostring(itemID), link = link or ("item:" .. itemID),
+            -- Until the client has loaded the item, the generic label replaces a bare item number.
+            return {id = itemID, name = name or addon.L.QuestItemAction, link = link or ("item:" .. itemID),
                 texture = lookups.icon and lookups.icon(itemID), count = count, questID = id, inRange = inRange, bagItem = true}
         end
     end
@@ -73,7 +74,14 @@ function addon.QuestItemHints.Find(api, id)
         db = LibQuestieDB and LibQuestieDB.Quest,
         count = GetItemCount or item.GetItemCount,
         spell = GetItemSpell or item.GetItemSpell,
-        info = function(itemID) if GetItemInfo then local name, link = GetItemInfo(itemID) return name, link end end,
+        info = function(itemID)
+            local name, link
+            if GetItemInfo then name, link = GetItemInfo(itemID) end
+            if not name and item.GetItemNameByID then name = item.GetItemNameByID(itemID) end
+            -- Not loaded yet: ask the client; the button refreshes and shows the name shortly after.
+            if not name and item.RequestLoadItemDataByID then pcall(item.RequestLoadItemDataByID, itemID) end
+            return name, link
+        end,
         icon = function(itemID) return (GetItemIcon and GetItemIcon(itemID)) or (item.GetItemIconByID and item.GetItemIconByID(itemID)) end,
         range = IsItemInRange and function(itemID) return IsItemInRange(itemID, "target") end or nil,
     })
