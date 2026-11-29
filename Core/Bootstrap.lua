@@ -930,7 +930,7 @@ local function UpdateFlightState()
     if S.insights.leftInstance and S.questMeasurements and S.eligibleQuests then
         S.insights.leftInstance = nil
         local text = addon.InstanceQuests.NextTurnIn(S.eligibleQuests, S.questMeasurements, L)
-        if text then print("FQN | " .. text) end
+        if text then addon.Notice(text, "success") end
     end
     if fighting or flying then addon.HideLevelNotice() end
 end
@@ -962,7 +962,7 @@ local function UpdateDirection()
             if S.temporaryDetour.tourReturn and S.workspace then S.workspace:Arrived() end
             S.temporaryDetour, S.detourMeasurement = nil, nil
             S.tracker:SetDetour(nil)
-            print("FQN | " .. L.DetourReturned)
+            addon.Notice(L.DetourReturned)
             ScheduleRefresh()
         else
             S.tracker:SetDetour(S.temporaryDetour, S.detourMeasurement)
@@ -1429,7 +1429,7 @@ function F.QuestHints()
     S.insights.collector = S.insights.collector or {}
     local text = addon.TurnInCollector.Check(S.insights.collector, S.eligibleQuests, S.questMeasurements, Distance, L,
         S.valueModel and S.valueModel.speed)
-    if text then print("FQN | " .. text) end
+    if text then addon.Notice(text, "success") end
     local hearth = ForeverQuestNavigatorCharacterDB and ForeverQuestNavigatorCharacterDB.hearth
     if not (hearth and integration.IsReady()) then return end
     S.insights.hearthTurnIns = S.insights.hearthTurnIns or {}
@@ -1447,7 +1447,7 @@ function F.QuestHints()
     local measured = addon.TemporaryDetour.Measure(C_Map, hearth)
     S.insights.hearthHint = S.insights.hearthHint or {}
     text = addon.HearthHint.Suggest(S.insights.hearthHint, hearth, turnIns, measured and measured.yards, HearthReady(), Distance, L)
-    if text then print("FQN | " .. text) end
+    if text then addon.Notice(text) end
 end
 
 -- Soft sounds: an objective of the shown quest finished, or the recommendation changed by itself.
@@ -1601,7 +1601,7 @@ BuildTargetMarkEntries = function()
     S.insights.dangerWarned = S.insights.dangerWarned or {}
     if shown and #warned > 0 and not S.insights.dangerWarned[shown.id] then
         S.insights.dangerWarned[shown.id] = true
-        print("FQN | " .. L.DangerWarning:format(table.concat(warned, ", ")))
+        addon.Notice(L.DangerWarning:format(table.concat(warned, ", ")), "difficulty_red")
     end
     return entries, extra
 end
@@ -2277,6 +2277,28 @@ function F.NextUpInput()
             table.sort(texts)
             return texts
         end,
+        target = function(entry)
+            if entry.kind == "offer" then return entry.offer.marker end
+            local destination = GetQuestDestination(entry.id)
+            return destination and destination.target
+        end,
+        player = function(mapID)
+            local position = C_Map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+            local x, y = position and position.GetXY and position:GetXY()
+            if x and y then return {x = x, y = y} end
+        end,
+        item = function(entry)
+            local hint = entry.kind == "quest" and not entry.quest.readyToTurnIn and addon.QuestItemHints.Find(C_QuestLog, entry.id)
+            return hint and {texture = hint.texture, name = hint.name, itemID = hint.id} or nil
+        end,
+        rewards = function(entry)
+            if entry.kind ~= "quest" then return {} end
+            local info, list = addon.QuestRewards.Client(entry.id), {}
+            for _, kind in ipairs({"fixed", "choices"}) do
+                for _, item in ipairs(info[kind] or {}) do list[#list + 1] = item end
+            end
+            return list
+        end,
         why = function(entry)
             if entry.kind == "offer" then
                 return entry.offer.objectiveZone and L.PickupTargetShort:format(entry.offer.objectiveZone) or L.OfferTargetUnknown
@@ -2288,6 +2310,24 @@ end
 function addon.ConfigureUXHub()
     addon.UI.ToolHub.Configure({
         next = function() addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap}) end,
+        search = function()
+            local hub = addon.UI.ToolHub
+            addon.ShowSearch(hub.searchQuery, {
+                quests = function() return addon.NextUp.Build(F.NextUpInput()) end,
+                commands = function() return addon.Commands.Visible(S.settings.simpleNavigator == true) end,
+                settings = function() return addon.SettingsController.catalog or {} end,
+            }, {
+                quest = function(entry)
+                    addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap}, entry.id)
+                end,
+                command = function(entry) entry.run("") end,
+                setting = function(entry)
+                    OpenSettings()
+                    local window = addon.UI.QuickSettingsWindow
+                    if window and window.search then window.search:SetText(entry.name) end
+                end,
+            })
+        end,
         finder = function() addon.OpenWorkspace("finder") end, tour = function() addon.OpenWorkspace("tour") end,
         details = function() if S.tracker and S.tracker.OpenDetails then S.tracker:OpenDetails() end end,
         notes = F.ShowNotepad, feedback = F.ShowFeedback, automatic = F.ShowPlanning, zones = F.ShowZones,
@@ -2545,7 +2585,7 @@ addon.EventController.Bind(events, {
         local change = addon.InstanceQuests.Transition(S.insights.instance, inside, inside and GetInstanceInfo and GetInstanceInfo() or nil)
         if change == "enter" then
             local text = addon.InstanceQuests.Summary(addon.QuestLog.Read(C_QuestLog), S.insights.instance.name, L)
-            if text then print("FQN | " .. text) end
+            if text then addon.Notice(text) end
         elseif change == "leave" then
             S.insights.leftInstance = true
         end

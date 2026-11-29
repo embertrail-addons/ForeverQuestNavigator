@@ -76,6 +76,18 @@ function Theme.Apply(contrast, design, reducedColors)
     if addon.UI.ToolHub and addon.UI.ToolHub.PaintNavigation then addon.UI.ToolHub.PaintNavigation() end
     for _, refresh in ipairs(Theme.listeners or {}) do refresh() end
 end
+-- Two small colour squares (background and accent) to preview a design in menus.
+function Theme.Swatch(design)
+    local palette = palettes[design]
+    if not palette then return "" end
+    local parts = {}
+    for _, role in ipairs({"background", "accent"}) do
+        local r, g, b = unpack(palette[role])
+        parts[#parts + 1] = ("|TInterface\\Buttons\\WHITE8X8:10:10:0:0:8:8:0:8:0:8:%d:%d:%d|t")
+            :format(math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
+    end
+    return table.concat(parts, "")
+end
 function Theme.Subscribe(refresh)
     Theme.listeners = Theme.listeners or {}
     Theme.listeners[#Theme.listeners + 1] = refresh

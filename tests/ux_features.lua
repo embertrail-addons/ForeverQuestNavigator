@@ -35,7 +35,7 @@ return function(test, addon, equal, near)
         function methods:SetPoint(...) self.point = {...} end
         function methods:CreateTexture() return Region() end
         for _, key in ipairs({"SetFrameStrata", "SetClampedToScreen", "SetMovable", "EnableMouse", "RegisterForDrag",
-            "StartMoving", "StopMovingOrSizing", "SetBackdrop", "SetJustifyH", "SetMaxLines", "SetTextColor", "ClearAllPoints", "SetTexture", "SetTexCoord"}) do methods[key] = function() end end
+            "StartMoving", "StopMovingOrSizing", "SetBackdrop", "SetJustifyH", "SetMaxLines", "SetTextColor", "ClearAllPoints", "SetTexture", "SetTexCoord", "EnableMouseWheel", "SetAutoFocus", "SetMaxLetters", "ClearFocus", "SetAlpha"}) do methods[key] = function() end end
         local parent, demo, calls = Region(1000, 760), false, {}
         parent.shown = true
         local env = setmetatable({UIParent = parent, UISpecialFrames = {}, print = function() end}, {__index = getfenv()})

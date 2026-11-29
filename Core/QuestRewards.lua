@@ -21,14 +21,15 @@ function Rewards.Read(api, id)
         if Integer(count, 0, 1000) then
             result[kind .. "Count"] = count
             for index = 1, math.min(16, count) do
-                local name, _, quantity, _, _, itemID = Query(api[kind], index, id)
+                local name, texture, quantity, _, _, itemID = Query(api[kind], index, id)
                 if not Integer(itemID, 1, 1000000000) then itemID = nil end
                 if type(name) ~= "string" or name == "" then name = itemID and Query(api.itemName, itemID) or nil end
                 if type(name) ~= "string" or name == "" then
                     name = nil
                     if itemID then result.pending = true end
                 end
-                result[kind][index] = {name = name, itemID = itemID, quantity = Integer(quantity, 1, 1000000) and quantity or nil}
+                result[kind][index] = {name = name, itemID = itemID, quantity = Integer(quantity, 1, 1000000) and quantity or nil,
+                    texture = (type(texture) == "string" or type(texture) == "number") and texture or nil}
             end
         end
     end

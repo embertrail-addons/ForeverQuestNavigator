@@ -18,7 +18,7 @@ function addon.FilterSettings(entries, query, advanced, scope)
 end
 local function Display(entry, value)
     if entry.key == "repeatablePolicy" then return L["RepeatableShort_" .. value] end
-    if entry.key == "theme" then return L["Design_" .. value] end
+    if entry.key == "theme" then return addon.UI.Theme.Swatch(value) .. " " .. L["Design_" .. value] end
     if entry.key == "language" then
         if value == "auto" then return L.AutoShort end
         for _, language in ipairs(addon.Languages) do if language.code == value then return language.name end end
@@ -33,6 +33,7 @@ end
 function addon.ShowQuickSettings(catalog, settings, advancedAction)
     if not window then
         window = addon.UI.CreateUtilityPanel(570, ROWS_TOP + ROWS * (ROW_HEIGHT + ROW_GAP) + 64, L.QuickSettings)
+        addon.UI.QuickSettingsWindow = window
         window.search = CreateFrame("EditBox", nil, window, "InputBoxTemplate")
         window.search:SetSize(340, 24) window.search:SetPoint("TOPLEFT", 23, -52)
         window.search:SetAutoFocus(false) window.search:SetMaxLetters(80)

@@ -5,7 +5,12 @@ addon.UI.ToolHub = Hub
 
 local function Demo() return addon.DemoMode and addon.DemoMode.IsActive() end
 -- Sidebar width and navigation spacing.
-local SIDEBAR, NAV_TOP, NAV_STEP = 160, 84, 30
+local SIDEBAR, NAV_TOP, NAV_STEP = 160, 88, 30
+-- One icon per sidebar group.
+local ICONS = {next = "Interface\\Icons\\INV_Misc_Spyglass_03", quests = "Interface\\Icons\\INV_Misc_Book_09",
+    planning = "Interface\\Icons\\INV_Misc_Map_01", outing = "Interface\\Icons\\Ability_Rogue_Sprint",
+    history = "Interface\\Icons\\INV_Misc_PocketWatch_01", settings = "Interface\\Icons\\INV_Misc_Gear_01",
+    help = "Interface\\Icons\\INV_Misc_QuestionMark"}
 -- advanced pages are hidden in simple mode unless they are the page being shown.
 local function Definition(key, label, title, advanced) return {key = key, label = label, title = title, advanced = advanced} end
 -- options.simple(): true while the simple experience is active; options.settings stores the window position.
@@ -29,6 +34,7 @@ function Hub.Configure(actions, options)
         {key = "settings", label = L.Settings, pages = {
             Definition("settings", L.HubOptions, L.QuickSettings), Definition("profiles", L.HubProfiles, L.AppearanceProfiles),
             Definition("share", L.HubShare, L.DisplayTransfer, true)}},
+        {key = "search", label = L.HubSearch, hidden = true, pages = {Definition("search", L.HubSearch, L.HubSearchTitle)}},
         {key = "help", label = L.HubHelp, pages = {Definition("help", L.HubOverview, L.HubHelpTitle),
             Definition("commands", L.HubCommands, L.CommandMenuTitle), Definition("whatsnew", L.HubWhatsNew, L.WhatsNew)}},
     }
@@ -49,8 +55,8 @@ function Hub.LayoutNavigation(activeKey)
     local row = 0
     for _, group in ipairs(Hub.groups) do
         local button = Hub.root.navigation[group.key]
-        local visible = #Hub.VisiblePages(group, activeKey) > 0
-        button:SetShown(visible)
+        local visible = button ~= nil and #Hub.VisiblePages(group, activeKey) > 0
+        if button then button:SetShown(visible) end
         if visible then
             button:ClearAllPoints() button:SetPoint("TOPLEFT", 10, -NAV_TOP - row * NAV_STEP)
             row = row + 1
@@ -74,18 +80,41 @@ function Hub.Resize()
         ratio = (root.GetEffectiveScale and root:GetEffectiveScale() or 1) / parentScale
         if left and top then left, top = left * ratio, top * ratio end
     end
-    local width, height = frame:GetWidth() + 190, math.max(430, frame:GetHeight() + 46)
+    local width, height = frame:GetWidth() + 190, math.max(480, frame:GetHeight() + 46)
     root:SetSize(width, height)
     local availableWidth = UIParent and UIParent.GetWidth and UIParent:GetWidth() or 1024
     local availableHeight = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 768
     if availableWidth > 0 and availableHeight > 0 and root.SetScale then
-        root:SetScale(math.max(.4, math.min(1, (availableWidth - 32) / width, (availableHeight - 32) / height)))
+        root:SetScale(math.max(.4, math.min(Hub.Scale(), (availableWidth - 32) / width, (availableHeight - 32) / height)))
     end
     if left and top then
         local parentScale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
         local nextRatio = (root.GetEffectiveScale and root:GetEffectiveScale() or 1) / parentScale
         root:ClearAllPoints() root:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / nextRatio, top / nextRatio)
     end
+end
+-- Size of the main window chosen by the player (setting hubScale, 70-130 %).
+function Hub.Scale()
+    local store = Hub.options and Hub.options.settings
+    local value = store and tonumber(store.hubScale) or 100
+    return math.max(.7, math.min(1.3, value / 100))
+end
+-- Ctrl + mouse wheel over the sidebar changes the window size in 10 % steps.
+function Hub.StepScale(delta)
+    local store = Hub.options and Hub.options.settings
+    if not store then return end
+    local value = math.max(70, math.min(130, (tonumber(store.hubScale) or 100) + (delta > 0 and 10 or -10)))
+    local control
+    for _, entry in ipairs(addon.SettingsController and addon.SettingsController.catalog or {}) do
+        if entry.key == "hubScale" then control = entry.control end
+    end
+    if control and control.SetValue then control:SetValue(value) else store.hubScale = value end
+    Hub.Resize()
+end
+-- Search from the sidebar field: shows the results page for the query.
+function Hub.Search(query)
+    Hub.searchQuery = query
+    if query and #query >= 2 then Hub.Open("search") end
 end
 function Hub.PaintNavigation()
     if not Hub.root or not Hub.pages[Hub.key] then return end
@@ -118,8 +147,7 @@ local function EnsureRoot()
     root.sidebarLine:SetWidth(1) root.sidebarLine:SetPoint("TOPLEFT", SIDEBAR, -1) root.sidebarLine:SetPoint("BOTTOMLEFT", SIDEBAR, 1)
     root.logo = root:CreateTexture(nil, "ARTWORK")
     root.logo:SetSize(18, 18) root.logo:SetPoint("TOPLEFT", 14, -13)
-    root.logo:SetTexture("Interface\\Icons\\Spell_Fire_Fire")
-    if root.logo.SetTexCoord then root.logo:SetTexCoord(.08, .92, .08, .92) end
+    root.logo:SetTexture("Interface\\AddOns\\ForeverQuestNavigator\\Media\\icon")
     root.heading = addon.UI.CreateLabel(root, "GameFontNormal")
     root.heading:SetPoint("LEFT", root.logo, "RIGHT", 7, 0) root.heading:SetText("FQN")
     root.subheading = addon.UI.CreateLabel(root, "GameFontDisableSmall")
@@ -141,12 +169,40 @@ local function EnsureRoot()
             Hub.restoring = nil
         end
     end)
-    root.back:SetPoint("TOPLEFT", 10, -54) root.back:SetSize(90, 20)
+    root.back:SetPoint("BOTTOMLEFT", 10, 112) root.back:SetSize(90, 20)
+    -- Search across quests, commands and settings.
+    root.search = CreateFrame("EditBox", nil, root, "InputBoxTemplate")
+    root.search:SetSize(SIDEBAR - 30, 20) root.search:SetPoint("TOPLEFT", 20, -56)
+    if root.search.SetAutoFocus then root.search:SetAutoFocus(false) end
+    if root.search.SetMaxLetters then root.search:SetMaxLetters(40) end
+    root.search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    root.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() Hub.Search(self:GetText()) end)
+    root.search:SetScript("OnTextChanged", function(self, user)
+        root.searchHint:SetShown((self:GetText() or "") == "")
+        if user then Hub.Search(self:GetText()) end
+    end)
+    root.searchHint = addon.UI.CreateLabel(root.search, "GameFontDisableSmall")
+    root.searchHint:SetPoint("LEFT", 2, 0) root.searchHint:SetText(L.HubSearchHint)
+    -- Level progress above the help text.
+    if addon.UI.Kit.LevelBar then
+        root.levelBar = addon.UI.Kit.LevelBar(root, SIDEBAR - 28)
+        root.levelBar:SetPoint("BOTTOMLEFT", 14, 84)
+    end
+    root:EnableMouseWheel(true)
+    root:SetScript("OnMouseWheel", function(_, delta)
+        if IsControlKeyDown and IsControlKeyDown() then Hub.StepScale(delta) end
+    end)
+    root:SetScript("OnUpdate", function(self, elapsed)
+        self.levelElapsed = (self.levelElapsed or 2) + (elapsed or 0)
+        if self.levelElapsed >= 2 and self.levelBar then self.levelElapsed = 0 self.levelBar:Update() end
+    end)
     -- Back is navigation history, not a section: show it as a quiet link.
     if addon.UI.StyleLink then addon.UI.StyleLink(root.back) end
     root.navigation = {}
     for index, group in ipairs(Hub.groups) do
         local key = group.key
+        if group.hidden then -- reached through the search field only
+        else
         local button = addon.UI.CreateUtilityButton(root, group.label, 140, function()
             local visible = Hub.VisiblePages(group)
             local target = Hub.lastPages and Hub.lastPages[key]
@@ -159,8 +215,9 @@ local function EnsureRoot()
         button.selection = button:CreateTexture(nil, "ARTWORK")
         button.selection:SetPoint("TOPLEFT") button.selection:SetPoint("BOTTOMLEFT") button.selection:SetWidth(2)
         addon.UI.Theme.Bind(button.selection, "accent", 1)
-        addon.UI.Kit.NavItem(button)
+        addon.UI.Kit.NavItem(button, ICONS[key])
         root.navigation[key] = button
+        end
     end
     root.tabs = {}
     for index = 1, 5 do
@@ -172,7 +229,7 @@ local function EnsureRoot()
     end
     root.hint = addon.UI.CreateLabel(root, "GameFontDisableSmall")
     root.hint:SetPoint("BOTTOMLEFT", 14, 16) root.hint:SetWidth(SIDEBAR - 24) root.hint:SetJustifyH("LEFT")
-    root.hint:SetMaxLines(5) root.hint:SetText(L.HubNavigationHelp)
+    root.hint:SetMaxLines(5) root.hint:SetText(L.HubNavigationHelp .. "\n" .. L.HubScaleHint)
     root:SetScript("OnHide", function()
         if Hub.switching then return end
         Hub.switching = true if Hub.active then Hub.active:Hide() end Hub.switching = nil
@@ -240,6 +297,9 @@ function Hub.Present(frame, key)
     Hub.root.back:SetEnabled(#Hub.history > 0)
     Hub.root.pageTitle:SetText(page.title or page.label)
     Hub.root:Show() frame:Show()
+    if Hub.root.levelBar then Hub.root.levelBar:Update() end
+    -- A short fade when switching pages; going back restores instantly.
+    if not Hub.restoring and addon.UI.Kit.FadeIn and previous ~= frame then addon.UI.Kit.FadeIn(frame, .15) end
     Hub.switching = nil
 end
 function Hub.Attach(frame, title)

@@ -76,12 +76,20 @@ function Kit.Row(parent)
     row.dot:SetSize(7, 7) row.dot:SetPoint("LEFT", 8, 0)
     row.level = addon.UI.CreateLabel(row, "GameFontDisableSmall")
     row.level:SetPoint("LEFT", 20, 0) row.level:SetWidth(22) row.level:SetJustifyH("LEFT")
+    -- Small quest-state symbol ("!" to accept, "?" to turn in) in front of the title.
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(12, 12) row.icon:SetPoint("LEFT", 44, 0) row.icon:Hide()
     row.chip = Kit.Chip(row)
     row.chip:SetPoint("RIGHT", -4, 0)
     row.label = addon.UI.CreateLabel(row, "GameFontHighlightSmall")
     row.label:SetPoint("LEFT", 44, 0) row.label:SetPoint("RIGHT", row.chip, "LEFT", -6, 0)
     row.label:SetJustifyH("LEFT") row.label:SetMaxLines(1)
-    -- data: {level, difficulty, title, chip, chipRole, selected}
+    -- Hairline progress under the row: a faint track and the done part in the accent colour.
+    row.track = Paint(row:CreateTexture(nil, "BORDER"), "separator", .35)
+    row.track:SetPoint("BOTTOMLEFT", 44, 1) row.track:SetPoint("BOTTOMRIGHT", -4, 1) row.track:SetHeight(1) row.track:Hide()
+    row.progress = Paint(row:CreateTexture(nil, "ARTWORK"), "accent", .8)
+    row.progress:SetPoint("BOTTOMLEFT", 44, 1) row.progress:SetHeight(1) row.progress:Hide()
+    -- data: {level, difficulty, title, chip, chipRole, selected, icon (texture path), fraction (0..1)}
     function row:Set(data)
         self.data = data
         self:SetShown(data ~= nil)
@@ -89,14 +97,38 @@ function Kit.Row(parent)
         local r, g, b = DotColor(data.difficulty)
         self.dot:SetColorTexture(r, g, b, 1)
         self.level:SetText(data.level and tostring(data.level) or "")
+        self.icon:SetShown(data.icon ~= nil)
+        if data.icon then self.icon:SetTexture(data.icon) end
+        self.label:SetPoint("LEFT", data.icon and 60 or 44, 0)
         self.label:SetText(data.title or "")
         self.chip:Set(data.chip, data.chipRole)
         if not self.chip:IsShown() then self.label:SetPoint("RIGHT", -4, 0)
         else self.label:SetPoint("RIGHT", self.chip, "LEFT", -6, 0) end
         self.selected:SetShown(data.selected == true) self.bar:SetShown(data.selected == true)
+        local fraction = type(data.fraction) == "number" and math.max(0, math.min(1, data.fraction)) or nil
+        self.track:SetShown(fraction ~= nil) self.progress:SetShown(fraction ~= nil and fraction > 0)
+        if fraction and fraction > 0 then
+            local width = (self.GetWidth and self:GetWidth() or 0) - 48
+            self.progress:SetWidth(math.max(1, width * fraction))
+        end
     end
     row:Hide()
     return row
+end
+
+-- Fades a frame in over `seconds` (page switches, notices). Without OnUpdate it just shows.
+function Kit.FadeIn(frame, seconds)
+    if not (frame.SetAlpha and frame.SetScript) then return end
+    seconds = seconds or .15
+    local elapsedTotal = 0
+    frame:SetAlpha(0)
+    frame.fadeDriver = frame.fadeDriver or CreateFrame("Frame", nil, frame)
+    frame.fadeDriver:SetScript("OnUpdate", function(self, elapsed)
+        elapsedTotal = elapsedTotal + (elapsed or seconds)
+        local alpha = math.min(1, elapsedTotal / seconds)
+        frame:SetAlpha(alpha)
+        if alpha >= 1 then self:SetScript("OnUpdate", nil) end
+    end)
 end
 
 function Kit.Tile(parent)
@@ -140,19 +172,48 @@ function Kit.Button(parent, text, width, action, kind)
     return button
 end
 
--- Sidebar entry: flat text, accent bar and a raised surface when selected.
-function Kit.NavItem(button)
+-- Sidebar entry: icon, flat text, accent bar and a raised surface when selected.
+function Kit.NavItem(button, icon)
     if button.background then button.background:Hide() end
     button.raised = button.raised or Paint(button:CreateTexture(nil, "BACKGROUND"), "surface", 1)
     button.raised:SetAllPoints() button.raised:Hide()
+    if icon then
+        button.icon = button.icon or button:CreateTexture(nil, "ARTWORK")
+        button.icon:SetSize(14, 14) button.icon:SetPoint("LEFT", 10, 0) button.icon:SetTexture(icon)
+        if button.icon.SetTexCoord then button.icon:SetTexCoord(.08, .92, .08, .92) end
+    end
     if button.textLabel then
-        button.textLabel:ClearAllPoints() button.textLabel:SetPoint("LEFT", 12, 0)
+        button.textLabel:ClearAllPoints() button.textLabel:SetPoint("LEFT", icon and 31 or 12, 0)
         button.textLabel:SetJustifyH("LEFT")
     end
     function button:SetSelected(selected)
         self.raised:SetShown(selected)
         if self.selection then self.selection:SetShown(selected) end
+        if self.icon and self.icon.SetDesaturated then self.icon:SetDesaturated(not selected) end
         if self.textLabel then self.textLabel:SetTextColor(Theme.Color(selected and "heading" or "muted")) end
     end
     return button
+end
+
+-- Level and experience as a thin bar with "Level 31 · 62 %" (hidden at the level cap).
+function Kit.LevelBar(parent, width)
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetSize(width, 22)
+    bar.label = addon.UI.CreateLabel(bar, "GameFontDisableSmall")
+    bar.label:SetPoint("TOPLEFT", 0, 0) bar.label:SetJustifyH("LEFT")
+    bar.track = Paint(bar:CreateTexture(nil, "BORDER"), "separator", .6)
+    bar.track:SetPoint("BOTTOMLEFT", 0, 2) bar.track:SetSize(width, 3)
+    bar.fill = Paint(bar:CreateTexture(nil, "ARTWORK"), "accent", 1)
+    bar.fill:SetPoint("BOTTOMLEFT", 0, 2) bar.fill:SetHeight(3)
+    function bar:Update()
+        local level = UnitLevel and UnitLevel("player")
+        local xp, maximum = UnitXP and UnitXP("player"), UnitXPMax and UnitXPMax("player")
+        local known = type(level) == "number" and type(xp) == "number" and type(maximum) == "number" and maximum > 0
+        self:SetShown(known == true)
+        if not known then return end
+        local fraction = math.max(0, math.min(1, xp / maximum))
+        self.label:SetText(addon.L.LevelProgress:format(level, math.floor(fraction * 100)))
+        self.fill:SetWidth(math.max(1, width * fraction))
+    end
+    return bar
 end

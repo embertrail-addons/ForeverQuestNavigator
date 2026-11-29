@@ -27,7 +27,7 @@ function addon.SettingsController.Register(context)
         rememberNavigation=true}
     local ranges = { questieOfferRadius = {50, MAX_OFFER_RADIUS, 50}, opacityPercent = {0, 100, 5},
         fontPercent = {80, 140, 10}, acceptedRows = {2, 5, 1}, offerRows = {2, 5, 1},
-        trackerMaxHeight = {360, 1000, 20}, trackerWidth = {330, 640, 10} }
+        trackerMaxHeight = {360, 1000, 20}, trackerWidth = {330, 640, 10}, hubScale = {70, 130, 10} }
     local function RegisterSetting(owner, variable, key, db, kind, name, default)
         local control = Settings.RegisterAddOnSetting(owner, variable, key, db, kind, name, default)
         local entry = { key = key, name = name, control = control, basic = basic[key], section = currentSection,
@@ -227,9 +227,20 @@ function addon.SettingsController.Register(context)
     local theme = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_THEME", "theme", settings,
         Settings.VarType.String, L.Design, "graphite")
     local themeOptions = Settings.CreateControlTextContainer()
-    for _, key in ipairs({"graphite", "parchment", "midnight"}) do themeOptions:Add(key, L["Design_" .. key]) end
+    for _, key in ipairs({"graphite", "parchment", "midnight"}) do themeOptions:Add(key, addon.UI.Theme.Swatch(key) .. " " .. L["Design_" .. key]) end
     theme:SetValueChangedCallback(AppearanceChanged)
     Dropdown(category, theme, function() return themeOptions:GetData() end, L.DesignHelp)
+    -- Size of the main window (also Ctrl + mouse wheel over its sidebar).
+    local hubScale = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_HUB_SCALE", "hubScale", settings,
+        Settings.VarType.Number, L.HubScale, 100)
+    local hubScaleOptions = Settings.CreateSliderOptions(70, 130, 10)
+    hubScaleOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value) return ("%.0f%%"):format(value) end)
+    hubScale:SetValueChangedCallback(function() if addon.UI.ToolHub and addon.UI.ToolHub.Resize then addon.UI.ToolHub.Resize() end end)
+    Slider(category, hubScale, hubScaleOptions, L.HubScaleHelp)
+    -- Event notices as cards at the top of the screen or as chat lines.
+    local toasts = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_TOAST_NOTICES", "toastNotices", settings,
+        Settings.VarType.Boolean, L.ToastNotices, true)
+    Checkbox(category, toasts, L.ToastNoticesHelp)
     local reduced = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_REDUCED_COLORS", "reducedColors", settings,
         Settings.VarType.Boolean, L.ReducedColors, false)
     reduced:SetValueChangedCallback(AppearanceChanged)

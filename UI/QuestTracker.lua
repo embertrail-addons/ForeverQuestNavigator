@@ -1053,6 +1053,7 @@ function addon.CreateQuestTracker(settings, actions, version)
         if quest and lastQuestID then
             if quest.id == lastQuestID and quest.readyToTurnIn and not lastReady then
                 navigation:Notify(L.QuestNowReady)
+                if addon.Notice then addon.Notice(L.QuestNowReady .. ": " .. FormatQuestTitle(quest), "success") end
             elseif quest.id ~= lastQuestID then
                 local message = self.changeNotice or (reason and addon.TrackerPresentation.Summary(reason, 2)) or L.ActiveQuestChanged
                 navigation:Notify(message)

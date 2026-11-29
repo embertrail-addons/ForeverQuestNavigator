@@ -1195,6 +1195,87 @@ test("Every window uses the design kit: framed buttons, tiles, sections and acce
     assert(notes.text.text:find("Forever Quest Navigator 0.2.8", 1, true))
 end)
 
+test("Polish: notice cards, search, row icons and progress, mini map, rewards, keys, level bar and swatches", function()
+    local frames, createFrame, createFont = mockUI()
+    local messages = {}
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GameTooltip = { SetOwner = noOp, SetText = noOp, AddLine = noOp, Show = noOp, Hide = noOp, IsOwned = function() return false end },
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end,
+        print = function(text) messages[#messages + 1] = text end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local L = ui.L
+    -- Notice cards: newest on top, at most three, chat when switched off.
+    local first = ui.Notice("First", "success")
+    equal(first:IsShown(), true) equal(first.text.text, "First")
+    ui.Notice("Second") ui.Notice("Third") ui.Notice("Fourth")
+    equal(#ui.UI.Toasts, 3) equal(ui.UI.Toasts[1].text.text, "Fourth")
+    local card = ui.UI.Toasts[1]
+    card.scripts.OnUpdate(card, 8) equal(card:IsShown(), false) equal(#ui.UI.Toasts, 2)
+    ui.SettingsController.settings = {toastNotices = false}
+    ui.Notice("To chat") equal(messages[#messages], "FQN | To chat")
+    ui.SettingsController.settings = nil
+    -- Quest data: icons for accept / turn in, a progress fraction for open quests.
+    local goals = {[1] = {{text = "Wolf slain: 3/6", type = "monster", numFulfilled = 3, numRequired = 6},
+        {text = "Pelt: 0/2", type = "item", numFulfilled = 0, numRequired = 2}}}
+    local input = {quests = {{id = 1, title = "Wolves", level = 10}, {id = 2, title = "Report", level = 10, readyToTurnIn = true}},
+        offers = {{id = 3, title = "Wolf Pelts", level = 11, yards = 200, marker = {mapID = 5, x = .2, y = .3}}},
+        activeID = 1, objectives = function(id) return goals[id] end,
+        target = function(entry) return {mapID = 5, x = .5, y = .25} end,
+        player = function() return {x = .25, y = .75} end,
+        item = function(entry) return entry.id == 1 and {texture = 123, name = "Torch", itemID = 77} or nil end,
+        rewards = function(entry) return entry.id == 1 and {{texture = 456, itemID = 88, name = "Boots"}, {name = "Gloves"}} or {} end}
+    local sections = ui.NextUp.Build(input)
+    equal(sections[1].entries[1].icon, ui.NextUp.ICON_TURN_IN) equal(sections[3].entries[1].icon, ui.NextUp.ICON_ACCEPT)
+    equal(sections[2].entries[1].fraction, 3 / 8) equal(sections[1].entries[1].fraction, nil)
+    -- Mini map from the zone's map art, with target, player and the line between them.
+    env.C_Map = {GetMapArtLayers = function() return {{layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256}} end,
+        GetMapArtLayerTextures = function() local list = {} for index = 1, 12 do list[index] = 1000 + index end return list end}
+    local page = ui.ShowNextUp(function() return input end, {}, nil)
+    equal(page.map:IsShown(), true) equal(#page.map.tiles, 12) equal(page.map.tiles[12]:IsShown(), true)
+    equal(page.map.target:IsShown(), true) equal(page.map.player:IsShown(), true)
+    equal(page.item:IsShown(), true) equal(page.itemLabel.text, L.QuestItemAction .. ": Torch")
+    equal(page.rewards[1]:IsShown(), true) equal(page.rewards[2]:IsShown(), true) equal(page.rewards[3]:IsShown(), false)
+    equal(page.rewards[1].info.itemID, 88)
+    local wolves = page.slots[4].row
+    equal(wolves.label.text, "Wolves") equal(wolves.track:IsShown(), true) equal(wolves.progress:IsShown(), true)
+    equal(page.slots[2].row.icon:IsShown(), true)
+    -- Without map art the map stays hidden.
+    env.C_Map = nil page:Refresh() equal(page.map:IsShown(), false)
+    -- Keys: down moves the selection, enter guides there.
+    local guided
+    page.actions = {guide = function(id) guided = id end}
+    page.selectedID = 2 page:Refresh()
+    equal(page:HandleKey("DOWN"), true) equal(page.shownEntry.id, 1)
+    equal(page:HandleKey("ENTER"), true) equal(guided, 1)
+    equal(page:HandleKey("W"), false, "other keys go to the game")
+    -- Search: quests, commands and settings in one list.
+    ui.Commands.Register({key = "wolfmode", label = "QuestFinder", run = function() end})
+    local results = ui.SearchResults("wol", {quests = function() return sections end,
+        commands = function() return ui.Commands.Visible(false) end,
+        settings = function() return {{key = "x", name = "Wolf colours", section = "Appearance"}} end})
+    equal(results[1].title, L.SearchQuests) equal(#results[1].entries, 2)
+    equal(results[2].title, L.SearchCommands) equal(results[2].entries[1].chip, "/fqn wolfmode")
+    equal(results[3].title, L.SearchSettingsSection)
+    equal(#ui.SearchResults("w", {}), 0, "one letter is not searched")
+    local opened
+    local search = ui.ShowSearch("wol", {quests = function() return sections end}, {quest = function(entry) opened = entry.id end})
+    equal(search.summary.text, L.SearchFound:format(2, "wol"))
+    search.slots[2].row.scripts.OnClick(search.slots[2].row) equal(opened, 1)
+    -- Level bar and theme swatches.
+    env.UnitLevel, env.UnitXP, env.UnitXPMax = function() return 31 end, function() return 620 end, function() return 1000 end
+    local bar = ui.UI.Kit.LevelBar(page, 100)
+    bar:Update() equal(bar.label.text, L.LevelProgress:format(31, 62)) equal(bar.fill.width, 62)
+    env.UnitXPMax = function() return 0 end bar:Update() equal(bar:IsShown(), false)
+    local swatch = ui.UI.Theme.Swatch("graphite")
+    equal(select(2, swatch:gsub("|T", "")), 2) equal(ui.UI.Theme.Swatch("nothing"), "")
+    -- Window size: 70-130 %, Ctrl + mouse wheel steps of 10 %.
+    local hubSettings = {hubScale = 120}
+    ui.UI.ToolHub.Configure({}, {settings = hubSettings})
+    equal(ui.UI.ToolHub.Scale(), 1.2)
+    ui.UI.ToolHub.StepScale(1) equal(hubSettings.hubScale, 130) ui.UI.ToolHub.StepScale(1) equal(hubSettings.hubScale, 130)
+    ui.UI.ToolHub.StepScale(-1) equal(hubSettings.hubScale, 120)
+end)
+
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()
     local env = setmetatable({
@@ -1429,10 +1510,12 @@ test("TOC startup and quest events update the tracker with or without optional a
                     showRouteLine = "FOREVERQUESTNAVIGATOR_ROUTE_LINE",
                     groupSync = "FOREVERQUESTNAVIGATOR_GROUP_SYNC",
                     minimapArrow = "FOREVERQUESTNAVIGATOR_MINIMAP_ARROW",
+                    hubScale = "FOREVERQUESTNAVIGATOR_HUB_SCALE",
+                    toastNotices = "FOREVERQUESTNAVIGATOR_TOAST_NOTICES",
                 })[key])
                 local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                     fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
-                    navigatorView = "string", trackerMaxHeight = "number", trackerWidth = "number", theme = "string", navigatorLayout = "string", repeatablePolicy = "string" })[key]
+                    navigatorView = "string", trackerMaxHeight = "number", trackerWidth = "number", hubScale = "number", theme = "string", navigatorLayout = "string", repeatablePolicy = "string" })[key]
                 equal(variableType, expectedType or "boolean")
                 equal(name, ({
                     simpleNavigator = "Simple mode",
@@ -1479,6 +1562,8 @@ test("TOC startup and quest events update the tracker with or without optional a
                     showRouteLine = "Connect route stops with a line",
                     groupSync = "Share quest progress with my group",
                     minimapArrow = "Arrow on the minimap edge",
+                    hubScale = "Main window size",
+                    toastNotices = "Show notices as cards",
                 })[key])
                 local expectedDefault = true
                 if key == "repeatablePolicy" then expectedDefault = "show" end
@@ -1495,7 +1580,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                 if key == "highContrast" then expectedDefault = false end
                 if key == "allowTrackerResize" then expectedDefault = false end
                 if key == "lockTrackerPosition" or key == "lockNavigationPosition" then expectedDefault = false end
-                if key == "fontPercent" then expectedDefault = 100 end
+                if key == "fontPercent" or key == "hubScale" then expectedDefault = 100 end
                 if key == "acceptedRows" then expectedDefault = 2 end
                 if key == "offerRows" then expectedDefault = 3 end
                 if key == "navigatorView" then expectedDefault = "all" end
@@ -1592,6 +1677,7 @@ test("TOC startup and quest events update the tracker with or without optional a
             CreateSliderOptions = function(minimum, maximum, step)
                 if minimum == 360 then equal(maximum, 1000) equal(step, 20) return {SetLabelFormatter = noOp} end
                 if minimum == 330 then equal(maximum, 640) equal(step, 10) return {SetLabelFormatter = noOp} end
+                if minimum == 70 then equal(maximum, 130) equal(step, 10) return {SetLabelFormatter = function(_, _, formatValue) equal(formatValue(90), "90%") end} end
                 if minimum == 80 then
                     equal(maximum, 140)
                     equal(step, 10)

@@ -4,6 +4,7 @@ local _, addon = ...
 -- page shows in its row and in the detail panel. Pure logic; UI/NextUpPage.lua draws it.
 local NextUp = {}
 addon.NextUp = NextUp
+NextUp.ICON_ACCEPT, NextUp.ICON_TURN_IN = "Interface\\GossipFrame\\AvailableQuestIcon", "Interface\\GossipFrame\\ActiveQuestIcon"
 
 -- input: quests (ranked quest-log quests, best first), activeID, measurements[questID] = {yards},
 -- offers (nearby offers with id, title, level, yards, xp), playerLevel, and lookups
@@ -18,11 +19,15 @@ function NextUp.Build(input)
             seen[quest.id] = true
             local goals = input.objectives and input.objectives(quest.id) or {}
             local done, total, open = 0, 0, nil
+            local fulfilled, required = 0, 0
             for _, goal in ipairs(goals) do
                 if goal.text and goal.text ~= "" then
                     total = total + 1
                     if goal.finished then done = done + 1
                     elseif not open then open = goal end
+                    local need = type(goal.numRequired) == "number" and goal.numRequired > 0 and goal.numRequired or 1
+                    local have = goal.finished and need or (type(goal.numFulfilled) == "number" and math.min(goal.numFulfilled, need) or 0)
+                    fulfilled, required = fulfilled + have, required + need
                 end
             end
             local measured = input.measurements and input.measurements[quest.id]
@@ -30,9 +35,10 @@ function NextUp.Build(input)
                 level = quest.level, difficulty = input.difficulty and input.difficulty(quest),
                 yards = measured and measured.yards, xp = input.xp and input.xp(quest),
                 goals = total > 0 and (done .. "/" .. total) or nil, active = quest.id == input.activeID,
-                shared = input.shared and input.shared(quest.id) or nil}
+                shared = input.shared and input.shared(quest.id) or nil,
+                fraction = not quest.readyToTurnIn and required > 0 and fulfilled / required or nil}
             if quest.readyToTurnIn then
-                entry.chip, entry.chipRole = L.ReadyToTurnIn, "success"
+                entry.chip, entry.chipRole, entry.icon = L.ReadyToTurnIn, "success", NextUp.ICON_TURN_IN
                 ready[#ready + 1] = entry
             else
                 local progress = open and addon.TargetMarks.Progress(open)
@@ -48,7 +54,7 @@ function NextUp.Build(input)
             offers[#offers + 1] = {kind = "offer", id = offer.id, offer = offer, title = offer.title or L.QuestNumber:format(offer.id),
                 level = offer.level, difficulty = input.difficulty and input.difficulty(offer), yards = offer.yards, xp = offer.xp,
                 chip = offer.xp and L.QuestXPReward:format(offer.xp) or nil, chipRole = "xp",
-                recommended = offer.recommended}
+                recommended = offer.recommended, icon = NextUp.ICON_ACCEPT}
         end
     end
     local sections = {}

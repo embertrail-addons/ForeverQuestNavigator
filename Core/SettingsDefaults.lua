@@ -37,13 +37,15 @@ function Defaults.Normalize(settings, limits, isNew)
     for _, key in ipairs({"showTravelPreparation", "quietNavigation", "showRouteMarkers", "showQuestRewards",
         "showRewardComparison", "showTravelTime", "adaptiveLayout", "showLevelHints", "useQuestieKillLocations",
         "showQuestieOffers", "showDirectionArrow", "showScreenArrow", "showQuestXP", "difficultyWords",
-        "rememberNavigation", "showRouteLine", "iconLabels", "allGoals", "nameplateMarks", "quietInstances", "questSounds", "groupSync"}) do
+        "rememberNavigation", "showRouteLine", "iconLabels", "allGoals", "nameplateMarks", "quietInstances", "questSounds", "groupSync", "toastNotices"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",
         "lockNavigationPosition", "minimapArrow"}) do
         settings[key] = Off(settings[key])
     end
+    local hubScale = settings.hubScale
+    settings.hubScale = type(hubScale) == "number" and hubScale >= 70 and hubScale <= 130 and hubScale or 100
     local font = settings.fontPercent
     settings.fontPercent = type(font) == "number" and font >= 80 and font <= 140 and font or 100
     settings.acceptedRows = RowCount(settings.acceptedRows, 2)

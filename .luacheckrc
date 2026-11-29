@@ -72,6 +72,7 @@ read_globals = {
     "GetTime",
     "GetUnitSpeed",
     "InCombatLockdown",
+    "IsControlKeyDown",
     "GetRaidTargetIndex",
     "C_NamePlate",
     "SecureHandlerWrapScript",

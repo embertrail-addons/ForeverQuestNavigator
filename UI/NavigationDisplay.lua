@@ -7,8 +7,25 @@ end
 local function ShowTextTooltip(owner, heading, detail)
     if not (heading or detail) then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:SetText(heading or detail)
-    if heading and detail then GameTooltip:AddLine(detail, 1, 1, 1, true) end
+    local Theme = addon.UI and addon.UI.Theme
+    if Theme and heading then GameTooltip:SetText(heading, Theme.Color("heading")) else GameTooltip:SetText(heading or detail) end
+    local sectioned = false
+    for line in ((detail or "") .. "\n"):gmatch("(.-)\n") do
+        if line:match(":%s*$") and #line <= 40 then sectioned = true break end
+    end
+    if heading and detail and not (Theme and sectioned) then
+        GameTooltip:AddLine(detail, 1, 1, 1, true)
+    elseif heading and detail then
+        -- Lines ending in ":" are section captions (accent); a blank line becomes a small gap.
+        for line in (detail .. "\n"):gmatch("(.-)\n") do
+            if Theme and line:match(":%s*$") and #line <= 40 then
+                local r, g, b = Theme.Color("accent")
+                GameTooltip:AddLine(line, r, g, b, true)
+            else
+                GameTooltip:AddLine(line == "" and " " or line, 1, 1, 1, true)
+            end
+        end
+    end
     GameTooltip:Show()
 end
 

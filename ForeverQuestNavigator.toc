@@ -97,10 +97,12 @@ UI\Theme.lua
 UI\QuestWidgets.lua
 UI\Window.lua
 UI\Kit.lua
+UI\Toast.lua
 UI\Diagnostics.lua
 UI\ManagementWindows.lua
 UI\ToolHub.lua
 UI\NextUpPage.lua
+UI\SearchPage.lua
 UI\CommandMenu.lua
 UI\NavigatorTools.lua
 UI\Setup.lua
