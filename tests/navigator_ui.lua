@@ -346,6 +346,8 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(button.attributes.useOnKeyDown, false)
         equal(controller.host.count.text, "2") equal(controller.host.cooldown.cooldownDuration, 10)
         assert(controller.host.label.text:find("5s", 1, true))
+        -- The remaining cooldown is also a number on the icon itself.
+        equal(controller.host.timer.text, "5") equal(controller.host.timer:IsShown(), true)
         local write = button.SetAttribute
         button.SetAttribute = function(self, key, value) assert(not combat) assignments = assignments + 1 write(self, key, value) end
         local shown, point = button.SetShown, button.SetPoint

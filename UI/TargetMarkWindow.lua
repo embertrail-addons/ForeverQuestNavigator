@@ -124,9 +124,14 @@ function addon.CreateTargetMarkWindow(settings, source)
     item.label = addon.UI.CreateLabel(item, "GameFontNormalSmall")
     addon.UI.Theme.Bind(item.label, "text", nil, "text")
     item.label:SetPoint("LEFT", item.icon, "RIGHT", 4, 0)
-    item.label:SetPoint("RIGHT", -2, 0)
+    item.label:SetPoint("RIGHT", -30, 0)
     item.label:SetJustifyH("LEFT")
     item.label:SetMaxLines(1)
+    -- Cooldown: swipe on the icon and the remaining time at the right end of the row. Both
+    -- belong to the plain window frame, so they keep counting down in combat.
+    frame.itemCooldown = addon.UI.Kit.CooldownOverlay(frame, item.icon, function(text)
+        text:SetPoint("RIGHT", item, "RIGHT", -2, 0) text:SetJustifyH("RIGHT")
+    end)
     local itemHighlight = item:CreateTexture(nil, "HIGHLIGHT")
     itemHighlight:SetAllPoints()
     itemHighlight:SetColorTexture(1, 1, 1, .08)
@@ -190,7 +195,17 @@ function addon.CreateTargetMarkWindow(settings, source)
         frame.rows[index] = row
     end
 
+    function frame:UpdateItemCooldown()
+        local hint = item:IsShown() and item.hint or nil
+        local start, duration, remaining = 0, 0, 0
+        if hint then
+            start, duration, remaining = addon.QuestItemHints.Cooldown(hint, GetQuestLogSpecialItemCooldown, Now())
+        end
+        self.itemCooldown:Set(start, duration, remaining)
+        if item.icon.SetDesaturated then item.icon:SetDesaturated(self.itemCooldown.remaining ~= nil) end
+    end
     function frame:Refresh()
+        self:UpdateItemCooldown()
         -- An unanswered click ends after a moment; its "not in range" note goes with it.
         if self.pending and Now() - self.pending.at > PENDING_SECONDS + 1 then self.pending = nil SetStatus(self, nil) end
         if InCombat() then return end
@@ -236,6 +251,7 @@ function addon.CreateTargetMarkWindow(settings, source)
             item:SetAttribute("type", nil) item:SetAttribute("item", nil) item.assigned = nil
         end
         item:SetShown(hint ~= nil)
+        self:UpdateItemCooldown()
         self.divider:SetShown(hint ~= nil)
         for index, row in ipairs(self.rows) do
             local entry = entries[index]

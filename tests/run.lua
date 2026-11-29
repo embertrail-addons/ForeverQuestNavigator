@@ -1400,6 +1400,36 @@ test("Zone atlas: availability, chains, level plan, finished zones, givers and t
     next.detail.noteButton.scripts.OnClick(next.detail.noteButton) equal(noted, 3)
 end)
 
+test("Quest item cooldowns show on the icon: swipe and remaining time, also in combat", function()
+    local frames, createFrame, createFont = mockUI()
+    local now, combat = 100, false
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GameTooltip = { SetOwner = noOp, SetText = noOp, AddLine = noOp, Show = noOp, Hide = noOp, IsOwned = function() return false end },
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return combat end,
+        GetTime = function() return now end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local Kit = ui.UI.Kit
+    equal(Kit.FormatCooldown(12.2), "13") equal(Kit.FormatCooldown(61), "2m") equal(Kit.FormatCooldown(0), nil)
+    -- Mark targets window: a quest-log item on a 30 s cooldown, 12 s left.
+    env.GetQuestLogSpecialItemCooldown = function() return 82, 30, 1 end
+    local hint = {id = 77, name = "Bait", count = 1, logIndex = 3, texture = 1}
+    local list = {{name = "Murloc", icon = 8, kind = "kill", questID = 1}}
+    local window = ui.CreateTargetMarkWindow({}, function() return list, {item = hint} end)
+    window:SetEnabled(true)
+    equal(window.itemButton:IsShown(), true)
+    equal(window.itemCooldown.text:IsShown(), true) equal(window.itemCooldown.text.text, "12")
+    -- In combat the secure rows stay as they are, but the time keeps counting down.
+    combat, now = true, 105
+    window.ticker.Refresh()
+    equal(window.itemCooldown.text.text, "7")
+    -- Ready again: no number.
+    now = 120 window.ticker.Refresh()
+    equal(window.itemCooldown.text:IsShown(), false)
+    -- The global cooldown after a use only gets the swipe.
+    env.GetQuestLogSpecialItemCooldown = function() return 119, 1.5, 1 end
+    window.ticker.Refresh() equal(window.itemCooldown.text:IsShown(), false)
+end)
+
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()
     local env = setmetatable({

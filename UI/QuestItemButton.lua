@@ -18,6 +18,11 @@ function addon.CreateQuestItemButton(owner, parent)
     host.label:SetMaxLines(2) host.label:SetJustifyH("LEFT")
     host.cooldown = CreateFrame("Cooldown", nil, host, "CooldownFrameTemplate")
     host.cooldown:SetAllPoints(host.icon)
+    if host.cooldown.SetHideCountdownNumbers then host.cooldown:SetHideCountdownNumbers(true) end
+    -- Remaining cooldown as a number on the icon (the game hides cooldown numbers by default).
+    host.timer = addon.UI.CreateLabel(host, "GameFontHighlight")
+    host.timer:SetPoint("CENTER", host.icon, "CENTER", 0, 0)
+    host.timer:Hide()
     function controller:Read()
         if not self.quest or self.quest.readyToTurnIn or owner.detour or owner.recoveryState then return end
         if addon.DemoMode and addon.DemoMode.IsActive() then return end
@@ -53,6 +58,10 @@ function addon.CreateQuestItemButton(owner, parent)
             host.count:SetText(hint.count > 1 and tostring(hint.count) or "")
             local start, duration, remaining = addon.QuestItemHints.Cooldown(hint, GetQuestLogSpecialItemCooldown, GetTime and GetTime() or 0)
             if host.cooldown.SetCooldown then host.cooldown:SetCooldown(start, duration) end
+            -- The global cooldown after using the item only gets the swipe, no number.
+            local timer = (duration or 0) > 2 and addon.UI.Kit.FormatCooldown(remaining) or nil
+            host.timer:SetText(timer or "") host.timer:SetShown(timer ~= nil)
+            if host.icon.SetDesaturated then host.icon:SetDesaturated(timer ~= nil) end
             local settings = addon.SettingsController and addon.SettingsController.settings
             local short = settings and settings.navigatorLayout == "guided"
             host.label:SetText(addon.QuestItemHints.Describe(hint, remaining, short) .. (Combat() and (" · " .. L.QuestItemCombat) or ""))

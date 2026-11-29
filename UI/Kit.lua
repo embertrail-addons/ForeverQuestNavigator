@@ -60,6 +60,41 @@ function Kit.Chip(parent)
     return chip
 end
 
+-- "12" for seconds, "3m" from one minute on; nil when ready.
+function Kit.FormatCooldown(remaining)
+    if type(remaining) ~= "number" or remaining <= 0 then return nil end
+    if remaining >= 60 then return math.ceil(remaining / 60) .. "m" end
+    return tostring(math.ceil(remaining))
+end
+
+-- Cooldown swipe over an item icon plus the remaining time as a number. Parent it to a
+-- plain (not secure) frame so it keeps updating in combat. The global cooldown after
+-- using an item only gets the swipe, no number.
+function Kit.CooldownOverlay(parent, icon, textAnchor)
+    local overlay = {}
+    if CreateFrame then
+        local ok, cooldown = pcall(CreateFrame, "Cooldown", nil, parent, "CooldownFrameTemplate")
+        if ok and cooldown then
+            overlay.cooldown = cooldown
+            cooldown:SetAllPoints(icon)
+            if cooldown.SetHideCountdownNumbers then cooldown:SetHideCountdownNumbers(true) end
+        end
+    end
+    overlay.text = addon.UI.CreateLabel(parent, "GameFontHighlightSmall")
+    if textAnchor then textAnchor(overlay.text) else overlay.text:SetPoint("CENTER", icon, "CENTER", 0, 0) end
+    overlay.text:Hide()
+    function overlay:Set(start, duration, remaining)
+        if self.cooldown and self.cooldown.SetCooldown then
+            if (duration or 0) > 0 then self.cooldown:SetCooldown(start, duration) else self.cooldown:SetCooldown(0, 0) end
+        end
+        local text = (duration or 0) > 2 and Kit.FormatCooldown(remaining) or nil
+        self.text:SetText(text or "")
+        self.text:SetShown(text ~= nil)
+        self.remaining = text and remaining or nil
+    end
+    return overlay
+end
+
 -- Clickable chip (counts that open something, e.g. "13 ready to turn in").
 function Kit.ChipButton(parent)
     local button = CreateFrame("Button", nil, parent)
