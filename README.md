@@ -2,7 +2,9 @@
 
 FQN helps you choose and navigate outdoor quests in World of Warcraft Forever. It compares known distance, level suitability, possible XP and supported follow-ups, including targets across zone borders.
 
-**Current release: 0.2.8.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+**Current release: 0.3.0.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+
+0.3.0 brings a new look and a new main window (`/fqn tools`) with six sections — Next up, Zones, Route, History, Settings, Help — plus search, a zone overview for the whole world with a level plan and quest chains, notice cards and a tidier navigator. [0.3.0 changes](release/curseforge-changelog-0.3.0.md).
 
 0.2.8 adds French, Spanish, Italian, Portuguese and Russian, shows clearly when a mob counts for two quests, and adds a button for quest items you have to use, also from the bags. [0.2.8 changes](release/curseforge-changelog-0.2.8.md).
 
