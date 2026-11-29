@@ -102,6 +102,17 @@ function addon.ShowAppearanceProfiles(settings, catalog)
             addon.ShowAppearancePreview(frame.settings, frame.catalog)
         end)
         frame.previewButton:SetPoint("BOTTOMRIGHT", -18, 60)
+        -- Resets that used to be buttons in the game's Options.
+        local function SettingsAction(key) return function()
+            local action = addon.SettingsActions and addon.SettingsActions[key]
+            if action then action() frame:Refresh() end
+        end end
+        frame.resetPositions = addon.UI.CreateUtilityButton(frame, L.ResetPositions, 270, SettingsAction("resetPositions"))
+        frame.resetPositions:SetPoint("BOTTOMLEFT", 18, 102)
+        addon.UI.BindTooltip(frame.resetPositions, function() return L.ResetPositions, L.ResetPositionsHelp end)
+        frame.resetAppearance = addon.UI.CreateUtilityButton(frame, L.ResetAppearance, 270, SettingsAction("resetAppearance"))
+        frame.resetAppearance:SetPoint("BOTTOMRIGHT", -18, 102)
+        addon.UI.BindTooltip(frame.resetAppearance, function() return L.ResetAppearance, L.ResetAppearanceHelp end)
         addon.UI.Kit.Outline(frame.apply, "accent") addon.UI.Theme.Bind(frame.apply.textLabel, "accent", nil, "text")
         function frame:Refresh()
             local changes = addon.AppearanceProfiles.Changes(self.selected, self.settings, self.catalog)

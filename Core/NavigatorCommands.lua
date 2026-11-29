@@ -18,6 +18,13 @@ function addon.NavigatorCommands.Install(S, F)
         Add("", "navigation", nil, function() F.ToggleTracker() end, {hidden = true})
         Add("settings", "settings", "CmdSettings", function() F.OpenSettings() end)
         Add("arrange", "settings", "CmdArrange", function() S.tracker:ArrangeUI() end)
+        -- Former buttons of the game's Options (removed there, see SettingsController).
+        local function SettingsAction(key) return function()
+            local action = addon.SettingsActions and addon.SettingsActions[key]
+            if action then action() end
+        end end
+        Add("reset", "settings", "ResetPositions", SettingsAction("resetPositions"))
+        Add("reset appearance", "settings", "ResetAppearance", SettingsAction("resetAppearance"))
         Add("tools", "navigation", "CmdTools", function() addon.UI.ToolHub.Open(addon.UI.ToolHub.key or "next") end)
         Add("menu", "navigation", "CmdMenu", function() addon.ShowCommandMenu(S.settings) end)
         Add("find", "quests", "CmdFind", function(text)

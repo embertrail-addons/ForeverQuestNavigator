@@ -61,10 +61,12 @@ function addon.SettingsController.Register(context)
         return Settings.CreateDropdown(owner, control, options, help)
     end
     local category = Settings.RegisterVerticalLayoutCategory("Forever Quest Navigator")
-    local function Section(name)
-        currentSection = name
-        Settings.RegisterInitializer(category, CreateSettingsListSectionHeaderInitializer(name))
-    end
+    -- Only standard controls go into the game's Options. Custom entries (section headers, buttons)
+    -- were evaluated by the Options search with FQN's taint and made WoW block IsUserOAuthed()
+    -- ("ADDON_ACTION_FORBIDDEN"). Their actions stay available in /fqn tools and as commands.
+    local function Section(name) currentSection = name end
+    addon.SettingsActions = addon.SettingsActions or {}
+    local function Action(key, action) addon.SettingsActions[key] = action end
     Section(L.SettingsGeneral)
     local simple = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_SIMPLE", "simpleNavigator", settings,
         Settings.VarType.Boolean, L.JourneySimple, false)
@@ -91,26 +93,10 @@ function addon.SettingsController.Register(context)
     for _, key in ipairs({"level", "show", "hide"}) do repeatOptions:Add(key, L["RepeatablePolicy_" .. key]) end
     repeatables:SetValueChangedCallback(ScheduleRefresh)
     Dropdown(category, repeatables, function() return repeatOptions:GetData() end, L.RepeatablePolicyHelp)
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.QuestFinder, L.QuestFinder,
-        function() addon.OpenWorkspace("finder") end, L.FinderHelp, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.MyTour, L.MyTour,
-        function() addon.OpenWorkspace("tour") end, L.TourEditorHelp, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.ProblemReportTitle, L.ProblemReportTitle,
-        function() addon.OpenProblemReport() end, L.ProblemReportPrivacy, true))
     local remember = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_REMEMBER_NAVIGATION", "rememberNavigation", settings,
         Settings.VarType.Boolean, L.RememberNavigation, true)
     remember:SetValueChangedCallback(function() addon.ForgetRememberedNavigation() end)
     Checkbox(category, remember, L.RememberNavigationHelp)
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.ChangeHistory, L.ChangeHistory,
-        context.ShowHistory, L.UndoScope, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.LevelChangesTitle, L.LevelChangesTitle,
-        context.ShowLevelChanges, L.LevelBetterHelp, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.FeedbackManager, L.FeedbackManager,
-        context.ShowFeedback, L.FeedbackHelp, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.PlanningOverview, L.PlanningOverview,
-        context.ShowPlanning, L.PlanningHelp, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.ZoneOverview, L.ZoneOverview,
-        context.ShowZones, L.ZoneOverviewHelp, true))
     local language = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_LANGUAGE",
         "language", settings, Settings.VarType.String, L.Language, "auto")
     local languageOptions = Settings.CreateControlTextContainer()
@@ -120,14 +106,6 @@ function addon.SettingsController.Register(context)
     end
     language:SetValueChangedCallback(function() print(L.LanguageReload) end)
     Dropdown(category, language, function() return languageOptions:GetData() end, L.LanguageHelp)
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.OpenSession, L.OpenSession,
-        ShowSession, L.OpenSessionHelp, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.AccessManager, L.AccessManager,
-        ShowAccessManager, L.AccessManagerHelp, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.QuestNotepad, L.QuestNotepad,
-        ShowNotepad, L.NotepadIndependent, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.Introduction, L.Introduction,
-        function() addon.ShowIntroduction(settings) end, L.IntroductionHelp, true))
     local updates = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_UPDATE_NOTES", "showUpdateNotes", settings,
         Settings.VarType.Boolean, L.ShowUpdateNotes, true)
     Checkbox(category, updates, L.ShowUpdateNotesHelp)
@@ -212,9 +190,7 @@ function addon.SettingsController.Register(context)
     local lockNavigation = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_LOCK_NAVIGATION_POSITION",
         "lockNavigationPosition", settings, Settings.VarType.Boolean, L.LockNavigationPosition, false)
     Checkbox(category, lockNavigation, L.LockNavigationPositionHelp)
-    local restoreObjectives = CreateSettingsButtonInitializer(L.RestoreAvoidedObjectives, L.RestoreAvoidedObjectives,
-        RestoreAvoidedObjectives, L.RestoreAvoidedObjectivesHelp, true)
-    Settings.RegisterInitializer(category, restoreObjectives)
+    Action("restoreObjectives", RestoreAvoidedObjectives)
 
     Section(L.SettingsAppearance)
     local function AppearanceChanged()
@@ -257,8 +233,6 @@ function addon.SettingsController.Register(context)
         Settings.VarType.Boolean, L.ShowRewardComparison, true)
     comparison:SetValueChangedCallback(ScheduleRefresh)
     Checkbox(category, comparison, L.ShowRewardComparisonHelp)
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.AppearanceProfiles, L.AppearanceProfiles,
-        context.ShowProfiles, L.ProfilesHelp, true))
     local contrast = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_HIGH_CONTRAST",
         "highContrast", settings, Settings.VarType.Boolean, L.HighContrast, false)
     contrast:SetValueChangedCallback(function()
@@ -296,8 +270,6 @@ function addon.SettingsController.Register(context)
         context.getTracker():UpdateListSettings() addon.RefreshAppearancePreview()
     end)
     Slider(category, width, Settings.CreateSliderOptions(330, 640, 10), L.NavigatorWidthHelp)
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.AppearancePreview, L.AppearancePreview,
-        function() addon.ShowAppearancePreview(settings, catalog) end, L.AppearancePreviewHelp, true))
     local questXP = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_SHOW_QUEST_XP",
         "showQuestXP", settings, Settings.VarType.Boolean, L.ShowQuestXP, true)
     questXP:SetValueChangedCallback(function() ScheduleRefresh() addon.RefreshAppearancePreview() end)
@@ -359,13 +331,8 @@ function addon.SettingsController.Register(context)
     end
     local acceptedRows = RegisterRowCount("acceptedRows", "FOREVERQUESTNAVIGATOR_ACCEPTED_ROWS", L.AcceptedRows, 2)
     local offerRows = RegisterRowCount("offerRows", "FOREVERQUESTNAVIGATOR_OFFER_ROWS", L.OfferRows, 3)
-    local reset = CreateSettingsButtonInitializer(L.ResetPositions, L.ResetPositions, function()
-        context.getTracker():ResetPositions()
-    end, L.ResetPositionsHelp, true)
-    Settings.RegisterInitializer(category, reset)
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.ArrangeUI, L.ArrangeUI,
-        function() context.getTracker():ArrangeUI() end, L.ArrangeHelp, true))
-    local appearance = CreateSettingsButtonInitializer(L.ResetAppearance, L.ResetAppearance, function()
+    Action("resetPositions", function() context.getTracker():ResetPositions() end)
+    Action("resetAppearance", function()
         detailMode:SetValue("detailed")
         contrast:SetValue(false)
         opacity:SetValue(DEFAULT_OPACITY)
@@ -378,13 +345,8 @@ function addon.SettingsController.Register(context)
         lockNavigation:SetValue(false)
         context.getTracker():ResetAppearance()
         ScheduleRefresh()
-    end, L.ResetAppearanceHelp, true)
-    Settings.RegisterInitializer(category, appearance)
+    end)
     Section(L.SettingsDiagnostics)
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.ExportFixture, L.ExportFixture,
-        context.ShowFixture, L.FixtureHelp, true))
-    Settings.RegisterInitializer(category, CreateSettingsButtonInitializer(L.OpenDiagnostics, L.OpenDiagnostics,
-        ShowDiagnostics, L.OpenDiagnosticsHelp, true))
     Settings.RegisterAddOnCategory(category)
     return category
 end

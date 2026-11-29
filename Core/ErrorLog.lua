@@ -25,6 +25,10 @@ function Log.Record(where, message, stack, version, clock)
     for _, entry in ipairs(entries) do
         if entry.message == text and entry.where == where then
             entry.count, entry.last = entry.count + 1, clock or entry.last
+            if version and entry.version ~= version then
+                entry.firstVersion = entry.firstVersion or entry.version
+                entry.version = version
+            end
             return entry
         end
     end
@@ -78,7 +82,8 @@ function Log.Summary()
     if #entries == 0 then return {"errors=none"} end
     local lines = {("errors=%d"):format(#entries)}
     for _, entry in ipairs(entries) do
-        lines[#lines + 1] = ("- %s x%d [%s]%s %s"):format(entry.where, entry.count, entry.version or "?",
+        local versions = entry.firstVersion and (entry.firstVersion .. "–" .. (entry.version or "?")) or (entry.version or "?")
+        lines[#lines + 1] = ("- %s x%d [%s]%s %s"):format(entry.where, entry.count, versions,
             entry.origin and (" " .. entry.origin) or "", entry.message)
     end
     return lines

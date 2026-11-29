@@ -1759,44 +1759,8 @@ test("TOC startup and quest events update the tracker with or without optional a
                 equal(owner, category)
                 equal(registeredSetting, settingsByKey[registeredSetting.key])
             end,
-            RegisterInitializer = function(owner, initializer)
-                equal(owner, category)
-                if initializer.callback then
-                    if initializer.name == "Restore avoided objectives" then
-                        settingsByKey.restoreObjectives = initializer
-                    elseif initializer.name == "Reset appearance and positions" then
-                        settingsByKey.resetAppearance = initializer
-                    elseif initializer.name == "Open session overview" then
-                        settingsByKey.openSession = initializer
-                    elseif initializer.name == "Saved access points" then
-                        settingsByKey.accessManager = initializer
-                    elseif initializer.name == "Appearance preview" then
-                        settingsByKey.preview = initializer
-                    elseif initializer.name == "Open diagnostic report" then
-                        settingsByKey.diagnostics = initializer
-                    elseif initializer.name == "Quest notepad" then
-                        settingsByKey.notepad = initializer
-                    elseif initializer.name == "Quick introduction" then
-                        settingsByKey.introduction = initializer
-                    elseif initializer.name == "Zone overview" then
-                        settingsByKey.zones = initializer
-                    elseif initializer.name == "Export regression case" then
-                        settingsByKey.fixture = initializer
-                    elseif initializer.name == "Quest planning" then
-                        settingsByKey.planning = initializer
-                    elseif initializer.name == "Temporary feedback" then
-                        settingsByKey.feedback = initializer
-                    elseif initializer.name == "Appearance profiles" then
-                        settingsByKey.profiles = initializer
-                    elseif initializer.name == "Changes and undo" then
-                        settingsByKey.history = initializer
-                    elseif initializer.name == "Quests after your level-up" then
-                        settingsByKey.levelChanges = initializer
-                    elseif initializer.name == "Arrange interface" then settingsByKey.arrange = initializer
-                    else
-                        settingsByKey.resetPositions = initializer
-                    end
-                end
+            RegisterInitializer = function()
+                error("custom entries in the game's Options make WoW block IsUserOAuthed() during the Options search")
             end,
             CreateSliderOptions = function(minimum, maximum, step)
                 if minimum == 360 then equal(maximum, 1000) equal(step, 20) return {SetLabelFormatter = noOp} end
@@ -1907,7 +1871,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     local title, objective = content.labels[1], content.labels[2]
     equal(reads, 1)
     equal(header.labels[2], nil) equal(tracker.version, "0.1.54")
-    equal(table.concat(sections, ", "), "General, Recommendations, Navigation, Appearance, Diagnostics")
+    equal(#sections, 0, "no section headers in the game's Options")
     equal(tracker.backdropAlpha, 0.8)
     equal(env.ForeverQuestNavigatorDB.questieOfferRadius, 350)
     for _, key in ipairs({ "useQuestieKillLocations", "showQuestieOffers", "showDirectionArrow", "showQuestXP" }) do
@@ -2152,6 +2116,17 @@ test("TOC startup and quest events update the tracker with or without optional a
 
     env.GetLocale = function() return "deDE" end
     local reloadedAddon = loadAddon(env, true)
+    -- What used to be buttons in the game's Options, reached the new way.
+    env.OptionsAction = {
+        resetPositions = function() env.SlashCmdList.FOREVERQUESTNAVIGATOR("reset") end,
+        restoreObjectives = function() reloadedAddon.SettingsActions.restoreObjectives() end,
+        resetAppearance = function() env.SlashCmdList.FOREVERQUESTNAVIGATOR("reset appearance") end,
+        openSession = function() env.SlashCmdList.FOREVERQUESTNAVIGATOR("session") end,
+        preview = function() reloadedAddon.ShowAppearancePreview(env.ForeverQuestNavigatorDB, reloadedAddon.SettingsController.catalog) end,
+        accessManager = function() env.SlashCmdList.FOREVERQUESTNAVIGATOR("access") end,
+        notepad = function() env.SlashCmdList.FOREVERQUESTNAVIGATOR("notes") end,
+        introduction = function() reloadedAddon.ShowIntroduction(env.ForeverQuestNavigatorDB) end,
+    }
     local named = reloadedAddon.Frames
     eventFrame = named.events
     fire("ADDON_LOADED", addonName)
@@ -2265,7 +2240,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     reloadedHeader.scripts.OnDragStart()
     equal(updatedTracker.startedMoving, trackerMoves)
     settingsByKey.lockTrackerPosition:SetValue(false)
-    settingsByKey.resetPositions.callback()
+    env.OptionsAction.resetPositions()
     equal(env.ForeverQuestNavigatorDB.x, 0)
     equal(env.ForeverQuestNavigatorDB.screenArrowX, nil)
     equal(navigation.point[1], "TOP")
@@ -2555,7 +2530,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     equal(activeDistance.text, "—")
     equal(navigation.status.text, "All known objectives are temporarily avoided")
     equal(areaFrame:IsShown(), false)
-    settingsByKey.restoreObjectives.callback()
+    env.OptionsAction.restoreObjectives()
     equal(activeDistance.text, "~50 yd")
     equal(Goal(2).goal.avoided, false)
     equal(areaHeader.text, "+ Here: 2 objectives · 0 turn-ins")
@@ -3622,7 +3597,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     settingsByKey.allowTrackerResize:SetValue(true)
     env.ForeverQuestNavigatorDB.collapsed = true
     env.ForeverQuestNavigatorDB.targetGroupsExpanded = { [1001] = true }
-    settingsByKey.resetAppearance.callback()
+    env.OptionsAction.resetAppearance()
     flush()
     equal(env.ForeverQuestNavigatorDB.opacityPercent, 80)
     equal(env.ForeverQuestNavigatorDB.fontPercent, 100)
@@ -3749,7 +3724,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     fire("PLAYER_XP_UPDATE", "player")
     fire("QUEST_TURNED_IN", 1001, 150)
     flush()
-    settingsByKey.openSession.callback()
+    env.OptionsAction.openSession()
     local sessionWindow = Window("FQN session overview")
     assert(sessionWindow.copyText:find("Played time: 0 h 1 min", 1, true))
     assert(sessionWindow.copyText:find("Observed XP gained: 150", 1, true))
@@ -3779,7 +3754,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     settingsByKey.detailMode:SetValue("detailed")
     equal(routeDetails:IsShown(), true)
     equal(rowOne.reward:IsShown(), true)
-    settingsByKey.preview.callback()
+    env.OptionsAction.preview()
     local appearance = Window("Appearance preview")
     settingsByKey.opacityPercent:SetValue(0)
     near(appearance.sampleBackdrop.colorAlpha, 0)
@@ -3790,7 +3765,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     equal(appearance.xp:IsShown(), false)
     settingsByKey.detailMode:SetValue("detailed")
     equal(appearance.xp:IsShown(), true)
-    settingsByKey.resetAppearance.callback()
+    env.OptionsAction.resetAppearance()
     flush()
 
     mainMapButton:Click("RightButton")
@@ -3801,7 +3776,7 @@ test("TOC startup and quest events update the tracker with or without optional a
             [1] = { name = "Old access", questTitle = "Completed quest", point = { mapID = 10, x = 0.3, y = 0.5 } },
         }
     end
-    settingsByKey.accessManager.callback()
+    env.OptionsAction.accessManager()
     local manager = Window("Saved access points")
     equal(manager.rows[1].entry.questID, 1002)
     manager.rows[1].edit:SetText("Back entrance")
@@ -3838,7 +3813,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     flush()
     local oldCompleted = api.IsQuestFlaggedCompleted
     api.IsQuestFlaggedCompleted = function(id) return id >= 99991 or oldCompleted and oldCompleted(id) end
-    settingsByKey.accessManager.callback()
+    env.OptionsAction.accessManager()
     manager.search:SetText("99991")
     manager.search.scripts.OnTextChanged()
     equal(manager.rows[1].entry.questID, 99991)
@@ -3907,7 +3882,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     MenuAction("Remember for later")
     equal(title.text, beforeNotes)
     assert(env.ForeverQuestNavigatorCharacterDB.questNotes[1002])
-    settingsByKey.notepad.callback()
+    env.OptionsAction.notepad()
     local notepad = Window("Quest notepad")
     equal(notepad.rows[1].entry.id, 1002)
     notepad.rows[1].map:Click()
@@ -3944,7 +3919,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     fire("PLAYER_ENTERING_WORLD")
     flush()
     equal(introduction:IsShown(), false)
-    settingsByKey.introduction.callback()
+    env.OptionsAction.introduction()
     equal(introduction.step, 1)
     introduction.next:Click()
     introduction.next:Click()
@@ -4359,7 +4334,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     MenuAction("Navigate via access point again")
     flush()
     equal(reloadedAddon.GetNavigationSnapshot().measurements[1002].marker.accessStep, 1)
-    settingsByKey.accessManager.callback()
+    env.OptionsAction.accessManager()
     manager.search:SetText("Other patrol") manager.search.scripts.OnTextChanged()
     local routeRow
     for _, row in ipairs(manager.rows) do if row.entry and row.entry.questID == 1002 and row.entry.index == 1 then routeRow = row end end
@@ -4682,6 +4657,10 @@ test("TOC startup and quest events update the tracker with or without optional a
         fire("ADDON_ACTION_FORBIDDEN", addonName, "Button:SetPassThroughButtons()")
         equal(#messages, before + 1, "told only once")
         assert(table.concat(reloadedAddon.ErrorLog.Summary(), " "):find("forbidden x2", 1, true))
+        -- A problem seen again in a newer version shows both: first and latest version.
+        local log = reloadedAddon.ErrorLog
+        log.Record("forbidden", "IsUserOAuthed()", nil, "0.2.8") log.Record("forbidden", "IsUserOAuthed()", nil, "0.3.0")
+        assert(table.concat(log.Summary(), " "):find("forbidden x2 [0.2.8–0.3.0] IsUserOAuthed()", 1, true))
         -- Hearthstone binding is recorded per character.
         env.GetBindLocation = function() return "Goldshire" end
         fire("HEARTHSTONE_BOUND")
