@@ -635,6 +635,9 @@ return function(test, equal, near, mockUI, loadAddon)
         tracker:SetFlightView(false) assert(tracker.nextBoard:IsShown())
         tracker:SetCombatView(true) equal(tracker.nextBoard:IsShown(), false)
         tracker:SetCombatView(false) assert(tracker.nextBoard:IsShown())
+        -- Riding: only arrow, target and distance; the board comes back after dismounting.
+        tracker:SetMountedView(true) equal(tracker.nextBoard:IsShown(), false)
+        tracker:SetMountedView(false) assert(tracker.nextBoard:IsShown())
         -- Instances: quiet like combat, faded, and no separate screen arrow.
         tracker:SetInstanceView(true) equal(tracker.nextBoard:IsShown(), false)
         equal(tracker.alpha, .45) equal(tracker.navigation:IsShown(), false)
@@ -767,7 +770,7 @@ return function(test, equal, near, mockUI, loadAddon)
         addon.ClearFQNMapMarkers = function() removed = removed + 1 addon.UpdateMapLegend(map, nil) end
         addon.UpdateMapLegend(map, {mapID = 1, x = .2, y = .3})
         assert(map.FQNLegend:IsShown()) map.FQNLegend.clear:Click()
-        equal(removed, 1) equal(map.FQNLegend:IsShown(), false)
+        equal(removed, 1) equal(map.FQNLegend.clear:IsShown(), false)
     end)
     test("Personal note editing saves only on an explicit save or clear action", function()
         local addon = Fixture()

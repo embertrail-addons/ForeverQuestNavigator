@@ -156,6 +156,7 @@ local function SameRoute(a, b)
 end
 
 function addon.ShowQuestMapMarker(target, removeMarker, route)
+    if addon.AtlasMapLayer then addon.AtlasMapLayer.route = target and (route or {{target = target}}) or nil end
     if addon.UpdateMapLegend then addon.UpdateMapLegend(WorldMapFrame, target) end
     pending = nil
     if pendingWatch then pendingWatch:Hide() end

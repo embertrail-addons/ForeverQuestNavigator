@@ -154,7 +154,8 @@ function addon.NavigatorPlanning.Install(S, F)
                 or S.atlasRunner.zones ~= nil or (addon.AtlasMapLayer and addon.AtlasMapLayer.wanted)
         end)
         if addon.AtlasMapLayer then
-            addon.AtlasMapLayer.Start(function() return S.atlasRunner.zones end, function(zone) F.ShowZones(zone.id) end)
+            addon.AtlasMapLayer.Start(function() return S.atlasRunner.zones end, function(zone) F.ShowZones(zone.id) end, S.settings,
+                function(zone) return addon.ZoneAtlas.Givers(addon.ZoneAtlas.QuestieSource(C_QuestLog), zone, 12) end)
         end
         return S.atlasRunner
     end

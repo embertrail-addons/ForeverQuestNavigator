@@ -95,8 +95,10 @@ Core\NoticeQueue.lua
 Core\ErrorLog.lua
 Core\SelfTest.lua
 Core\DailyGoal.lua
+Core\Comfort.lua
 UI\NavigationDisplay.lua
 UI\MinimapArrow.lua
+UI\MinimapStatus.lua
 UI\Theme.lua
 UI\QuestWidgets.lua
 UI\Window.lua
@@ -154,4 +156,5 @@ Core\EventController.lua
 Core\NavigatorCommands.lua
 Core\NavigatorQuestMenu.lua
 Core\NavigatorPlanning.lua
+Core\NavigatorComfort.lua
 Core\Bootstrap.lua

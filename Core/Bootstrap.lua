@@ -565,6 +565,8 @@ local function ContextNote(quest, routeNote, routeQuest, tourID, playerLevel)
     if sharing and #sharing > 0 then summaryImportant = true end
     local mates = addon.GroupSync.Showing(S.settings) and addon.GroupSync.Describe(quest.id)
     if mates then routeNote = (routeNote and (routeNote .. " · ") or "") .. L.GroupSyncMates:format(mates) end
+    local nearby = F.MatesNote and F.MatesNote(quest)
+    if nearby then routeNote = (routeNote and (routeNote .. " · ") or "") .. nearby end
     if quest.readyToTurnIn and S.navigationSnapshot.capacity and (S.navigationSnapshot.capacity.full or S.navigationSnapshot.capacity.reserveNeeded) then
         routeNote = (routeNote and (routeNote .. " · ") or "") .. (S.navigationSnapshot.capacity.full and L.FreeQuestSlot or L.ReserveQuestSlot)
     end
@@ -926,7 +928,9 @@ local function UpdateFlightState()
     if not fighting then S.combatQuestID = nil end
     S.tracker:SetCombatView(fighting == true and S.settings.quietNavigation ~= false)
     S.tracker:SetInstanceView(S.settings.quietInstances ~= false and IsInInstance and IsInInstance() == true)
+    S.tracker:SetMountedView(S.settings.compactWhileMounted ~= false and not flying and IsMounted ~= nil and not not IsMounted())
     F.QuestHints()
+    if F.ComfortHints then F.ComfortHints() end
     if S.insights.leftInstance and S.questMeasurements and S.eligibleQuests then
         S.insights.leftInstance = nil
         local text = addon.InstanceQuests.NextTurnIn(S.eligibleQuests, S.questMeasurements, L)
@@ -2194,6 +2198,7 @@ for name, fn in pairs({
     UpdateDirectionTicker = UpdateDirectionTicker, UpdateDistances = UpdateDistances,
 }) do F[name] = fn end
 addon.NavigatorPlanning.Install(S, F)
+addon.NavigatorComfort.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({
@@ -2467,6 +2472,7 @@ local function AddonLoaded(name)
         S.insights.lastLevel = UnitLevel and UnitLevel("player")
         addon.UI.Theme.Apply(S.settings.highContrast, S.settings.theme, S.settings.reducedColors)
         addon.UI.Theme.SetColorblind(S.settings.colorblindColors)
+        addon.UI.Theme.SetAccent(S.settings.accentColor)
         addon.UI.SetLargeControls(S.settings.largeControls)
         F.LoadSkippedQuests()
         local character = addon.SettingsDefaults.NormalizeCharacter(ForeverQuestNavigatorCharacterDB)
@@ -2592,6 +2598,7 @@ addon.EventController.Bind(events, {
             if mark then addon.Notice(L.MilestoneDaily:format(mark), "success") end
         end
         S.session:Save(SessionTime(), WallClock())
+        S.insights.leftoverDue = SessionTime() + 3
     end,
     saveSession = function()
         if S.session then S.session:Save(SessionTime(), WallClock()) end
@@ -2655,6 +2662,7 @@ addon.EventController.Bind(events, {
         addon.SmartKey.StartFade(S.settings, function() return {S.tracker, S.tracker and S.tracker.navigation} end)
         F.AtlasRunner()
         addon.Integrations.Start(S.settings, S.tracker)
+        if addon.MinimapStatus then addon.MinimapStatus.Start(S.settings) end
         -- Entering a dungeon: which open quests belong there. Leaving: next turn-in (announced
         -- once the navigator has measured again, see UpdateFlightState).
         S.insights.instance = S.insights.instance or {}

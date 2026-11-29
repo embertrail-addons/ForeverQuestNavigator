@@ -130,7 +130,9 @@ function addon.ShowSessionDashboard(getSession, now, suggest, goal)
             self.copyText = session:Describe(current)
             local goalText, progress = nil, nil
             if self.goalSource then goalText, progress = self.goalSource() end
-            self.goal:SetText(goalText or L.GoalHint)
+            -- Today's forecast from this session's XP rate and the typical play time.
+            local today = addon.TodayForecastText and addon.TodayForecastText()
+            self.goal:SetText((goalText or L.GoalHint) .. (today and ("\n" .. today) or ""))
             self.goalTrack:SetShown(progress ~= nil) self.goalFill:SetShown(progress ~= nil)
             if progress then self.goalFill:SetWidth(math.max(1, (INNER - 4) * progress.fraction)) end
             if goalText then self.copyText = self.copyText .. "\n" .. goalText end

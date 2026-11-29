@@ -37,6 +37,7 @@ function Theme.Color(role)
         if Theme.colorblind and colorblind[role] then return unpack(colorblind[role]) end
         return unpack(semantic[role])
     end
+    if role == "accent" and Theme.accent and not Theme.contrast then return unpack(Theme.accent) end
     return unpack(palette[role] or palette.text)
 end
 local function Paint(entry)
@@ -95,6 +96,14 @@ end
 function Theme.SetColorblind(value)
     Theme.colorblind = value == true
     for _, entry in ipairs(Theme.entries) do Paint(entry) end
+    for _, refresh in ipairs(Theme.listeners or {}) do refresh() end
+end
+-- Own accent colour on top of the design: "theme" keeps the design's accent.
+Theme.ACCENTS = { ember = { .96, .55, .24 }, frost = { .45, .78, 1 }, nature = { .45, .85, .42 }, arcane = { .78, .52, 1 } }
+function Theme.SetAccent(name)
+    Theme.accent = Theme.ACCENTS[name]
+    for _, entry in ipairs(Theme.entries) do Paint(entry) end
+    if addon.UI.ToolHub and addon.UI.ToolHub.PaintNavigation then addon.UI.ToolHub.PaintNavigation() end
     for _, refresh in ipairs(Theme.listeners or {}) do refresh() end
 end
 function Theme.Subscribe(refresh)

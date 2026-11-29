@@ -1,0 +1,125 @@
+local _, addon = ...
+-- Small comfort helpers (pure, testable): arrival time, bag space before collect quests,
+-- leftover quest items, a hearthstone hint at inns, today's forecast and group mates
+-- on the same quest. Wired up in Core/NavigatorComfort.lua.
+local Comfort = {}
+addon.Comfort = Comfort
+
+local function Number(value) return type(value) == "number" and value == value and value > -math.huge and value < math.huge end
+
+-- Arrival time in seconds for `yards`. learned: yards per minute learned for this
+-- character (QuestValue model); current: GetUnitSpeed (yards per second) right now.
+-- A clearly faster current speed (mount, sprint) wins over the learned walking pace.
+function Comfort.Seconds(yards, learned, current)
+    if not (Number(yards) and yards > 0) then return end
+    local perSecond = Number(learned) and learned > 0 and learned / 60 or nil
+    if Number(current) and current > 0 and (not perSecond or current > perSecond * 1.25) then perSecond = current end
+    if not perSecond or perSecond <= 0 then return end
+    return yards / perSecond
+end
+
+-- "3 min", or nil below one minute (not worth showing next to the distance).
+function Comfort.FormatSeconds(seconds)
+    if not Number(seconds) or seconds < 60 then return end
+    return addon.L.EtaMinutes:format(math.floor(seconds / 60 + .5))
+end
+
+-- Warns before a collect quest when bags are nearly full. goals: quest objectives
+-- ({type, finished}). Returns the text or nil.
+function Comfort.BagWarning(goals, free, limit)
+    if not Number(free) or free > (limit or 2) then return end
+    for _, goal in ipairs(type(goals) == "table" and goals or {}) do
+        if goal.type == "item" and not goal.finished then return addon.L.BagsNearlyFull:format(free) end
+    end
+end
+
+-- Quest items in the bags that no quest in the log needs. items: {{name, quest = true,
+-- starts = questID or nil}}, texts: objective texts and quest item names of the log.
+-- Items that start a quest are kept. Returns the names (sorted, unique).
+function Comfort.Leftovers(items, texts)
+    local found, seen = {}, {}
+    for _, item in ipairs(type(items) == "table" and items or {}) do
+        local name = type(item.name) == "string" and item.name or nil
+        if name and item.quest and not item.starts and not seen[name] then
+            local needed = false
+            for _, text in ipairs(texts or {}) do
+                if type(text) == "string" and text:find(name, 1, true) then needed = true break end
+            end
+            if not needed then found[#found + 1] = name end
+            seen[name] = true
+        end
+    end
+    table.sort(found)
+    return found
+end
+
+-- Hearthstone hint at an inn: resting in a zone that is not the bound zone and that
+-- still has at least `minimum` quests for you. Returns the text or nil.
+function Comfort.HearthHint(zone, bound, resting, quests, minimum)
+    if not (resting and type(zone) == "string" and zone ~= "" and Number(quests)) then return end
+    if quests < (minimum or 4) or zone == bound then return end
+    return addon.L.HearthHere:format(zone, quests, type(bound) == "string" and bound ~= "" and bound or "?")
+end
+
+-- Typical play time per session from the history (median of the last sessions, at least
+-- 30 minutes) or one hour.
+function Comfort.TypicalSeconds(history)
+    local list = {}
+    for _, entry in ipairs(type(history) == "table" and history or {}) do
+        if type(entry) == "table" and Number(entry.seconds) and entry.seconds >= 600 then list[#list + 1] = entry.seconds end
+    end
+    if #list == 0 then return 3600 end
+    table.sort(list)
+    return math.max(1800, list[math.floor((#list + 1) / 2)])
+end
+
+-- Today's forecast: with the XP rate of this session and the remaining typical play time,
+-- how many turn-ins and which level are realistic. Returns {minutes, quests, level} or nil.
+function Comfort.Today(summary, history, level, xp, xpMax, averageXP)
+    if not (summary and Number(summary.xpPerHour) and summary.xpPerHour > 0 and Number(level) and Number(xp)
+        and Number(xpMax) and xpMax > 0) then return end
+    local left = Comfort.TypicalSeconds(history) - (summary.seconds or 0)
+    if left < 600 then left = 1800 end
+    local gain = summary.xpPerHour * left / 3600
+    local reached = level + (xp + gain) / xpMax
+    local quests = Number(averageXP) and averageXP > 0 and math.floor(gain / averageXP) or nil
+    return {minutes = math.floor(left / 60 + .5), quests = quests, level = math.floor(reached * 10) / 10}
+end
+
+function Comfort.DescribeToday(forecast)
+    local L = addon.L
+    if not forecast then return nil end
+    if forecast.quests then return L.TodayForecast:format(forecast.minutes, forecast.quests, forecast.level) end
+    return L.TodayForecastLevel:format(forecast.minutes, forecast.level)
+end
+
+-- Group mates on the same quest with their distance. read = {units = {...},
+-- name(unit), onQuest(unit, questID) -> true/false/nil, distance(unit) -> yards or nil}.
+-- Returns {{name, yards}, ...} nearest first, at most `limit`.
+function Comfort.Mates(read, questID, limit)
+    local mates = {}
+    if not (read and questID) then return mates end
+    for _, unit in ipairs(read.units or {}) do
+        local name = read.name(unit)
+        if type(name) == "string" and name ~= "" and read.onQuest(unit, questID) == true then
+            local yards = read.distance(unit)
+            mates[#mates + 1] = {name = name, yards = Number(yards) and yards or nil}
+        end
+    end
+    table.sort(mates, function(a, b)
+        if (a.yards ~= nil) ~= (b.yards ~= nil) then return a.yards ~= nil end
+        if a.yards and b.yards and a.yards ~= b.yards then return a.yards < b.yards end
+        return a.name < b.name
+    end)
+    while #mates > (limit or 3) do table.remove(mates) end
+    return mates
+end
+
+function Comfort.DescribeMates(mates)
+    local parts = {}
+    for _, mate in ipairs(mates or {}) do
+        parts[#parts + 1] = mate.yards and ("%s %s"):format(mate.name, addon.UI.PlainDistance(addon.UI.FormatDistance({yards = mate.yards})))
+            or mate.name
+    end
+    return #parts > 0 and addon.L.MatesNearby:format(table.concat(parts, ", ")) or nil
+end

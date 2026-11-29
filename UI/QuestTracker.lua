@@ -146,8 +146,9 @@ function addon.CreateQuestTracker(settings, actions, version)
     local recommendationReason
     local flightMode, flightStatus = false, nil
     local combatMode = false
+    local mountedMode = false
     local instanceMode = false
-    local function IsQuiet() return flightMode or combatMode or instanceMode end
+    local function IsQuiet() return flightMode or combatMode or instanceMode or mountedMode end
     local function IsNarrow() return settings.adaptiveLayout ~= false and frame:GetWidth() / ((settings.fontPercent or 100) / 100) < 340 end
     local function IsCompact() return settings.simpleNavigator or settings.detailMode == "compact" or IsQuiet() or IsNarrow() end
     local function FormatDistance(value) return addon.UI.FormatDistance(value, IsNarrow()) end
@@ -1004,6 +1005,11 @@ function addon.CreateQuestTracker(settings, actions, version)
             row.shared:SetShown(goal.sharedText ~= nil and not goal.finished and not goal.avoided)
             row.counter:SetText(counter or "") row.counter:SetShown(counter ~= nil)
             row.counter:SetTextColor(addon.UI.Theme.Color((goal.finished or goal.avoided) and "muted" or "text"))
+            -- The counter went up: the bar lights up for a moment.
+            frame.goalFraction = frame.goalFraction or {}
+            local before = frame.goalFraction[doneKey]
+            if fraction and before and fraction > before and not goal.finished then addon.UI.Kit.Flash(row.barGlow, .8) end
+            frame.goalFraction[doneKey] = fraction
             row.fraction = fraction
             row.bar:SetShown(fraction ~= nil and fraction > 0 and not goal.finished and not goal.avoided)
             row.barBackground:SetShown(fraction ~= nil and not goal.finished and not goal.avoided)
@@ -1291,8 +1297,11 @@ function addon.CreateQuestTracker(settings, actions, version)
                 activeDistance:SetText(settings.navigatorLayout == "guided" and addon.UI.PlainDistance(distance) or distance)
                 UpdateHeight()
             end
-            navigation.distance:SetText(distance)
             local leg = latestMeasurements[quest.id]
+            -- Arrival time from the learned pace: "180 yd · 2 min".
+            local eta = not arrived and not flightMode and leg and addon.ArrivalSeconds and addon.Comfort.FormatSeconds(addon.ArrivalSeconds(leg.yards))
+            navigation.distance:SetText(eta and (distance .. " · " .. eta) or distance)
+            if addon.MinimapStatus then addon.MinimapStatus.Set(quest.title, eta and (distance .. " · " .. eta) or distance) end
             local marker = leg and leg.marker
             local key = marker and (quest.id .. ":" .. tostring(marker.mapID) .. ":" .. tostring(marker.x) .. ":" .. tostring(marker.y))
             local fraction = addon.UI.DistanceProgress(progressMemory, not arrived and not flightMode and key or nil, leg and leg.yards)
@@ -1312,6 +1321,7 @@ function addon.CreateQuestTracker(settings, actions, version)
             navigation.distance:SetText(FormatDistance(self.detourMeasurement))
         elseif quest then navigation.title:SetText(FormatQuestTitle(quest))
         else navigation.title:SetText("") navigation.goal:SetText("") navigation.distance:SetText("") end
+        if not quest and addon.MinimapStatus then addon.MinimapStatus.Set(nil) end
         local showNavigation = separate and hasQuest and not instanceMode and (right ~= nil or status ~= nil)
         navigation.arrow:SetDirection(right, forward)
         if self.arranging then
@@ -1514,6 +1524,14 @@ function addon.CreateQuestTracker(settings, actions, version)
         instanceMode = inside
         self:SetAlpha(inside and .45 or 1)
         if inside then navigation:Hide() end
+        if lastRender then self:Render(unpack(lastRender, 1, 17)) end
+        self:RenderNearbyOffers(lastOffers, lastOfferXP)
+    end
+    -- Riding: only arrow, target and distance; details come back after dismounting.
+    function frame:SetMountedView(mounted)
+        mounted = mounted == true
+        if mountedMode == mounted then return end
+        mountedMode = mounted
         if lastRender then self:Render(unpack(lastRender, 1, 17)) end
         self:RenderNearbyOffers(lastOffers, lastOfferXP)
     end

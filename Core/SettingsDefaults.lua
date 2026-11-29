@@ -37,13 +37,16 @@ function Defaults.Normalize(settings, limits, isNew)
     for _, key in ipairs({"showTravelPreparation", "quietNavigation", "showRouteMarkers", "showQuestRewards",
         "showRewardComparison", "showTravelTime", "adaptiveLayout", "showLevelHints", "useQuestieKillLocations",
         "showQuestieOffers", "showDirectionArrow", "showScreenArrow", "showQuestXP", "difficultyWords",
-        "rememberNavigation", "showRouteLine", "iconLabels", "allGoals", "nameplateMarks", "quietInstances", "questSounds", "groupSync", "toastNotices"}) do
+        "rememberNavigation", "showRouteLine", "iconLabels", "allGoals", "nameplateMarks", "quietInstances", "questSounds", "groupSync", "toastNotices",
+        "compactWhileMounted", "showArrivalTime", "bagWarning", "leftoverItems", "hearthHint"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",
-        "lockNavigationPosition", "minimapArrow", "autoFade", "colorblindColors", "largeControls", "collapseQuestieTracker"}) do
+        "lockNavigationPosition", "minimapArrow", "autoFade", "colorblindColors", "largeControls", "collapseQuestieTracker", "minimapStatus"}) do
         settings[key] = Off(settings[key])
     end
+    settings.accentColor = ({ember = true, frost = true, nature = true, arcane = true})[settings.accentColor] and settings.accentColor or "theme"
+    settings.mapBadges = (settings.mapBadges == "log" or settings.mapBadges == "off") and settings.mapBadges or "fit"
     local hubScale = settings.hubScale
     settings.hubScale = type(hubScale) == "number" and hubScale >= 70 and hubScale <= 130 and hubScale or 100
     local font = settings.fontPercent

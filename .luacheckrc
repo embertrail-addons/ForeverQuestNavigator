@@ -50,6 +50,8 @@ read_globals = {
     "GetInventoryItemLink",
     "GetItemCount",
     "GetItemInfo",
+    "GetItemInfoInstant",
+    "GameFontHighlightSmall",
     "GetItemSpell",
     "GetItemIcon",
     "IsItemInRange",

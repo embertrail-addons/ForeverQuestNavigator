@@ -1496,6 +1496,78 @@ test("Smart key, group section, sharing, chains, map badges, nearly-done zones a
     assert(page.rewardCaption.text:find(L.RewardUpgrade, 1, true))
 end)
 
+test("Arrival time, bag and hearth hints, leftover items, today's forecast, mates, map badges, accents and minimap status", function()
+    local frames, createFrame, createFont = mockUI()
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local L, Comfort = ui.L, ui.Comfort
+    -- Arrival time: learned pace (yards per minute), a faster mount speed wins; under a minute stays quiet.
+    equal(Comfort.Seconds(600, 300, 0), 120)
+    equal(Comfort.Seconds(600, 300, 14), 600 / 14, "riding beats the learned walking pace")
+    equal(Comfort.Seconds(600, nil, nil), nil)
+    equal(Comfort.FormatSeconds(45), nil) equal(Comfort.FormatSeconds(125), L.EtaMinutes:format(2))
+    -- Bags: only before an open collect objective with 2 or fewer free slots.
+    local goals = {{type = "monster", finished = false}, {type = "item", finished = false}}
+    equal(Comfort.BagWarning(goals, 2), L.BagsNearlyFull:format(2))
+    equal(Comfort.BagWarning(goals, 3), nil)
+    equal(Comfort.BagWarning({{type = "item", finished = true}}, 0), nil)
+    -- Leftover quest items: not needed by any objective, quest starters are kept.
+    local left = Comfort.Leftovers({{name = "Murloc Eye", quest = true}, {name = "Old Letter", quest = true},
+        {name = "Sealed Note", quest = true, starts = 77}, {name = "Old Letter", quest = true}}, {"Murloc Eye: 3/8"})
+    equal(#left, 1) equal(left[1], "Old Letter")
+    -- Hearthstone: resting in another zone with enough quests.
+    equal(Comfort.HearthHint("Westfall", "Goldshire", true, 6), L.HearthHere:format("Westfall", 6, "Goldshire"))
+    equal(Comfort.HearthHint("Westfall", "Westfall", true, 6), nil)
+    equal(Comfort.HearthHint("Westfall", "Goldshire", true, 2), nil)
+    equal(Comfort.HearthHint("Westfall", "Goldshire", false, 9), nil)
+    -- Today's forecast: typical session length from the history (median), this session's XP rate.
+    equal(Comfort.TypicalSeconds(nil), 3600)
+    equal(Comfort.TypicalSeconds({{seconds = 7200}, {seconds = 5400}, {seconds = 3600}}), 5400)
+    local today = Comfort.Today({xpPerHour = 6000, seconds = 1800}, nil, 10, 500, 2000, 300)
+    equal(today.minutes, 30) equal(today.quests, 10) equal(today.level, 11.7)
+    equal(Comfort.DescribeToday(today), L.TodayForecast:format(30, 10, 11.7))
+    equal(Comfort.Today({seconds = 100}, nil, 10, 0, 100), nil, "no rate yet, no forecast")
+    -- Group mates on the quest, nearest first; unknown distance last.
+    local mates = Comfort.Mates({units = {"party1", "party2", "party3"},
+        name = function(unit) return ({party1 = "Anna", party2 = "Ben", party3 = "Cleo"})[unit] end,
+        onQuest = function(unit) return unit ~= "party2" end,
+        distance = function(unit) return unit == "party1" and 120 or nil end}, 5)
+    equal(#mates, 2) equal(mates[1].name, "Anna") equal(mates[2].name, "Cleo")
+    equal(Comfort.DescribeMates(mates), L.MatesNearby:format("Anna 120 yd, Cleo"))
+    -- Map badges: filter, difficulty colour and route mark.
+    local Layer = ui.AtlasMapLayer
+    local zones = {{id = 1, name = "Elwynn", fitting = 0, inLog = 2, mapID = 1429, minLevel = 1, maxLevel = 10, available = {}},
+        {id = 2, name = "Westfall", fitting = 4, inLog = 1, mapID = 1436, minLevel = 9, maxLevel = 18, available = {}},
+        {id = 3, name = "Deadmines", fitting = 3, inLog = 0, mapID = 9, dungeon = true, available = {}}}
+    local picked = Layer.Pick(zones, "fit", 12, {[1436] = true})
+    equal(#picked, 1) equal(picked[1].zone.name, "Westfall") equal(picked[1].count, 4)
+    equal(picked[1].role, "difficulty_green") equal(picked[1].route, true)
+    picked = Layer.Pick(zones, "log", 15)
+    equal(#picked, 2) equal(picked[1].count, 2) equal(picked[1].role, "difficulty_gray") equal(picked[1].route, false)
+    equal(#Layer.Pick(zones, "off", 12), 0)
+    equal(Layer.Filter({mapBadges = "log"}), "log") equal(Layer.Filter({mapBadges = "nonsense"}), "fit")
+    Layer.route = {{target = {mapID = 1436}}, {target = {mapID = 1436}}, {}}
+    equal(Layer.RouteMaps()[1436], true)
+    -- Accent colours on top of the design; "theme" keeps the design's accent.
+    local Theme = ui.UI.Theme
+    local r0, g0, b0 = Theme.Color("accent")
+    Theme.SetAccent("frost") local r1, _, b1 = Theme.Color("accent")
+    assert(b1 > r1 and (r1 ~= r0 or b1 ~= b0), "frost is blue")
+    Theme.SetAccent("theme") local r2, g2, b2 = Theme.Color("accent")
+    equal(r2, r0) equal(g2, g0) equal(b2, b0)
+    -- Minimap status only when switched on.
+    env.Minimap = createFrame("Frame")
+    local settings = {minimapStatus = false}
+    ui.MinimapStatus.Start(settings)
+    ui.MinimapStatus.Set("Wolves", "300 yd") equal(ui.MinimapStatus.frame, nil)
+    settings.minimapStatus = true
+    ui.MinimapStatus.Set("Wolves", "300 yd · 2 min")
+    assert(ui.MinimapStatus.frame:IsShown()) equal(ui.MinimapStatus.frame.distance:GetText(), "300 yd · 2 min")
+    ui.MinimapStatus.Set(nil) equal(ui.MinimapStatus.frame:IsShown(), false)
+    local _ = frames
+end)
+
 test("Milestones, XP buckets, quest kinds, dungeon entrances, coach marks, colours and integrations", function()
     local frames, createFrame, createFont = mockUI()
     local notices = {}
@@ -1799,10 +1871,14 @@ test("TOC startup and quest events update the tracker with or without optional a
                     colorblindColors = "FOREVERQUESTNAVIGATOR_COLORBLIND",
                     largeControls = "FOREVERQUESTNAVIGATOR_LARGE_CONTROLS",
                     collapseQuestieTracker = "FOREVERQUESTNAVIGATOR_COLLAPSE_QUESTIE",
+                    compactWhileMounted = "FOREVERQUESTNAVIGATOR_COMPACT_MOUNTED", showArrivalTime = "FOREVERQUESTNAVIGATOR_ARRIVAL_TIME",
+                    bagWarning = "FOREVERQUESTNAVIGATOR_BAG_WARNING", leftoverItems = "FOREVERQUESTNAVIGATOR_LEFTOVER_ITEMS",
+                    hearthHint = "FOREVERQUESTNAVIGATOR_HEARTH_HINT", minimapStatus = "FOREVERQUESTNAVIGATOR_MINIMAP_STATUS",
+                    accentColor = "FOREVERQUESTNAVIGATOR_ACCENT",
                 })[key])
                 local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                     fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
-                    navigatorView = "string", trackerMaxHeight = "number", trackerWidth = "number", hubScale = "number", theme = "string", navigatorLayout = "string", repeatablePolicy = "string" })[key]
+                    navigatorView = "string", trackerMaxHeight = "number", trackerWidth = "number", hubScale = "number", theme = "string", accentColor = "string", navigatorLayout = "string", repeatablePolicy = "string" })[key]
                 equal(variableType, expectedType or "boolean")
                 equal(name, ({
                     simpleNavigator = "Simple mode",
@@ -1855,6 +1931,10 @@ test("TOC startup and quest events update the tracker with or without optional a
                     colorblindColors = "Colour-blind colours",
                     largeControls = "Larger controls",
                     collapseQuestieTracker = "Collapse Questie tracker while the navigator is shown",
+                    compactWhileMounted = "Compact while riding", showArrivalTime = "Show arrival time",
+                    bagWarning = "Warn about full bags", leftoverItems = "Name leftover quest items",
+                    hearthHint = "Hearthstone hint at inns", minimapStatus = "Status under the minimap",
+                    accentColor = "Accent colour",
                 })[key])
                 local expectedDefault = true
                 if key == "repeatablePolicy" then expectedDefault = "show" end
@@ -1863,7 +1943,8 @@ test("TOC startup and quest events update the tracker with or without optional a
                 if key == "reducedColors" then expectedDefault = false end
                 if key == "groupQuestHints" then expectedDefault = false end
                 if key == "minimapArrow" or key == "showTargetMarks" or key == "compactBar" or key == "autoFade" or key == "colorblindColors"
-                    or key == "largeControls" or key == "collapseQuestieTracker" then expectedDefault = false end
+                    or key == "largeControls" or key == "collapseQuestieTracker" or key == "minimapStatus" then expectedDefault = false end
+                if key == "accentColor" then expectedDefault = "theme" end
                 if key == "simpleNavigator" then expectedDefault = false end
                 if key == "opacityPercent" then expectedDefault = 80 end
                 if key == "questieOfferRadius" then expectedDefault = 350 end
@@ -1904,6 +1985,9 @@ test("TOC startup and quest events update the tracker with or without optional a
                 end
                 if setting == settingsByKey.theme then
                     equal(#options, 3) equal(options[1].value, "graphite") equal(options[3].value, "midnight") return
+                end
+                if setting == settingsByKey.accentColor then
+                    equal(#options, 5) equal(options[1].value, "theme") equal(options[5].value, "arcane") return
                 end
                 if setting == settingsByKey.navigatorLayout then
                     equal(#options, 2) equal(options[1].value, "guided") equal(options[2].value, "lists") return

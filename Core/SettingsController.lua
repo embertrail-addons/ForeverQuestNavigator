@@ -222,6 +222,32 @@ function addon.SettingsController.Register(context)
     local fade = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_AUTO_FADE", "autoFade", settings,
         Settings.VarType.Boolean, L.AutoFade, false)
     Checkbox(category, fade, L.AutoFadeHelp)
+    -- Comfort: riding view, arrival time, bag and hearth hints, leftover quest items.
+    local mounted = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_COMPACT_MOUNTED", "compactWhileMounted", settings,
+        Settings.VarType.Boolean, L.CompactWhileMounted, true)
+    Checkbox(category, mounted, L.CompactWhileMountedHelp)
+    local arrival = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_ARRIVAL_TIME", "showArrivalTime", settings,
+        Settings.VarType.Boolean, L.ShowArrivalTime, true)
+    Checkbox(category, arrival, L.ShowArrivalTimeHelp)
+    local bags = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_BAG_WARNING", "bagWarning", settings,
+        Settings.VarType.Boolean, L.BagWarning, true)
+    Checkbox(category, bags, L.BagWarningHelp)
+    local leftovers = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_LEFTOVER_ITEMS", "leftoverItems", settings,
+        Settings.VarType.Boolean, L.LeftoverItemsSetting, true)
+    Checkbox(category, leftovers, L.LeftoverItemsHelp)
+    local hearthHint = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_HEARTH_HINT", "hearthHint", settings,
+        Settings.VarType.Boolean, L.HearthHintSetting, true)
+    Checkbox(category, hearthHint, L.HearthHintHelp)
+    local minimapStatus = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_MINIMAP_STATUS", "minimapStatus", settings,
+        Settings.VarType.Boolean, L.MinimapStatus, false)
+    minimapStatus:SetValueChangedCallback(function(_, value) if not value and addon.MinimapStatus then addon.MinimapStatus.Set(nil) end ScheduleRefresh() end)
+    Checkbox(category, minimapStatus, L.MinimapStatusHelp)
+    local accent = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_ACCENT", "accentColor", settings,
+        Settings.VarType.String, L.AccentColor, "theme")
+    local accentOptions = Settings.CreateControlTextContainer()
+    for _, key in ipairs({"theme", "ember", "frost", "nature", "arcane"}) do accentOptions:Add(key, L["Accent_" .. key]) end
+    accent:SetValueChangedCallback(function(_, value) addon.UI.Theme.SetAccent(value) addon.RefreshAppearancePreview() ScheduleRefresh() end)
+    Dropdown(category, accent, function() return accentOptions:GetData() end, L.AccentColorHelp)
     local toasts = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_TOAST_NOTICES", "toastNotices", settings,
         Settings.VarType.Boolean, L.ToastNotices, true)
     Checkbox(category, toasts, L.ToastNoticesHelp)

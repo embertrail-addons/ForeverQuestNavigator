@@ -41,3 +41,18 @@ Tick what you saw working in the real client. Everything starts after a full gam
 ## World map (after the screenshot fix)
 - [ ] Zone badges on continent maps sit above Questie pins: dark plate, green frame, white number.
 - [ ] Bottom left on the map only a small "FQN" button and an "x"; FQN opens legend / route line / clear markers.
+
+## Map, navigator and comfort (14 ideas)
+- [ ] Continent map: badge frame is green/orange/red/grey by difficulty; zones on your route have a small arrow.
+- [ ] FQN menu on the map: "Zone badges" switches between fitting quests, quests in my log and off.
+- [ ] Zone map: one card at the top "FQN · N fitting · M in log"; hover names the nearest quest giver.
+- [ ] Arrow bar: distance plus arrival time ("· 3 min") once the target is a minute or more away.
+- [ ] Mounted: navigator shows only arrow, target and distance; details return after dismounting.
+- [ ] An objective counter going up makes its bar light up briefly.
+- [ ] Session page, goal section: "Still realistic today (~N min): ..." after a few turn-ins.
+- [ ] At an inn in a zone with many quests (not your hearth zone): hearthstone suggestion, once.
+- [ ] 2 or fewer free bag slots before a collect quest: warning card, once per quest.
+- [ ] After a turn-in: leftover quest items in the bags are named (quest starters are not).
+- [ ] In a group: "Nearby: Name 120 yd" for mates on the shown quest.
+- [ ] Setting "Status under the minimap": small card with target, distance and arrival time, also with the navigator closed.
+- [ ] Setting "Accent colour": Frost/Nature/Arcane/Ember recolour bars and highlights; "From the design" restores.
