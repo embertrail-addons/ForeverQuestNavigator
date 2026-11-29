@@ -12,8 +12,8 @@ local page
 
 local function FormatYards(yards)
     if type(yards) ~= "number" or yards ~= yards or yards < 0 or yards == math.huge then return nil end
-    if yards >= 1000 then return ("~%.1fk yd"):format(yards / 1000) end
-    return ("~%.0f yd"):format(yards)
+    if yards >= 1000 then return ("%.1fk yd"):format(yards / 1000) end
+    return ("%.0f yd"):format(yards)
 end
 
 local CreateMiniMap, CreateIcon = Kit.MiniMap, Kit.Icon

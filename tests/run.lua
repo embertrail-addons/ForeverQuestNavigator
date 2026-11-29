@@ -1104,7 +1104,7 @@ test("Next up page lists ready, log and nearby quests with a detail panel built 
     }
     local sections = NextUp.Build(input)
     equal(#sections, 3)
-    equal(sections[1].title, L.NextUpReady) equal(sections[1].entries[1].chip, L.ReadyToTurnIn)
+    equal(sections[1].title, L.NextUpReady) equal(sections[1].entries[1].chip, "1.5k yd", "ready rows show the distance; the section names the state")
     equal(sections[1].entries[1].chipRole, "success")
     equal(sections[2].title, L.NextUpLog) equal(#sections[2].entries, 2, "duplicates appear once")
     local hunt = sections[2].entries[1]
@@ -1126,15 +1126,15 @@ test("Next up page lists ready, log and nearby quests with a detail panel built 
         offerMap = function(id) calls[#calls + 1] = "offer:" .. id end})
     equal(page:IsShown(), true)
     equal(page.current:IsShown(), true) equal(page.current.label.text, L.NextUpActive:format("Murloc Hunt"))
-    equal(page.current.distance.text, "~140 yd")
+    equal(page.current.distance.text, "140 yd")
     -- Section caption, then rows; the shown quest is selected by default.
     equal(page.slots[1].section:IsShown(), true) equal(page.slots[1].row:IsShown(), false)
     equal(page.slots[1].section.label.text, L.NextUpReady .. "  ·  1")
-    equal(page.slots[2].row.label.text, "Report") equal(page.slots[2].row.chip.label.text, L.ReadyToTurnIn)
+    equal(page.slots[2].row.label.text, "Report") equal(page.slots[2].row.chip.label.text, "1.5k yd")
     local huntRow = page.slots[4].row
     equal(huntRow.label.text, "Murloc Hunt") equal(huntRow.selected:IsShown(), true) equal(huntRow.bar:IsShown(), true)
     equal(page.detail.title.text, "Murloc Hunt")
-    equal(page.tiles[1].value.text, "2650") equal(page.tiles[2].value.text, "~140 yd") equal(page.tiles[3].value.text, "1/2")
+    equal(page.tiles[1].value.text, "2650") equal(page.tiles[2].value.text, "140 yd") equal(page.tiles[3].value.text, "1/2")
     equal(page.detail.reason.text, "Why Murloc Hunt")
     equal(page.detail.shared.text, L.NextUpShared:format("Murloc Eyes · Drop 3/8"))
     equal(page.detail.guide:IsShown(), true) equal(page.detail.guide.primary, true)
@@ -1145,7 +1145,7 @@ test("Next up page lists ready, log and nearby quests with a detail panel built 
     equal(offerRow.label.text, "Clam Bait")
     offerRow.scripts.OnClick(offerRow, "LeftButton")
     equal(page.detail.title.text, "Clam Bait") equal(page.detail.guide:IsShown(), false)
-    equal(page.detail.map.text, L.NextUpShowPickup) equal(page.tiles[2].value.text, "~300 yd")
+    equal(page.detail.map.text, L.NextUpShowPickup) equal(page.tiles[2].value.text, "300 yd")
     page.detail.map.scripts.OnClick(page.detail.map)
     huntRow.scripts.OnClick(huntRow, "RightButton")
     equal(table.concat(calls, ","), "guide:10,map:10,offer:20,map:10")
@@ -1428,6 +1428,14 @@ test("Quest item cooldowns show on the icon: swipe and remaining time, also in c
     -- The global cooldown after a use only gets the swipe.
     env.GetQuestLogSpecialItemCooldown = function() return 119, 1.5, 1 end
     window.ticker.Refresh() equal(window.itemCooldown.text:IsShown(), false)
+    -- Many mobs for one shared counter: "0/10" once in the header, not on every row.
+    combat = false
+    list = {{name = "Boar", icon = 8, kind = "loot", item = "Meat", progress = "0/10", questID = 5},
+        {name = "Old boar", icon = 8, kind = "loot", item = "Meat", progress = "0/10", questID = 5}}
+    window.ticker.Refresh()
+    equal(window.heading.text, ui.L.TargetMarkTitle .. "  ·  0/10") equal(window.rows[1].label.text, "Boar")
+    list[2].progress = "3/8" list[2].item = "Tusk" window.ticker.Refresh()
+    equal(window.heading.text, ui.L.TargetMarkTitle) assert(window.rows[1].label.text:find("0/10", 1, true))
 end)
 
 test("German UI uses the client locale and preserves quest text", function()

@@ -233,6 +233,8 @@ end
 -- Sidebar entry: icon, flat text, accent bar and a raised surface when selected.
 function Kit.NavItem(button, icon)
     if button.background then button.background:Hide() end
+    -- Flat entries: no frame around each one.
+    for _, edge in ipairs(button.outline or {}) do edge:SetAlpha(0) end
     button.raised = button.raised or Paint(button:CreateTexture(nil, "BACKGROUND"), "surface", 1)
     button.raised:SetAllPoints() button.raised:Hide()
     if icon then

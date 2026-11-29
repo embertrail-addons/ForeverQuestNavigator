@@ -253,6 +253,19 @@ function addon.CreateTargetMarkWindow(settings, source)
         item:SetShown(hint ~= nil)
         self:UpdateItemCooldown()
         self.divider:SetShown(hint ~= nil)
+        -- Many mobs for one counter (e.g. every boar drops the same meat): "0/10" once in the
+        -- header instead of on every row.
+        local shared, mobs = nil, 0
+        for _, entry in ipairs(entries) do
+            if entry.kind ~= "turnIn" then
+                mobs = mobs + 1
+                local key = tostring(entry.questID) .. ":" .. tostring(entry.item) .. ":" .. tostring(entry.progress)
+                if shared == nil then shared = key elseif shared ~= key then shared = false end
+            end
+        end
+        local common = mobs >= 2 and shared and entries[1] and entries[1].progress or nil
+        self.sharedProgress = common
+        self.heading:SetText(common and (L.TargetMarkTitle .. "  ·  " .. common) or L.TargetMarkTitle)
         for index, row in ipairs(self.rows) do
             local entry = entries[index]
             row.entry = entry
@@ -264,7 +277,7 @@ function addon.CreateTargetMarkWindow(settings, source)
                 -- With a second quest on the same mob, name what it brings for this one too.
                 local kind = entry.also and not entry.carried and L["SharedKind_" .. entry.kind]
                 if kind then text = text .. " |cff9d9d9d" .. kind .. "|r" end
-                if entry.progress then text = text .. " |cff9d9d9d" .. entry.progress .. "|r" end
+                if entry.progress and not common then text = text .. " |cff9d9d9d" .. entry.progress .. "|r" end
                 if entry.danger then text = text .. " |cffff5555" .. entry.danger .. "|r" end
                 if entry.respawn then text = text .. " |cff9d9d9d" .. entry.respawn .. "|r" end
                 row.label:SetText(text)

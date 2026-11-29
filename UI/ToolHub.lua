@@ -229,7 +229,7 @@ local function EnsureRoot()
     end
     root.hint = addon.UI.CreateLabel(root, "GameFontDisableSmall")
     root.hint:SetPoint("BOTTOMLEFT", 14, 16) root.hint:SetWidth(SIDEBAR - 24) root.hint:SetJustifyH("LEFT")
-    root.hint:SetMaxLines(5) root.hint:SetText(L.HubNavigationHelp .. "\n" .. L.HubScaleHint)
+    root.hint:SetMaxLines(8) root.hint:SetText(L.HubNavigationHelp .. "\n" .. L.HubScaleHint)
     root:SetScript("OnHide", function()
         if Hub.switching then return end
         Hub.switching = true if Hub.active then Hub.active:Hide() end Hub.switching = nil

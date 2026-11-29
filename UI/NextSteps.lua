@@ -217,7 +217,9 @@ function addon.CreateNextSteps(owner, parent, settings, actions)
         end
         self.closing:SetShown(closingCount > 0 and not simple)
         self.closing:SetEnabled(closingCount > 0)
-        if self.closing:IsShown() then self.closing:SetChip(L.NavChipReady:format(closingCount), "success") end
+        if self.closing:IsShown() then
+            self.closing:SetChip((closingCount == 1 and L.NavChipReadyOne or L.NavChipReady):format(closingCount), "success")
+        end
         local pickups = area and area.pickups or 0
         self.tour:SetShown(showArea)
         if showArea then

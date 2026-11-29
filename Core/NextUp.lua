@@ -38,7 +38,10 @@ function NextUp.Build(input)
                 shared = input.shared and input.shared(quest.id) or nil,
                 fraction = not quest.readyToTurnIn and required > 0 and fulfilled / required or nil}
             if quest.readyToTurnIn then
-                entry.chip, entry.chipRole, entry.icon = L.ReadyToTurnIn, "success", NextUp.ICON_TURN_IN
+                local yards = entry.yards
+                entry.chip = type(yards) == "number" and yards == yards and yards >= 0 and yards < math.huge
+                    and (yards >= 1000 and ("%.1fk yd"):format(yards / 1000) or ("%.0f yd"):format(yards)) or nil
+                entry.chipRole, entry.icon = "success", NextUp.ICON_TURN_IN
                 ready[#ready + 1] = entry
             else
                 local progress = open and addon.TargetMarks.Progress(open)

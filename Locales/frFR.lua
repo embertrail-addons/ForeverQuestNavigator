@@ -469,6 +469,7 @@ addon.RegisterLocale("frFR", "Français", {
     BriefWhyHelp = "Pourquoi FQN recommande cette quête, ce qu'elle rapporte et comment y aller.",
     BriefSkipInMenu = "Passer cette étape : dans ce menu.",
     NavChipReady = "%d à rendre ici",
+    NavChipReadyOne = "%d à rendre ici",
     BriefEnvironmentShort = "Plus à proximité",
     NavPlan = "Planifier ›",
     HubNow = "Maintenant",

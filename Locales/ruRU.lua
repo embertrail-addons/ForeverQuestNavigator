@@ -469,6 +469,7 @@ addon.RegisterLocale("ruRU", "Русский", {
     BriefWhyHelp = "Почему FQN рекомендует это задание, что оно даёт и как туда добраться.",
     BriefSkipInMenu = "Пропустить шаг: в этом меню.",
     NavChipReady = "Сдать здесь: %d",
+    NavChipReadyOne = "Сдать здесь: %d",
     BriefEnvironmentShort = "Ещё рядом",
     NavPlan = "Планировать ›",
     HubNow = "Сейчас",
