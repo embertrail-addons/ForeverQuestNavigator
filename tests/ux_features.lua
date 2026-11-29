@@ -35,7 +35,7 @@ return function(test, addon, equal, near)
         function methods:SetPoint(...) self.point = {...} end
         function methods:CreateTexture() return Region() end
         for _, key in ipairs({"SetFrameStrata", "SetClampedToScreen", "SetMovable", "EnableMouse", "RegisterForDrag",
-            "StartMoving", "StopMovingOrSizing", "SetBackdrop", "SetJustifyH", "SetMaxLines", "SetTextColor", "ClearAllPoints"}) do methods[key] = function() end end
+            "StartMoving", "StopMovingOrSizing", "SetBackdrop", "SetJustifyH", "SetMaxLines", "SetTextColor", "ClearAllPoints", "SetTexture", "SetTexCoord"}) do methods[key] = function() end end
         local parent, demo, calls = Region(1000, 760), false, {}
         parent.shown = true
         local env = setmetatable({UIParent = parent, UISpecialFrames = {}, print = function() end}, {__index = getfenv()})
@@ -48,6 +48,8 @@ return function(test, addon, equal, near)
         end
         isolated.UI.Theme = {WatchFrame = function() end, Color = function() return 1, 1, 1 end, Bind = function() end,
             Frame = function(frame) frame.backgroundAlpha = frame.embedded and 0 or 1 end}
+        isolated.UI.Kit = {Divider = function() return Region() end,
+            NavItem = function(button) function button:SetSelected(value) self.selected = value end return button end}
         local chunk = assert(loadfile("UI/ToolHub.lua")) setfenv(chunk, env)("FQN", isolated)
         local hub = isolated.UI.ToolHub
         local shared, settings, automatic = Region(650, 575), Region(570, 430), Region(600, 600)

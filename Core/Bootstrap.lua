@@ -2256,8 +2256,38 @@ local function AddonVersion()
     return C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version")
 end
 
+-- Input for the "Next up" page (addon.NextUp.Build): ranked quests first, then the rest of the log.
+function F.NextUpInput()
+    local quests, level = {}, UnitLevel and UnitLevel("player")
+    for _, quest in ipairs(S.navigationSnapshot and S.navigationSnapshot.ranked or {}) do quests[#quests + 1] = quest end
+    for _, quest in ipairs(S.eligibleQuests or {}) do quests[#quests + 1] = quest end
+    local objectives = function(id) return C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) end
+    return {quests = quests, activeID = S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id,
+        measurements = S.questMeasurements, offers = S.nearbyOffers, objectives = objectives,
+        difficulty = function(quest) return addon.QuestPrioritizer.GetDifficulty(quest, level) end,
+        xp = function(quest) return S.settings.showQuestXP and addon.QuestLog.GetTurnInXP(quest) or nil end,
+        shared = function(id)
+            local byNpc, texts, seen = addon.TargetMarks.SharedDetails(S.insights.combatMarkers, id, S.eligibleQuests, objectives), {}, {}
+            for _, list in pairs(byNpc) do
+                for _, record in ipairs(list) do
+                    local text = addon.TargetMarks.SharedText(record, L)
+                    if not seen[text] then seen[text] = true texts[#texts + 1] = text end
+                end
+            end
+            table.sort(texts)
+            return texts
+        end,
+        why = function(entry)
+            if entry.kind == "offer" then
+                return entry.offer.objectiveZone and L.PickupTargetShort:format(entry.offer.objectiveZone) or L.OfferTargetUnknown
+            end
+            return addon.TrackerPresentation.Summary(addon.DescribeQuest(entry.quest, S.questMeasurements and S.questMeasurements[entry.id], true), 6)
+        end}
+end
+
 function addon.ConfigureUXHub()
     addon.UI.ToolHub.Configure({
+        next = function() addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap}) end,
         finder = function() addon.OpenWorkspace("finder") end, tour = function() addon.OpenWorkspace("tour") end,
         details = function() if S.tracker and S.tracker.OpenDetails then S.tracker:OpenDetails() end end,
         notes = F.ShowNotepad, feedback = F.ShowFeedback, automatic = F.ShowPlanning, zones = F.ShowZones,

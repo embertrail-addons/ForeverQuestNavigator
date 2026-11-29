@@ -1076,6 +1076,91 @@ test("A mob that serves two quests shows both: kind and progress in window, name
     equal(goalRow.shared:IsShown(), false)
 end)
 
+test("Next up page lists ready, log and nearby quests with a detail panel built from the design kit", function()
+    local frames, createFrame, createFont = mockUI()
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local L, NextUp = ui.L, ui.NextUp
+    -- Theme: one accent colour per palette, plus a raised surface for selections and tiles.
+    local r, g, b = ui.UI.Theme.Color("accent")
+    assert(r > .9 and g > .5 and b < .3, "graphite accent is ember")
+    local goals = {
+        [10] = {{text = "Murloc slain: 4/10", type = "monster", numFulfilled = 4, numRequired = 10},
+                {text = "Murloc Eye: 8/8", type = "item", numFulfilled = 8, numRequired = 8, finished = true}},
+        [11] = {{text = "Report", finished = true}},
+        [12] = {{text = "Wolf slain: 0/5", type = "monster", numFulfilled = 0, numRequired = 5}},
+    }
+    local input = {
+        quests = {{id = 10, title = "Murloc Hunt", level = 12}, {id = 11, title = "Report", level = 11, readyToTurnIn = true},
+            {id = 10, title = "Murloc Hunt", level = 12}, {id = 12, title = "Wolves", level = 14, failed = true}},
+        activeID = 10, measurements = {[10] = {yards = 140}, [11] = {yards = 1500}},
+        offers = {{id = 20, title = "Clam Bait", level = 13, yards = 300, xp = 1300}, {id = 11, title = "Report"}},
+        objectives = function(id) return goals[id] end,
+        difficulty = function(quest) return quest.level >= 14 and "orange" or "green" end,
+        xp = function(quest) return quest.id == 10 and 2650 or nil end,
+        shared = function(id) return id == 10 and {"Murloc Eyes · Drop 3/8"} or nil end,
+        why = function(entry) return "Why " .. entry.title end,
+    }
+    local sections = NextUp.Build(input)
+    equal(#sections, 3)
+    equal(sections[1].title, L.NextUpReady) equal(sections[1].entries[1].chip, L.ReadyToTurnIn)
+    equal(sections[1].entries[1].chipRole, "success")
+    equal(sections[2].title, L.NextUpLog) equal(#sections[2].entries, 2, "duplicates appear once")
+    local hunt = sections[2].entries[1]
+    equal(hunt.chip, "4/10") equal(hunt.goals, "1/2") equal(hunt.active, true) equal(hunt.xp, 2650) equal(hunt.yards, 140)
+    equal(hunt.shared[1], "Murloc Eyes · Drop 3/8")
+    equal(sections[2].entries[2].chip, L.NextUpFailed)
+    equal(sections[3].title, L.NextUpOffers) equal(#sections[3].entries, 1, "an offer already in the log is left out")
+    equal(sections[3].entries[1].chip, L.QuestXPReward:format(1300))
+    equal(NextUp.Pick(sections, nil, 10).id, 10)
+    equal(NextUp.Pick(sections, 20, 10).id, 20)
+    equal(NextUp.Pick(sections, 99, nil).id, 11)
+    equal(#NextUp.Lines(sections), 7)
+    equal(#NextUp.Build({}), 0)
+
+    local calls = {}
+    local page = ui.ShowNextUp(function() return input end, {
+        guide = function(id) calls[#calls + 1] = "guide:" .. id end,
+        map = function(id) calls[#calls + 1] = "map:" .. id end,
+        offerMap = function(id) calls[#calls + 1] = "offer:" .. id end})
+    equal(page:IsShown(), true)
+    equal(page.current:IsShown(), true) equal(page.current.label.text, L.NextUpActive:format("Murloc Hunt"))
+    equal(page.current.distance.text, "~140 yd")
+    -- Section caption, then rows; the shown quest is selected by default.
+    equal(page.slots[1].section:IsShown(), true) equal(page.slots[1].row:IsShown(), false)
+    equal(page.slots[1].section.label.text, L.NextUpReady .. "  ·  1")
+    equal(page.slots[2].row.label.text, "Report") equal(page.slots[2].row.chip.label.text, L.ReadyToTurnIn)
+    local huntRow = page.slots[4].row
+    equal(huntRow.label.text, "Murloc Hunt") equal(huntRow.selected:IsShown(), true) equal(huntRow.bar:IsShown(), true)
+    equal(page.detail.title.text, "Murloc Hunt")
+    equal(page.tiles[1].value.text, "2650") equal(page.tiles[2].value.text, "~140 yd") equal(page.tiles[3].value.text, "1/2")
+    equal(page.detail.reason.text, "Why Murloc Hunt")
+    equal(page.detail.shared.text, L.NextUpShared:format("Murloc Eyes · Drop 3/8"))
+    equal(page.detail.guide:IsShown(), true) equal(page.detail.guide.primary, true)
+    page.detail.guide.scripts.OnClick(page.detail.guide)
+    page.detail.map.scripts.OnClick(page.detail.map)
+    -- An offer: no guide button, the map shows its quest giver.
+    local offerRow = page.slots[7].row
+    equal(offerRow.label.text, "Clam Bait")
+    offerRow.scripts.OnClick(offerRow, "LeftButton")
+    equal(page.detail.title.text, "Clam Bait") equal(page.detail.guide:IsShown(), false)
+    equal(page.detail.map.text, L.NextUpShowPickup) equal(page.tiles[2].value.text, "~300 yd")
+    page.detail.map.scripts.OnClick(page.detail.map)
+    huntRow.scripts.OnClick(huntRow, "RightButton")
+    equal(table.concat(calls, ","), "guide:10,map:10,offer:20,map:10")
+    -- Long lists scroll with the mouse wheel and say which part is shown.
+    for id = 100, 130 do input.quests[#input.quests + 1] = {id = id, title = "Quest " .. id, level = 10} end
+    page:Refresh()
+    assert(page.count.text:find("of", 1, true) or page.count.text ~= "", "the count shows while the list scrolls")
+    page.scripts.OnMouseWheel(page, -1)
+    equal(page.offset, 1)
+    -- Nothing to show: a short invitation instead of an empty list.
+    input.quests, input.offers, input.activeID = {}, {}, nil
+    page:Refresh()
+    equal(page.empty:IsShown(), true) equal(page.current:IsShown(), false) equal(page.select:IsShown(), true)
+end)
+
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()
     local env = setmetatable({

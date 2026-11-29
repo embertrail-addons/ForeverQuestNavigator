@@ -5,24 +5,28 @@ local palettes = {
     graphite = { background = { .045, .052, .065 }, border = { .26, .29, .34 },
         heading = { .91, .76, .43 }, text = { .93, .94, .96 }, muted = { .66, .70, .76 },
         button = { .105, .12, .15 }, highlight = { .43, .52, .65 }, stripe = { .50, .55, .64 },
-        active = { .13, .15, .19 }, recommended = { .91, .76, .43 } },
+        active = { .13, .15, .19 }, recommended = { .91, .76, .43 },
+        accent = { .96, .55, .24 }, surface = { .085, .095, .115 }, separator = { .26, .29, .34 } },
     parchment = { background = { .075, .060, .043 }, border = { .44, .34, .22 },
         heading = { .92, .76, .48 }, text = { .97, .92, .82 }, muted = { .72, .66, .56 },
         button = { .17, .13, .09 }, highlight = { .65, .49, .29 }, stripe = { .57, .43, .29 },
-        active = { .22, .16, .09 }, recommended = { .92, .76, .48 } },
+        active = { .22, .16, .09 }, recommended = { .92, .76, .48 },
+        accent = { .88, .52, .25 }, surface = { .12, .095, .068 }, separator = { .44, .34, .22 } },
     midnight = { background = { .025, .055, .075 }, border = { .16, .34, .40 },
         heading = { .38, .84, .82 }, text = { .90, .96, .98 }, muted = { .60, .74, .79 },
         button = { .055, .13, .17 }, highlight = { .20, .65, .68 }, stripe = { .22, .49, .57 },
-        active = { .045, .18, .22 }, recommended = { .38, .84, .82 } },
+        active = { .045, .18, .22 }, recommended = { .38, .84, .82 },
+        accent = { .38, .84, .82 }, surface = { .045, .09, .115 }, separator = { .16, .34, .40 } },
     contrast = { background = { .015, .015, .015 }, border = { 1, 1, 1 },
         heading = { 1, .94, .6 }, text = { 1, 1, 1 }, muted = { .87, .87, .87 },
         button = { .12, .12, .12 }, highlight = { .35, .7, 1 }, stripe = { .65, .8, 1 },
-        active = { .08, .16, .24 }, recommended = { .5, .85, 1 } },
+        active = { .08, .16, .24 }, recommended = { .5, .85, 1 },
+        accent = { 1, .72, .3 }, surface = { .07, .07, .07 }, separator = { .8, .8, .8 } },
 }
 local semantic = { success = {.40, .87, .59}, xp = {.47, .77, 1}, warning = {1, .68, .30},
         difficulty_red = {1, .37, .37}, difficulty_orange = {1, .65, .28}, difficulty_yellow = {.96, .83, .48},
         difficulty_green = {.48, .82, .54}, difficulty_gray = {.65, .68, .72} }
-local backgroundRoles = {background=true, border=true, button=true, highlight=true, stripe=true, active=true}
+local backgroundRoles = {background=true, border=true, button=true, highlight=true, stripe=true, active=true, surface=true, separator=true}
 function Theme.Color(role)
     local palette = palettes[Theme.contrast and "contrast" or Theme.design] or palettes.graphite
     if semantic[role] then

@@ -4,6 +4,8 @@ local Hub = {actions = {}, history = {}, pages = {}, groups = {}}
 addon.UI.ToolHub = Hub
 
 local function Demo() return addon.DemoMode and addon.DemoMode.IsActive() end
+-- Sidebar width and navigation spacing.
+local SIDEBAR, NAV_TOP, NAV_STEP = 160, 84, 30
 -- advanced pages are hidden in simple mode unless they are the page being shown.
 local function Definition(key, label, title, advanced) return {key = key, label = label, title = title, advanced = advanced} end
 -- options.simple(): true while the simple experience is active; options.settings stores the window position.
@@ -11,6 +13,7 @@ function Hub.Configure(actions, options)
     Hub.actions = actions
     Hub.options = options or {}
     Hub.groups = {
+        {key = "next", label = L.HubNext, pages = {Definition("next", L.HubNext, L.NextUpTitle)}},
         {key = "quests", label = L.HubQuests, pages = {
             Definition("finder", L.HubFind, L.QuestWorkspace), Definition("notes", L.HubNotes, L.QuestNotepad),
             Definition("details", L.DetailsShort, L.NavigatorDetails),
@@ -49,7 +52,7 @@ function Hub.LayoutNavigation(activeKey)
         local visible = #Hub.VisiblePages(group, activeKey) > 0
         button:SetShown(visible)
         if visible then
-            button:ClearAllPoints() button:SetPoint("TOPLEFT", 18, -95 - row * 39)
+            button:ClearAllPoints() button:SetPoint("TOPLEFT", 10, -NAV_TOP - row * NAV_STEP)
             row = row + 1
         end
     end
@@ -87,9 +90,7 @@ end
 function Hub.PaintNavigation()
     if not Hub.root or not Hub.pages[Hub.key] then return end
     local selectedGroup = Hub.pages[Hub.key].group.key
-    for key, button in pairs(Hub.root.navigation) do
-        button.textLabel:SetTextColor(addon.UI.Theme.Color(key == selectedGroup and "heading" or "text"))
-    end
+    for key, button in pairs(Hub.root.navigation) do button:SetSelected(key == selectedGroup) end
 end
 local function EnsureRoot()
     if Hub.root then return end
@@ -109,8 +110,20 @@ local function EnsureRoot()
     end
     root:SetBackdrop({bgFile = "Interface/Buttons/WHITE8X8", edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1})
     addon.UI.Theme.WatchFrame(root)
+    -- Sidebar: a slightly raised strip with a hairline to the page.
+    root.sidebar = root:CreateTexture(nil, "BACKGROUND", nil, 1)
+    root.sidebar:SetPoint("TOPLEFT", 1, -1) root.sidebar:SetPoint("BOTTOMLEFT", 1, 1) root.sidebar:SetWidth(SIDEBAR - 1)
+    addon.UI.Theme.Bind(root.sidebar, "surface", .7)
+    root.sidebarLine = addon.UI.Kit.Divider(root)
+    root.sidebarLine:SetWidth(1) root.sidebarLine:SetPoint("TOPLEFT", SIDEBAR, -1) root.sidebarLine:SetPoint("BOTTOMLEFT", SIDEBAR, 1)
+    root.logo = root:CreateTexture(nil, "ARTWORK")
+    root.logo:SetSize(18, 18) root.logo:SetPoint("TOPLEFT", 14, -13)
+    root.logo:SetTexture("Interface\\Icons\\Spell_Fire_Fire")
+    if root.logo.SetTexCoord then root.logo:SetTexCoord(.08, .92, .08, .92) end
     root.heading = addon.UI.CreateLabel(root, "GameFontNormal")
-    root.heading:SetPoint("TOPLEFT", 18, -16) root.heading:SetText("Forever Quest Navigator")
+    root.heading:SetPoint("LEFT", root.logo, "RIGHT", 7, 0) root.heading:SetText("FQN")
+    root.subheading = addon.UI.CreateLabel(root, "GameFontDisableSmall")
+    root.subheading:SetPoint("TOPLEFT", 14, -36) root.subheading:SetText("Forever Quest Navigator")
     root.close = addon.UI.CreateUtilityButton(root, "×", 28, function() root:Hide() end)
     root.close:SetPoint("TOPRIGHT", -10, -10)
     root.back = addon.UI.CreateUtilityButton(root, L.HubBack, 140, function()
@@ -122,7 +135,7 @@ local function EnsureRoot()
             Hub.restoring = nil
         end
     end)
-    root.back:SetPoint("TOPLEFT", 14, -42) root.back:SetSize(90, 20)
+    root.back:SetPoint("TOPLEFT", 10, -54) root.back:SetSize(90, 20)
     -- Back is navigation history, not a section: show it as a quiet link.
     if addon.UI.StyleLink then addon.UI.StyleLink(root.back) end
     root.navigation = {}
@@ -135,10 +148,12 @@ local function EnsureRoot()
             for _, page in ipairs(visible) do if page.key == target then allowed = true end end
             Hub.Open(allowed and target or (visible[1] or group.pages[1]).key)
         end)
-        button:SetPoint("TOPLEFT", 18, -95 - (index - 1) * 39)
+        button:SetPoint("TOPLEFT", 10, -NAV_TOP - (index - 1) * NAV_STEP)
+        button:SetSize(SIDEBAR - 20, 24)
         button.selection = button:CreateTexture(nil, "ARTWORK")
-        button.selection:SetPoint("TOPLEFT") button.selection:SetPoint("BOTTOMLEFT") button.selection:SetWidth(3)
-        addon.UI.Theme.Bind(button.selection, "heading", 1)
+        button.selection:SetPoint("TOPLEFT") button.selection:SetPoint("BOTTOMLEFT") button.selection:SetWidth(2)
+        addon.UI.Theme.Bind(button.selection, "accent", 1)
+        addon.UI.Kit.NavItem(button)
         root.navigation[key] = button
     end
     root.tabs = {}
@@ -146,11 +161,11 @@ local function EnsureRoot()
         local button = addon.UI.CreateUtilityButton(root, "", 100, function() end)
         button.selection = button:CreateTexture(nil, "ARTWORK")
         button.selection:SetPoint("BOTTOMLEFT") button.selection:SetPoint("BOTTOMRIGHT") button.selection:SetHeight(2)
-        addon.UI.Theme.Bind(button.selection, "heading", 1)
+        addon.UI.Theme.Bind(button.selection, "accent", 1)
         root.tabs[index] = button
     end
     root.hint = addon.UI.CreateLabel(root, "GameFontDisableSmall")
-    root.hint:SetPoint("BOTTOMLEFT", 18, 18) root.hint:SetWidth(140) root.hint:SetJustifyH("LEFT")
+    root.hint:SetPoint("BOTTOMLEFT", 14, 16) root.hint:SetWidth(SIDEBAR - 24) root.hint:SetJustifyH("LEFT")
     root.hint:SetMaxLines(5) root.hint:SetText(L.HubNavigationHelp)
     root:SetScript("OnHide", function()
         if Hub.switching then return end
@@ -200,7 +215,7 @@ function Hub.Present(frame, key)
     if frame.OnEmbedded then frame:OnEmbedded() end
     Hub.Resize()
     for groupKey, button in pairs(Hub.root.navigation) do
-        local selected = groupKey == page.group.key button.selection:SetShown(selected)
+        button:SetSelected(groupKey == page.group.key)
     end
     Hub.LayoutNavigation(key)
     Hub.PaintNavigation()

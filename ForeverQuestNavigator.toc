@@ -83,6 +83,7 @@ Core\QuestState.lua
 Core\PlanningWorkspace.lua
 Core\PlanningRuntime.lua
 Core\TrackerPresentation.lua
+Core\NextUp.lua
 Core\DemoData.lua
 Core\SettingsDefaults.lua
 Core\Commands.lua
@@ -95,9 +96,11 @@ UI\MinimapArrow.lua
 UI\Theme.lua
 UI\QuestWidgets.lua
 UI\Window.lua
+UI\Kit.lua
 UI\Diagnostics.lua
 UI\ManagementWindows.lua
 UI\ToolHub.lua
+UI\NextUpPage.lua
 UI\CommandMenu.lua
 UI\NavigatorTools.lua
 UI\Setup.lua
