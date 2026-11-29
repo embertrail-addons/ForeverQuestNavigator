@@ -15,6 +15,8 @@ Atlas.STEP = 60               -- quests per resume
 -- continent(category) -> name.
 function Atlas.QuestieSource(questAPI)
     if not (addon.QuestieIntegration and addon.QuestieIntegration.IsReady and addon.QuestieIntegration.IsReady()) then return end
+    -- Built once per session: Questie's zone index does not change while playing.
+    if Atlas.cachedSource and Atlas.cachedAPI == questAPI then return Atlas.cachedSource end
     local ok, source = pcall(function()
         local journey = QuestieLoader:ImportModule("QuestieJourney")
         local zoneDB = QuestieLoader:ImportModule("ZoneDB")
@@ -43,9 +45,17 @@ function Atlas.QuestieSource(questAPI)
                 return translated and type(text) == "string" and text or name
             end,
             dungeon = function(areaID) return zoneDB and zoneDB.IsDungeonZone and zoneDB.IsDungeonZone(areaID) == true end,
+            -- Entrance of a dungeon as {mapID, x, y} (x/y 0..1) from Questie's dungeon data.
+            entrance = function(areaID)
+                local locations = zoneDB and zoneDB.GetDungeonLocation and zoneDB:GetDungeonLocation(areaID)
+                local first = type(locations) == "table" and locations[1]
+                if type(first) ~= "table" or type(first[2]) ~= "number" or type(first[3]) ~= "number" then return end
+                local mapID = zoneDB:GetUiMapIdByAreaId(first[1])
+                return mapID and {mapID = mapID, x = first[2] / 100, y = first[3] / 100} or nil
+            end,
         }
     end)
-    if ok then return source end
+    if ok and source then Atlas.cachedSource, Atlas.cachedAPI = source, questAPI return source end
 end
 
 local function Number(value) return type(value) == "number" and value == value and value or nil end
@@ -91,7 +101,8 @@ end
 function Atlas.Zone(source, areaID, name, category, level, log)
     local ids = source.quests(areaID) or {}
     local zone = {id = areaID, name = name, category = category, total = 0, completed = 0, inLog = 0,
-        available = {}, fitting = 0, soon = 0, dungeon = source.dungeon and source.dungeon(areaID) or category == 9}
+        available = {}, fitting = 0, soon = 0, dungeon = source.dungeon and source.dungeon(areaID) or category == 9,
+        logList = {}}
     local minimum, maximum
     for id in pairs(ids) do
         local questLevel, required = Number(source.field(id, "questLevel")), Number(source.field(id, "requiredLevel"))
@@ -100,7 +111,9 @@ function Atlas.Zone(source, areaID, name, category, level, log)
             minimum, maximum = math.min(minimum or questLevel, questLevel), math.max(maximum or questLevel, questLevel)
         end
         if source.completed(id) then zone.completed = zone.completed + 1
-        elseif log[id] then zone.inLog = zone.inLog + 1
+        elseif log[id] then
+            zone.inLog = zone.inLog + 1
+            zone.logList[#zone.logList + 1] = {id = id, title = source.field(id, "name"), level = questLevel}
         elseif source.doable(id) then
             local fits = questLevel and level and questLevel >= level - 4 and questLevel <= level + 3
             zone.available[#zone.available + 1] = {id = id, level = questLevel, title = source.field(id, "name"), fits = fits == true}
@@ -117,6 +130,7 @@ function Atlas.Zone(source, areaID, name, category, level, log)
     zone.minLevel, zone.maxLevel = minimum, maximum
     zone.chains = Atlas.Chains(source, ids)
     zone.mapID = source.uiMap and source.uiMap(areaID)
+    if zone.dungeon and source.entrance then zone.entrance = source.entrance(areaID) end
     return zone
 end
 
@@ -209,6 +223,15 @@ function Atlas.Finished(previous, current)
         end
     end
     return finished
+end
+
+-- Class or profession quest ("class", "profession" or nil) from Questie's quest fields.
+function Atlas.QuestKind(source, questID)
+    if not source then return end
+    local classes = source.field(questID, "requiredClasses")
+    if type(classes) == "number" and classes > 0 then return "class" end
+    local skill = source.field(questID, "requiredSkill")
+    if type(skill) == "table" and type(skill[1]) == "number" and skill[1] > 0 then return "profession" end
 end
 
 -- Zones that just became nearly done: more than two available quests before, one or two now.

@@ -37,7 +37,8 @@ function NextUp.Build(input)
                 goals = total > 0 and (done .. "/" .. total) or nil, active = quest.id == input.activeID,
                 shared = input.shared and input.shared(quest.id) or nil,
                 fraction = not quest.readyToTurnIn and required > 0 and fulfilled / required or nil,
-                mates = input.mates and input.mates(quest.id) or nil}
+                mates = input.mates and input.mates(quest.id) or nil,
+                tag = input.tag and input.tag(quest) or nil}
             if quest.readyToTurnIn then
                 local yards = entry.yards
                 entry.chip = type(yards) == "number" and yards == yards and yards >= 0 and yards < math.huge

@@ -75,19 +75,31 @@ function addon.ShowSessionDashboard(getSession, now, suggest, goal)
             end)
             dashboard.rows[index] = row
         end
-        dashboard.recapSection = Section(L.RecapTitle, 300)
+        -- XP per 15 minutes over the last two hours, as small bars beside the recent list's caption.
+        dashboard.bars = {}
+        for index = 1, 8 do
+            local bar = dashboard:CreateTexture(nil, "ARTWORK")
+            bar:SetWidth(10)
+            bar:SetPoint("BOTTOMLEFT", dashboard, "TOPLEFT", 16 + INNER - 8 * 13 + (index - 1) * 13, -160)
+            addon.UI.Theme.Bind(bar, index == 8 and "accent" or "xp", index == 8 and 1 or .7)
+            dashboard.bars[index] = bar
+        end
+        dashboard.milestones = addon.UI.CreateLabel(dashboard, "GameFontDisableSmall")
+        dashboard.milestones:SetPoint("TOPLEFT", 18, -290) dashboard.milestones:SetPoint("TOPRIGHT", -18, -290)
+        dashboard.milestones:SetJustifyH("LEFT")
+        dashboard.recapSection = Section(L.RecapTitle, 312)
         dashboard.recapTitle = dashboard.recapSection.label
         dashboard.recap = addon.UI.CreateLabel(dashboard, "GameFontHighlightSmall")
-        dashboard.recap:SetPoint("TOPLEFT", 18, -328) dashboard.recap:SetPoint("TOPRIGHT", -18, -328)
+        dashboard.recap:SetPoint("TOPLEFT", 18, -340) dashboard.recap:SetPoint("TOPRIGHT", -18, -340)
         dashboard.recap:SetJustifyH("LEFT") dashboard.recap:SetMaxLines(7)
         -- Today's level goal with a progress bar (only when a goal is set: /fqn goal <level>).
-        dashboard.goalSection = Section(L.GoalTitle, 440)
+        dashboard.goalSection = Section(L.GoalTitle, 452)
         dashboard.goalTitle = dashboard.goalSection.label
         dashboard.goal = addon.UI.CreateLabel(dashboard, "GameFontHighlightSmall")
-        dashboard.goal:SetPoint("TOPLEFT", 18, -468) dashboard.goal:SetPoint("TOPRIGHT", -18, -468)
+        dashboard.goal:SetPoint("TOPLEFT", 18, -480) dashboard.goal:SetPoint("TOPRIGHT", -18, -480)
         dashboard.goal:SetJustifyH("LEFT") dashboard.goal:SetMaxLines(2)
         dashboard.goalTrack = dashboard:CreateTexture(nil, "ARTWORK")
-        dashboard.goalTrack:SetPoint("TOPLEFT", 18, -496) dashboard.goalTrack:SetSize(INNER - 4, 5)
+        dashboard.goalTrack:SetPoint("TOPLEFT", 18, -508) dashboard.goalTrack:SetSize(INNER - 4, 5)
         addon.UI.Theme.Bind(dashboard.goalTrack, "surface", 1)
         dashboard.goalFill = dashboard:CreateTexture(nil, "OVERLAY")
         dashboard.goalFill:SetPoint("TOPLEFT", dashboard.goalTrack, "TOPLEFT") dashboard.goalFill:SetHeight(5)
@@ -128,6 +140,15 @@ function addon.ShowSessionDashboard(getSession, now, suggest, goal)
                 self.copyText = self.copyText .. "\n\n" .. recap
             end
             self.recentSection:Set(L.SessionRecent, #data.recent > 0 and #data.recent or nil)
+            local clock = GetServerTime and GetServerTime() or nil
+            local buckets = addon.Session.Buckets(data.recent, clock, 900, 8)
+            local top = 1
+            for _, value in ipairs(buckets) do top = math.max(top, value) end
+            for index, bar in ipairs(self.bars) do
+                bar:SetHeight(math.max(1, 14 * buckets[index] / top)) bar:SetShown(buckets[index] > 0)
+            end
+            local character = ForeverQuestNavigatorCharacterDB
+            self.milestones:SetText(addon.Milestones.Describe(character and character.milestones, addon.Milestones.Day(clock)))
             self.offset = math.min(self.offset, math.max(0, #data.recent - 5))
             for index, row in ipairs(self.rows) do
                 local entry = data.recent[index + self.offset]

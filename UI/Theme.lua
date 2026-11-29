@@ -26,11 +26,15 @@ local palettes = {
 local semantic = { success = {.40, .87, .59}, xp = {.47, .77, 1}, warning = {1, .68, .30},
         difficulty_red = {1, .37, .37}, difficulty_orange = {1, .65, .28}, difficulty_yellow = {.96, .83, .48},
         difficulty_green = {.48, .82, .54}, difficulty_gray = {.65, .68, .72} }
+-- Colour-blind friendly difficulty colours (Okabe-Ito): blue, yellow, orange, vermillion, grey.
+local colorblind = { difficulty_green = {.34, .71, .91}, difficulty_yellow = {.94, .89, .26},
+    difficulty_orange = {.90, .62, .0}, difficulty_red = {.84, .37, .0}, success = {.34, .71, .91} }
 local backgroundRoles = {background=true, border=true, button=true, highlight=true, stripe=true, active=true, surface=true, separator=true}
 function Theme.Color(role)
     local palette = palettes[Theme.contrast and "contrast" or Theme.design] or palettes.graphite
     if semantic[role] then
         if Theme.reducedColors or Theme.contrast then return unpack(palette.text) end
+        if Theme.colorblind and colorblind[role] then return unpack(colorblind[role]) end
         return unpack(semantic[role])
     end
     return unpack(palette[role] or palette.text)
@@ -87,6 +91,11 @@ function Theme.Swatch(design)
             :format(math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
     end
     return table.concat(parts, "")
+end
+function Theme.SetColorblind(value)
+    Theme.colorblind = value == true
+    for _, entry in ipairs(Theme.entries) do Paint(entry) end
+    for _, refresh in ipairs(Theme.listeners or {}) do refresh() end
 end
 function Theme.Subscribe(refresh)
     Theme.listeners = Theme.listeners or {}

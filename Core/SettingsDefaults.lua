@@ -41,7 +41,7 @@ function Defaults.Normalize(settings, limits, isNew)
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",
-        "lockNavigationPosition", "minimapArrow", "autoFade"}) do
+        "lockNavigationPosition", "minimapArrow", "autoFade", "colorblindColors", "largeControls", "collapseQuestieTracker"}) do
         settings[key] = Off(settings[key])
     end
     local hubScale = settings.hubScale

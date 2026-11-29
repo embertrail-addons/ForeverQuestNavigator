@@ -74,6 +74,7 @@ read_globals = {
     "InCombatLockdown",
     "IsControlKeyDown",
     "GetMaxPlayerLevel",
+    "TomTom",
     "GetQuestLogIndexByID",
     "GetQuestLogPushable",
     "IsResting",

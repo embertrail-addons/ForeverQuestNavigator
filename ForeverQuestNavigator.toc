@@ -86,6 +86,8 @@ Core\TrackerPresentation.lua
 Core\NextUp.lua
 Core\ZoneAtlas.lua
 Core\QuestShare.lua
+Core\Milestones.lua
+Core\Integrations.lua
 Core\DemoData.lua
 Core\SettingsDefaults.lua
 Core\Commands.lua
@@ -100,6 +102,7 @@ UI\QuestWidgets.lua
 UI\Window.lua
 UI\Kit.lua
 UI\Toast.lua
+UI\CoachMarks.lua
 UI\Diagnostics.lua
 UI\ManagementWindows.lua
 UI\ToolHub.lua

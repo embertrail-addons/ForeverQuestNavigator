@@ -56,6 +56,13 @@ function addon.NavigatorQuestMenu.Install(S, F)
             menu:CreateTitle(L.QuestActionsMenu)
             menu:SetScrollMode(260)
             menu:CreateButton(L.OpenQuestMap, function() if isOffer then F.OpenOfferMap(questID) else F.OpenQuestMap(questID) end end)
+            -- TomTom arrow, when TomTom is installed.
+            if addon.Integrations and addon.Integrations.HasTomTom() and target then
+                menu:CreateButton(L.SendToTomTom, function()
+                    local quest = chosen or {}
+                    addon.Integrations.TomTom(target, quest.title or L.QuestNumber:format(questID))
+                end)
+            end
             -- Share with the group (only for quests in your log, while in a group).
             if not isOffer and addon.QuestShare and addon.QuestShare.Possible() then
                 menu:CreateButton(L.ShareQuest, function() addon.QuestShare.Share(questID) end)

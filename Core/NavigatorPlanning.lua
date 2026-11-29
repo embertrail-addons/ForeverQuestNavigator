@@ -132,6 +132,11 @@ function addon.NavigatorPlanning.Install(S, F)
         S.atlasRunner = addon.ZoneAtlas.Runner(Context, function(zones, previous)
             for _, zone in ipairs(addon.ZoneAtlas.Finished(previous, zones)) do
                 addon.Notice(L.AtlasZoneFinished:format(zone.name), "success")
+                local character = ForeverQuestNavigatorCharacterDB
+                if character then
+                    character.milestones = character.milestones or {}
+                    addon.Milestones.Zone(character.milestones, zone.id)
+                end
             end
             -- Nearly done: point to the next zone of the level plan.
             local level = UnitLevel and UnitLevel("player")
@@ -191,6 +196,10 @@ function addon.NavigatorPlanning.Install(S, F)
                 best = best or Givers(zone)[1]
                 if not best then addon.Notice(L.AtlasNoRoute) return end
                 F.GuideToPoint(best.mapID, best.x, best.y, L.AtlasGiver:format(best.title or ""))
+            end,
+            entrance = function(zone)
+                local point = zone.entrance
+                if point then F.GuideToPoint(point.mapID, point.x, point.y, L.AtlasEntranceOf:format(zone.name)) end
             end,
             giver = function(zone, questID)
                 for _, giver in ipairs(Givers(zone)) do

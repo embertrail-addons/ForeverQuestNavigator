@@ -111,6 +111,22 @@ function Session:Summary(now)
         topZone = topZone, topZoneQuests = topCount}
 end
 
+-- XP of recent turn-ins in `count` buckets of `size` seconds, oldest first (last 2 hours by default).
+function Session.Buckets(recent, now, size, count)
+    size, count = size or 900, count or 8
+    local buckets = {}
+    for index = 1, count do buckets[index] = 0 end
+    if type(now) ~= "number" then return buckets end
+    for _, entry in ipairs(recent or {}) do
+        if type(entry) == "table" and type(entry.at) == "number" and type(entry.xp) == "number" then
+            local age = now - entry.at
+            local slot = count - math.floor(age / size)
+            if age >= 0 and slot >= 1 and slot <= count then buckets[slot] = buckets[slot] + entry.xp end
+        end
+    end
+    return buckets
+end
+
 function Session:Recap(now, suggestion)
     local L, summary = addon.L, self:Summary(now)
     local lines = {L.RecapHeadline:format(summary.quests, summary.xp, math.floor(summary.seconds / 3600),

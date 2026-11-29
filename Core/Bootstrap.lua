@@ -1447,7 +1447,7 @@ function F.QuestHints()
     local measured = addon.TemporaryDetour.Measure(C_Map, hearth)
     S.insights.hearthHint = S.insights.hearthHint or {}
     text = addon.HearthHint.Suggest(S.insights.hearthHint, hearth, turnIns, measured and measured.yards, HearthReady(), Distance, L)
-    if text then addon.Notice(text) end
+    if text then addon.Notice(text) S.insights.hearthText, S.insights.hearthAt = text, SessionTime() end
 end
 
 -- Soft sounds: an objective of the shown quest finished, or the recommendation changed by itself.
@@ -2267,6 +2267,15 @@ function F.NextUpInput()
     return {quests = quests, activeID = S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id,
         measurements = S.questMeasurements, offers = S.nearbyOffers, objectives = objectives, skipped = S.skippedQuestIDs,
         mates = function(id) return addon.GroupSync.Showing(S.settings) and addon.GroupSync.Describe(id) or nil end,
+        tag = function(quest)
+            S.insights.questKinds = S.insights.questKinds or {}
+            local kind = S.insights.questKinds[quest.id]
+            if kind == nil then
+                kind = addon.ZoneAtlas.QuestKind(addon.ZoneAtlas.QuestieSource(C_QuestLog), quest.id) or false
+                S.insights.questKinds[quest.id] = kind
+            end
+            return kind or nil
+        end,
         difficulty = function(quest) return addon.QuestPrioritizer.GetDifficulty(quest, level) end,
         xp = function(quest) return S.settings.showQuestXP and addon.QuestLog.GetTurnInXP(quest) or nil end,
         shared = function(id)
@@ -2306,6 +2315,9 @@ function F.NextUpInput()
             return list
         end,
         note = function(entry) return entry.kind == "quest" and addon.GetQuestNoteText(entry.id) or nil end,
+        hearth = function()
+            if S.insights.hearthText and SessionTime() - (S.insights.hearthAt or 0) < 600 then return S.insights.hearthText end
+        end,
         why = function(entry)
             if entry.kind == "offer" then
                 return entry.offer.objectiveZone and L.PickupTargetShort:format(entry.offer.objectiveZone) or L.OfferTargetUnknown
@@ -2454,6 +2466,8 @@ local function AddonLoaded(name)
         addon.SetLanguage(S.settings.language)
         S.insights.lastLevel = UnitLevel and UnitLevel("player")
         addon.UI.Theme.Apply(S.settings.highContrast, S.settings.theme, S.settings.reducedColors)
+        addon.UI.Theme.SetColorblind(S.settings.colorblindColors)
+        addon.UI.SetLargeControls(S.settings.largeControls)
         F.LoadSkippedQuests()
         local character = addon.SettingsDefaults.NormalizeCharacter(ForeverQuestNavigatorCharacterDB)
         -- Own appearance per character (if chosen); account values come back at logout.
@@ -2571,6 +2585,12 @@ addon.EventController.Bind(events, {
         local title
         for _, quest in ipairs(S.eligibleQuests or {}) do if quest.id == arg then title = quest.title break end end
         S.session:TurnIn(arg, title, rewardXP, GetRealZoneText and GetRealZoneText() or nil, WallClock())
+        local character = ForeverQuestNavigatorCharacterDB
+        if character then
+            character.milestones = character.milestones or {}
+            local mark = addon.Milestones.TurnIn(character.milestones, addon.Milestones.Day(WallClock()))
+            if mark then addon.Notice(L.MilestoneDaily:format(mark), "success") end
+        end
         S.session:Save(SessionTime(), WallClock())
     end,
     saveSession = function()
@@ -2597,6 +2617,9 @@ addon.EventController.Bind(events, {
     measure = UpdateDistances,
     levelUp = function(level)
         if S.atlasRunner then S.atlasRunner:Invalidate() end
+        if type(level) == "number" and level % 2 == 0 and S.settings.showLevelHints ~= false then
+            addon.Notice(L.TrainerReminder:format(level))
+        end
         if S.shownQuests and S.shownQuests[1] then S.insights.levelHold = {id = S.shownQuests[1].id, untilTime = SessionTime() + 60} end
         S.outing, S.distanceOrder = nil, nil
         if type(level) == "number" and level > 0 then
@@ -2631,6 +2654,7 @@ addon.EventController.Bind(events, {
         end)
         addon.SmartKey.StartFade(S.settings, function() return {S.tracker, S.tracker and S.tracker.navigation} end)
         F.AtlasRunner()
+        addon.Integrations.Start(S.settings, S.tracker)
         -- Entering a dungeon: which open quests belong there. Leaving: next turn-in (announced
         -- once the navigator has measured again, see UpdateFlightState).
         S.insights.instance = S.insights.instance or {}

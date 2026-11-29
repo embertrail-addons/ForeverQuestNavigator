@@ -246,6 +246,8 @@ local function EnsureRoot()
     root.hint:SetPoint("BOTTOMLEFT", 14, 16) root.hint:SetWidth(SIDEBAR - 24) root.hint:SetJustifyH("LEFT")
     root.hint:SetMaxLines(8) root.hint:SetText(L.HubNavigationHelp .. "\n" .. L.HubScaleHint)
     root:SetScript("OnHide", function()
+        if addon.CoachMarks then addon.CoachMarks.HideAll() end
+        Hub.coaching = nil
         if Hub.switching then return end
         Hub.switching = true if Hub.active then Hub.active:Hide() end Hub.switching = nil
     end)
@@ -316,6 +318,15 @@ function Hub.Present(frame, key)
     Hub.root:Show() frame:Show()
     if Hub.root.levelBar then Hub.root.levelBar:Update() end
     Hub.root:UpdateGoal()
+    local store = Hub.options and Hub.options.settings
+    if addon.CoachMarks and store and store.coachVersion ~= addon.CoachMarks.VERSION and not Hub.coaching then
+        Hub.coaching = true
+        addon.CoachMarks.Show({
+            {anchor = Hub.root.navigation.atlas, text = L.CoachZones},
+            {anchor = Hub.root.search, text = L.CoachSearch},
+            {anchor = Hub.root.navigation.help, text = L.CoachKey},
+        }, function() store.coachVersion = addon.CoachMarks.VERSION end)
+    end
     -- A short fade when switching pages; going back restores instantly.
     if not Hub.restoring and addon.UI.Kit.FadeIn and previous ~= frame then addon.UI.Kit.FadeIn(frame, .15) end
     Hub.switching = nil

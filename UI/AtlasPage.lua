@@ -116,11 +116,17 @@ local function Create()
         end)
         frame.questRows[index] = row
     end
+    detail.logLine = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
+    detail.logLine:SetWidth(DETAIL_WIDTH) detail.logLine:SetJustifyH("LEFT") detail.logLine:SetMaxLines(3)
+    addon.UI.Theme.Bind(detail.logLine, "xp", nil, "text")
     detail.chainsSection = Kit.Section(frame) detail.chainsSection:SetWidth(DETAIL_WIDTH) detail.chainsSection:Set(L.AtlasChains)
     detail.chains = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
     detail.chains:SetWidth(DETAIL_WIDTH) detail.chains:SetJustifyH("LEFT") detail.chains:SetMaxLines(3)
     detail.guide = Kit.Button(frame, L.AtlasGuide, DETAIL_WIDTH, function()
-        if frame.shownZone and frame.actions and frame.actions.guide then frame.actions.guide(frame.shownZone) end
+        local zone = frame.shownZone
+        if not (zone and frame.actions) then return end
+        if zone.dungeon and zone.entrance and frame.actions.entrance then frame.actions.entrance(zone)
+        elseif frame.actions.guide then frame.actions.guide(zone) end
     end, "primary")
     detail.guide:SetPoint("BOTTOMLEFT", DETAIL_LEFT, 44)
     detail.mapButton = Kit.Button(frame, L.NextUpMap, DETAIL_WIDTH, function()
@@ -168,6 +174,15 @@ local function Create()
             if quest then row:ClearAllPoints() row:SetPoint("TOPLEFT", DETAIL_LEFT, -y) y = y + 18 end
         end
         if #zone.available == 0 then y = y + 4 end
+        -- Dungeons: what you already carry for it.
+        local carried = {}
+        for index, quest in ipairs(zone.logList or {}) do if index <= 4 then carried[index] = quest.title or L.QuestNumber:format(quest.id) end end
+        detail.logLine:SetShown(zone.dungeon == true and #carried > 0)
+        if detail.logLine:IsShown() then
+            detail.logLine:ClearAllPoints() detail.logLine:SetPoint("TOPLEFT", DETAIL_LEFT, -(y + 2))
+            detail.logLine:SetText(L.AtlasDungeonLog:format(table.concat(carried, ", ")))
+            y = y + detail.logLine:GetStringHeight() + 6
+        end
         local chains = zone.chains or {}
         detail.chainsSection:SetShown(#chains > 0) detail.chains:SetShown(#chains > 0)
         if #chains > 0 then
@@ -183,7 +198,8 @@ local function Create()
             detail.chains:ClearAllPoints() detail.chains:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
             detail.chains:SetText(table.concat(lines, "\n"))
         end
-        detail.guide:SetShown(#zone.available > 0)
+        detail.guide:SetShown(#zone.available > 0 or (zone.dungeon and zone.entrance ~= nil))
+        detail.guide:SetText(zone.dungeon and zone.entrance and L.AtlasEntrance or L.AtlasGuide)
     end
 
     function frame:Refresh()

@@ -207,7 +207,12 @@ function addon.UI.SingleLine(label)
 end
 
 -- One height for small action buttons (Map, ..., Why) so a row never mixes sizes.
-function addon.UI.ButtonHeight(scale) return math.max(22, 20 * (scale or 1)) end
+function addon.UI.ButtonHeight(scale) return math.max(addon.UI.largeControls and 28 or 22, 20 * (scale or 1)) end
+-- Larger rows and buttons (setting largeControls, applied at load).
+function addon.UI.SetLargeControls(value)
+    addon.UI.largeControls = value == true
+    if addon.UI.Kit then addon.UI.Kit.ROW_HEIGHT = addon.UI.largeControls and 26 or 20 end
+end
 
 -- Text link: no button background, theme accent colour, sized to its text.
 function addon.UI.StyleLink(button)

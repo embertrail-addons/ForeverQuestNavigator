@@ -1,0 +1,39 @@
+# In-game test checklist — 0.4.0
+
+Tick what you saw working in the real client. Everything starts after a full game restart (new files).
+
+## Navigator
+- [ ] Header: compass logo and "FQN"; settings, minimize and close are grey symbols.
+- [ ] Right-click on the header opens the quest menu of the shown quest, with "Navigator view" inside.
+- [ ] A finished objective flashes green for a moment.
+- [ ] "?" opens the details with a small zone map (target pin, your position, line).
+- [ ] Quest item: the remaining cooldown is a number on the icon; the icon is grey while it runs.
+- [ ] "1 Abgabe hier" in the singular; chips and "Planen ›" open the right pages.
+
+## Key binding "Next action" (Key Bindings → AddOns)
+- [ ] With a quest item to use: the key uses the item.
+- [ ] Without an item, at mobs: the key targets and marks the next quest mob.
+- [ ] At a turn-in NPC: the key targets and marks the NPC.
+- [ ] Otherwise: the key opens the map at the target.
+
+## Mark targets window
+- [ ] Many mobs for one counter: "0/10" once in the header.
+- [ ] Item cooldown: swipe and remaining time at the right, also in combat.
+
+## Main window (/fqn tools)
+- [ ] One-time hints point at Zones, search and help after the update; "Got it" closes them.
+- [ ] Next up: ready-to-turn-in count matches the navigator footer; "Why" shows short lines, full text on hover.
+- [ ] Group: quests your group also has appear under "With your group"; "Share with group" in the quest menu.
+- [ ] Reward icons that beat your gear have a green frame.
+- [ ] Zones: badges with numbers on continent maps; click opens the zone.
+- [ ] Zones → Dungeons: quests in your log for the dungeon and "Guide me to the entrance".
+- [ ] Quest chains tab lists started chains first.
+- [ ] Sidebar: today's goal above the level bar; session page "Goal: next level today".
+- [ ] Session page: XP per 15 minutes as bars; milestones line.
+- [ ] Settings start with eight essentials; "Colour-blind colours" and "Larger controls" (after /reload) work.
+
+## Options and other addons
+- [ ] Searching the game's Options does not add a new IsUserOAuthed() entry in /fqn problem.
+- [ ] "Collapse Questie tracker while the navigator is shown" collapses and restores Questie's tracker.
+- [ ] With TomTom: "Send to TomTom" in the quest menu sets a TomTom arrow.
+- [ ] Even-level level-up: a card reminds you of the class trainer.

@@ -215,6 +215,10 @@ function addon.SettingsController.Register(context)
     Slider(category, hubScale, hubScaleOptions, L.HubScaleHelp)
     -- Event notices as cards at the top of the screen or as chat lines.
     -- Fade the navigator in cities, inns and on flights; the mouse brings it back.
+    local questieTracker = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_COLLAPSE_QUESTIE", "collapseQuestieTracker", settings,
+        Settings.VarType.Boolean, L.CollapseQuestieTracker, false)
+    questieTracker:SetValueChangedCallback(function() if addon.Integrations then addon.Integrations.SyncQuestieTracker() end end)
+    Checkbox(category, questieTracker, L.CollapseQuestieTrackerHelp)
     local fade = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_AUTO_FADE", "autoFade", settings,
         Settings.VarType.Boolean, L.AutoFade, false)
     Checkbox(category, fade, L.AutoFadeHelp)
@@ -247,6 +251,14 @@ function addon.SettingsController.Register(context)
         ScheduleRefresh()
     end)
     Checkbox(category, contrast, L.HighContrastHelp)
+    local colorblindColors = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_COLORBLIND", "colorblindColors", settings,
+        Settings.VarType.Boolean, L.ColorblindColors, false)
+    colorblindColors:SetValueChangedCallback(function(_, value) addon.UI.Theme.SetColorblind(value) ScheduleRefresh() end)
+    Checkbox(category, colorblindColors, L.ColorblindColorsHelp)
+    local largeControls = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_LARGE_CONTROLS", "largeControls", settings,
+        Settings.VarType.Boolean, L.LargeControls, false)
+    largeControls:SetValueChangedCallback(function() print("FQN | " .. L.LargeControlsReload) end)
+    Checkbox(category, largeControls, L.LargeControlsHelp)
     local detailMode = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_DETAIL_MODE",
         "detailMode", settings, Settings.VarType.String, L.DetailMode, "detailed")
     local detailOptions = Settings.CreateControlTextContainer()

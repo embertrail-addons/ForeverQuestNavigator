@@ -1496,6 +1496,69 @@ test("Smart key, group section, sharing, chains, map badges, nearly-done zones a
     assert(page.rewardCaption.text:find(L.RewardUpgrade, 1, true))
 end)
 
+test("Milestones, XP buckets, quest kinds, dungeon entrances, coach marks, colours and integrations", function()
+    local frames, createFrame, createFont = mockUI()
+    local notices = {}
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GameTooltip = { SetOwner = noOp, SetText = noOp, AddLine = noOp, Show = noOp, Hide = noOp, IsOwned = function() return false end },
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end,
+        print = function(text) notices[#notices + 1] = text end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local L = ui.L
+    ui.SettingsController.settings = {toastNotices = false}
+    -- Milestones: 10 quests in a day, finished zones once, streak of days.
+    local M, store = ui.Milestones, {}
+    for _ = 1, 9 do equal(M.TurnIn(store, 100), nil) end
+    equal(M.TurnIn(store, 100), 10)
+    M.TurnIn(store, 99) M.TurnIn(store, 98)
+    equal(M.Streak(store, 100), 3) equal(M.Streak(store, 101), 3, "today without a turn-in keeps yesterday's streak")
+    equal(M.Zone(store, 12), 1) equal(M.Zone(store, 12), nil) equal(M.Zone(store, 40), 2)
+    equal(M.Describe(store, 100), L.MilestoneLine:format(10, 2, 3))
+    -- XP per 15 minutes, oldest first.
+    local buckets = ui.Session.Buckets({{at = 7200 - 60, xp = 300}, {at = 7200 - 1000, xp = 200}, {at = 7200 - 1100, xp = 100}, {at = 0, xp = 999}}, 7200)
+    equal(buckets[8], 300) equal(buckets[7], 300) equal(buckets[1], 0)
+    -- Quest kinds and dungeon entrances from Questie fields.
+    local fields = {[1] = {requiredClasses = 8}, [2] = {requiredSkill = {197, 50}}, [3] = {}}
+    local source = {field = function(id, name) return fields[id][name] end}
+    equal(ui.ZoneAtlas.QuestKind(source, 1), "class") equal(ui.ZoneAtlas.QuestKind(source, 2), "profession")
+    equal(ui.ZoneAtlas.QuestKind(source, 3), nil)
+    local dungeonSource = {quests = function() return {[5] = true} end, field = function(_, name) return name == "name" and "Into the mines" or 20 end,
+        doable = function() return false end, completed = function() return false end,
+        dungeon = function() return true end, entrance = function() return {mapID = 1436, x = .425, y = .717} end}
+    local mines = ui.ZoneAtlas.Zone(dungeonSource, 1581, "The Deadmines", 9, 18, {[5] = true})
+    equal(mines.inLog, 1) equal(mines.logList[1].title, "Into the mines") equal(mines.entrance.mapID, 1436)
+    -- Coach marks: closing the last bubble records the version.
+    local seen
+    local anchor = createFrame("Frame")
+    equal(ui.CoachMarks.Show({{anchor = anchor, text = "One"}, {anchor = anchor, text = "Two"}}, function() seen = true end), 2)
+    ui.CoachMarks.bubbles[1].ok.scripts.OnClick(ui.CoachMarks.bubbles[1].ok) equal(seen, nil)
+    ui.CoachMarks.bubbles[2].ok.scripts.OnClick(ui.CoachMarks.bubbles[2].ok) equal(seen, true)
+    -- Colour-blind palette and larger controls.
+    local Theme = ui.UI.Theme
+    local r1 = Theme.Color("difficulty_green")
+    Theme.SetColorblind(true) local r2, g2, b2 = Theme.Color("difficulty_green")
+    assert(r1 ~= r2 and b2 > .8, "green turns blue for colour-blind players") Theme.SetColorblind(false)
+    ui.UI.SetLargeControls(true) equal(ui.UI.ButtonHeight(1), 28) equal(ui.UI.Kit.ROW_HEIGHT, 26)
+    ui.UI.SetLargeControls(false) equal(ui.UI.ButtonHeight(1), 22) equal(ui.UI.Kit.ROW_HEIGHT, 20)
+    -- Questie tracker folds up while the navigator is shown and opens again afterwards.
+    local folded = 0
+    local questieTracker = {Collapse = function() folded = folded + 1 end, Expand = function() folded = folded - 1 end}
+    env.QuestieLoader = {ImportModule = function(_, name) return name == "QuestieTracker" and questieTracker or nil end}
+    local navigator = createFrame("Frame")
+    local settings = {collapseQuestieTracker = true}
+    navigator:Show()
+    ui.Integrations.Start(settings, navigator) equal(folded, 1)
+    navigator:Hide() equal(folded, 0)
+    navigator:Show() equal(folded, 1)
+    settings.collapseQuestieTracker = false ui.Integrations.SyncQuestieTracker() equal(folded, 0)
+    -- TomTom waypoint when TomTom is there.
+    equal(ui.Integrations.HasTomTom(), false)
+    local waypoint
+    env.TomTom = {AddWaypoint = function(_, mapID, x, y, options) waypoint = {mapID, x, y, options.title} end}
+    equal(ui.Integrations.TomTom({mapID = 1429, x = .4, y = .6}, "Wolves"), true)
+    equal(waypoint[1], 1429) equal(waypoint[4], "Wolves") equal(notices[#notices], "FQN | " .. L.TomTomSent:format("Wolves"))
+end)
+
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()
     local env = setmetatable({
@@ -1733,6 +1796,9 @@ test("TOC startup and quest events update the tracker with or without optional a
                     hubScale = "FOREVERQUESTNAVIGATOR_HUB_SCALE",
                     toastNotices = "FOREVERQUESTNAVIGATOR_TOAST_NOTICES",
                     autoFade = "FOREVERQUESTNAVIGATOR_AUTO_FADE",
+                    colorblindColors = "FOREVERQUESTNAVIGATOR_COLORBLIND",
+                    largeControls = "FOREVERQUESTNAVIGATOR_LARGE_CONTROLS",
+                    collapseQuestieTracker = "FOREVERQUESTNAVIGATOR_COLLAPSE_QUESTIE",
                 })[key])
                 local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                     fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
@@ -1786,6 +1852,9 @@ test("TOC startup and quest events update the tracker with or without optional a
                     hubScale = "Main window size",
                     toastNotices = "Show notices as cards",
                     autoFade = "Fade in cities and on flights",
+                    colorblindColors = "Colour-blind colours",
+                    largeControls = "Larger controls",
+                    collapseQuestieTracker = "Collapse Questie tracker while the navigator is shown",
                 })[key])
                 local expectedDefault = true
                 if key == "repeatablePolicy" then expectedDefault = "show" end
@@ -1793,7 +1862,8 @@ test("TOC startup and quest events update the tracker with or without optional a
                 if key == "navigatorLayout" then expectedDefault = "guided" end
                 if key == "reducedColors" then expectedDefault = false end
                 if key == "groupQuestHints" then expectedDefault = false end
-                if key == "minimapArrow" or key == "showTargetMarks" or key == "compactBar" or key == "autoFade" then expectedDefault = false end
+                if key == "minimapArrow" or key == "showTargetMarks" or key == "compactBar" or key == "autoFade" or key == "colorblindColors"
+                    or key == "largeControls" or key == "collapseQuestieTracker" then expectedDefault = false end
                 if key == "simpleNavigator" then expectedDefault = false end
                 if key == "opacityPercent" then expectedDefault = 80 end
                 if key == "questieOfferRadius" then expectedDefault = 350 end

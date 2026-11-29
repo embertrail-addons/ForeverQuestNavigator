@@ -194,6 +194,7 @@ local function Create()
         local parts = {}
         if entry.level then parts[#parts + 1] = L.NextUpLevel .. " " .. entry.level end
         if entry.difficulty and L["DifficultyShort_" .. entry.difficulty] then parts[#parts + 1] = L["DifficultyShort_" .. entry.difficulty] end
+        if entry.tag then parts[#parts + 1] = L["QuestTag_" .. entry.tag] end
         if entry.active then parts[#parts + 1] = L.NextUpActiveShort end
         detail.subtitle:SetText(table.concat(parts, " · "))
         local y = TOP + detail.title:GetStringHeight() + 22
@@ -316,11 +317,15 @@ local function Create()
             if line and line.section then slot.section:Set(line.section.title, #line.section.entries) end
             local data = line and line.entry
             slot.row:Set(data and {id = data.id, entry = data, level = data.level, difficulty = data.difficulty, icon = data.icon,
-                fraction = data.fraction, title = data.title, chip = data.chip, chipRole = data.chipRole,
+                fraction = data.fraction, chip = data.chip, chipRole = data.chipRole,
+                title = data.tag and (data.title .. "  " .. addon.UI.Theme.Text("accent", L["QuestTag_" .. data.tag])) or data.title,
                 selected = entry ~= nil and data.id == entry.id})
         end
         self.empty:SetShown(#lines == 0)
         self.count:SetText(#lines > #self.slots and L.ListCount:format(self.offset + 1, math.min(#lines, self.offset + #self.slots), #lines) or "")
+        -- A hearthstone suggestion replaces the keyboard hint at the bottom while it applies.
+        local hearth = input.hearth and input.hearth()
+        self.keyHint:SetText(hearth and addon.UI.Theme.Text("accent", hearth) or L.NextUpKeys)
         self:ShowDetail(entry)
     end
     addon.UI.RefreshWhileShown(frame, 2)
