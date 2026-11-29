@@ -223,6 +223,9 @@ function addon.CreateQuestTracker(settings, actions, version)
     settingsIcon:SetPoint("CENTER")
     if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("OptionsIcon-Brown") then
         settingsIcon:SetAtlas("OptionsIcon-Brown")
+        -- Same quiet grey as the other header symbols.
+        if settingsIcon.SetDesaturated then settingsIcon:SetDesaturated(true) end
+        settingsIcon:SetVertexColor(.78, .78, .8)
     else
         settingsIcon:SetTexture("Interface\\Icons\\Trade_Engineering")
         settingsIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -589,7 +592,7 @@ function addon.CreateQuestTracker(settings, actions, version)
             host:ClearAllPoints() host:SetPoint("TOPLEFT", 14, -detailsBottom - 2)
             host:SetPoint("TOPRIGHT", -14, -detailsBottom - 2)
             host:SetHeight(math.max(36, host.label:GetStringHeight() + 6))
-            detailsBottom = detailsBottom + host:GetHeight() + 6
+            detailsBottom = detailsBottom + host:GetHeight() + 2
         end
         if activeZone:IsShown() then
             activeZone:ClearAllPoints()
@@ -628,6 +631,8 @@ function addon.CreateQuestTracker(settings, actions, version)
         end
         routeMap:ClearAllPoints()
         routeMap:SetPoint("TOPRIGHT", -14, -metaY)
+        -- The guided card marks the current objective with its own bar; no second bar for the card.
+        if card.accent then card.accent:SetShown(settings.navigatorLayout ~= "guided") end
         if frame.activeMenu then
             frame.activeMenu:SetShown(settings.navigatorLayout == "guided" and activeCheckbox.quest ~= nil)
             frame.activeMenu:ClearAllPoints()
@@ -1303,7 +1308,7 @@ function addon.CreateQuestTracker(settings, actions, version)
         local close = not IsQuiet() and measured and (measured.yards <= 35 or working)
         navigation.goal:SetMaxLines(close and 2 or 1)
         navigation.distance:SetFontObject(addon.UI.GetFont(close and "GameFontNormal" or "GameFontHighlightSmall"))
-        navigation.distance:SetTextColor(addon.UI.Theme.Color(close and "heading" or "text"))
+        navigation.distance:SetTextColor(addon.UI.Theme.Color(close and "accent" or "text"))
         navigation:UpdateLayout()
         navigation:SetShown(showNavigation == true)
         local localStatus = hasQuest and status ~= quality and status or ""

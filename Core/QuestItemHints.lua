@@ -104,10 +104,12 @@ function addon.QuestItemHints.Cooldown(hint, read, now)
     return start, duration, math.max(0, start + duration - (now or 0))
 end
 
-function addon.QuestItemHints.Describe(hint, remaining)
+-- short: leave out "range unknown" (the item tooltip says it); cooldown and range stay.
+function addon.QuestItemHints.Describe(hint, remaining, short)
     if not hint then return end
     local L = addon.L
-    return L.JourneyUseItem:format(hint.name, hint.count) .. " · "
-        .. ((remaining or 0) > 0 and L.JourneyItemCooldown:format(math.ceil(remaining))
-            or hint.inRange == true and L.JourneyItemReady or hint.inRange == false and L.QuestItemOutOfRange or L.JourneyItemRangeUnknown)
+    local state = (remaining or 0) > 0 and L.JourneyItemCooldown:format(math.ceil(remaining))
+        or hint.inRange == true and L.JourneyItemReady or hint.inRange == false and L.QuestItemOutOfRange
+        or not short and L.JourneyItemRangeUnknown or nil
+    return L.JourneyUseItem:format(hint.name, hint.count) .. (state and (" · " .. state) or "")
 end

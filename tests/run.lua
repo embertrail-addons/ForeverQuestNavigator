@@ -2239,7 +2239,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     equal(tooltip.text, rowOne.label.text)
     rowOne.scripts.OnLeave(rowOne)
     rowOne.label.truncated = false
-    equal(navigation.distance.text, "~250 yd")
+    equal(navigation.distance.text, "250 yd")
     near(navigation.arrow.lines[1].tipX, 12.8)
     equal(arrow:IsShown(), false)
     equal(navigation.textures[1].colorAlpha, 0)
@@ -2302,7 +2302,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     playerX = 0.375
     distanceTicker.tick()
     equal(activeDistance.text, "~125 yd")
-    equal(navigation.distance.text, "~125 yd")
+    equal(navigation.distance.text, "125 yd")
     equal(navigation:IsShown(), true)
     equal(arrow:IsShown(), false)
     equal(reads, readsBeforeTick)

@@ -664,7 +664,7 @@ return function(test, equal, near, mockUI, loadAddon)
                     if board.plan:IsShown() then near(board.plan:GetHeight(), math.max(18, 18 * scale)) end
                     equal(row.label.points.RIGHT[2], row.distance, "the title ends before the distance")
                     equal(row.distance.points.RIGHT[2], row.menu, "the distance sits left of the menu")
-                    assert(-row.detail.points.TOPLEFT[3] >= addon.UI.ButtonHeight(scale), "the detail is below the title line")
+                    assert(-row.detail.points.TOPLEFT[3] >= addon.UI.ButtonHeight(scale) - 2, "the detail is below the title line")
                     equal(row.parent, board) equal(board.parent, tracker.scrollBody)
                     assert(tracker:GetHeight() <= (settings.trackerMaxHeight or 600))
                 end
@@ -1008,7 +1008,7 @@ return function(test, equal, near, mockUI, loadAddon)
         tracker:RenderRecovery({active = true, ghost = true, exact = true, target = {mapID = 1, x = .2, y = .3}},
             {yards = 400, east = 1, north = 0}, 1, 0)
         equal(tracker.navigation.title:GetText(), addon.L.RecoveryTitle)
-        equal(tracker.navigation.distance:GetText(), "~400 yd") assert(tracker.navigation:IsShown())
+        equal(tracker.navigation.distance:GetText(), "400 yd") assert(tracker.navigation:IsShown())
         tracker:RenderDirection(-1, 0, "Quest direction") equal(tracker.navigation.title:GetText(), addon.L.RecoveryTitle)
         tracker:RenderRecovery({active = true, ghost = true}, nil, nil, nil)
         equal(tracker.navigation.goal:GetText(), addon.L.RecoveryUnknown)

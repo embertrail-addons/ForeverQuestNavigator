@@ -173,10 +173,10 @@ function addon.CreateNextSteps(owner, parent, settings, actions)
                 local word = (L["BriefAction_" .. step.kind] or "%s"):gsub("%%s", ""):gsub("[:%s]+$", "")
                 local detail = step.detail and step.detail ~= "" and step.detail or nil
                 row.detail:SetText(word ~= "" and (detail and (word .. " · " .. detail) or word) or (detail or ""))
-                row.detail:ClearAllPoints() row.detail:SetPoint("TOPLEFT", 16, -(buttonHeight + 1))
-                row.detail:SetPoint("TOPRIGHT", 0, -(buttonHeight + 1))
+                row.detail:ClearAllPoints() row.detail:SetPoint("TOPLEFT", 16, -(buttonHeight - 2))
+                row.detail:SetPoint("TOPRIGHT", 0, -(buttonHeight - 2))
                 local detailHeight = math.min(row.detail:GetStringHeight() or 0, 14 * scale)
-                row:SetHeight(buttonHeight + (row.detail:GetText() ~= "" and detailHeight + 4 or 0) + 2)
+                row:SetHeight(buttonHeight + (row.detail:GetText() ~= "" and detailHeight or 0))
                 row.skip:SetShown(step.kind == "accept" and not row.menu:IsShown())
                 if row.skip:IsShown() then
                     row.skip.textLabel:ClearAllPoints() row.skip.textLabel:SetPoint("LEFT", 0, 0)
@@ -210,8 +210,8 @@ function addon.CreateNextSteps(owner, parent, settings, actions)
         self.areaCaption:SetShown(showChips) self.areaLine:SetShown(showChips)
         if showChips then
             self.areaCaption:SetText(area and area.zone or (model.returnAdvice and model.returnAdvice.zone) or L.BriefClosing)
-            self.areaCaption:ClearAllPoints() self.areaCaption:SetPoint("TOPLEFT", 0, -(y + 4)) self.areaCaption:SetPoint("TOPRIGHT", 0, -(y + 4))
-            y = y + 4 + math.max(16, math.min(self.areaCaption:GetStringHeight() or 0, 16 * scale)) + 2
+            self.areaCaption:ClearAllPoints() self.areaCaption:SetPoint("TOPLEFT", 0, -(y + 2)) self.areaCaption:SetPoint("TOPRIGHT", 0, -(y + 2))
+            y = y + 2 + math.max(16, math.min(self.areaCaption:GetStringHeight() or 0, 16 * scale)) + 2
             self.areaLine:ClearAllPoints() self.areaLine:SetPoint("TOPLEFT", 0, -y) self.areaLine:SetPoint("TOPRIGHT", 0, -y)
             y = y + 6
         end
@@ -221,7 +221,9 @@ function addon.CreateNextSteps(owner, parent, settings, actions)
         local pickups = area and area.pickups or 0
         self.tour:SetShown(showArea)
         if showArea then
-            self.tour:SetChip(pickups > 0 and (pickups == 1 and L.TourCardPickupOne or L.TourCardPickupMany):format(pickups) or L.TourPreview, "accent")
+            -- Something to accept: an accent chip; otherwise a quiet "Review tour".
+            self.tour:SetChip(pickups > 0 and (pickups == 1 and L.TourCardPickupOne or L.TourCardPickupMany):format(pickups) or L.TourPreview,
+                pickups > 0 and "accent" or "muted")
         end
         self.assist:SetShown(warning ~= nil or (simple and (model.laterCount or 0) > 0))
         if self.assist:IsShown() then self.assist:SetChip(warning or L.AdventureTitle, "warning") end

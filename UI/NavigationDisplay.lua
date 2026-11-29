@@ -46,7 +46,7 @@ function addon.CreateDirectionArrow(parent, size)
     local lines = {}
     for index = 1, 3 do
         local line = arrow:CreateLine(nil, "ARTWORK")
-        addon.UI.Theme.Bind(line, "heading", 1)
+        addon.UI.Theme.Bind(line, "accent", 1)
         line:SetThickness(2)
         lines[index] = line
     end
@@ -121,6 +121,10 @@ function addon.CreateNavigationDisplay(settings)
     end)
     local navigationBackground = navigation:CreateTexture(nil, "BACKGROUND")
     navigationBackground:SetAllPoints()
+    if addon.UI.Kit then addon.UI.Kit.Outline(navigation, "separator") end
+    navigation.edge = navigation:CreateTexture(nil, "ARTWORK")
+    navigation.edge:SetPoint("TOPLEFT", 1, -1) navigation.edge:SetPoint("BOTTOMLEFT", 1, 1) navigation.edge:SetWidth(2)
+    addon.UI.Theme.Bind(navigation.edge, "accent", .9)
     navigation.arrow = addon.CreateDirectionArrow(navigation, 32)
     navigation.arrow:SetPoint("TOPLEFT", 8, -6)
     navigation.title = addon.UI.CreateLabel(navigation, "GameFontNormal")
@@ -128,17 +132,23 @@ function addon.CreateNavigationDisplay(settings)
     navigation.title:SetPoint("TOPRIGHT", -9, -6)
     navigation.title:SetJustifyH("LEFT")
     navigation.title:SetMaxLines(1)
+    addon.UI.Theme.Bind(navigation.title, "text", nil, "text")
     navigation.distance = addon.UI.CreateLabel(navigation, "GameFontHighlightSmall")
     navigation.distance:SetPoint("TOPRIGHT", navigation.title, "BOTTOMRIGHT", 0, -3)
+    -- Distances read calmer without "~" (the tooltip explains the estimate).
+    local setDistance = navigation.distance.SetText
+    function navigation.distance:SetText(text)
+        setDistance(self, type(text) == "string" and (text:gsub("^~", "")) or text)
+    end
     -- Thin progress bar under the distance: share of the current leg already covered.
     navigation.progressTrack = navigation:CreateTexture(nil, "ARTWORK")
     navigation.progressTrack:SetSize(70, 3)
     navigation.progressTrack:SetPoint("TOPRIGHT", navigation.distance, "BOTTOMRIGHT", 0, -2)
-    navigation.progressTrack:SetColorTexture(1, 1, 1, .18)
+    addon.UI.Theme.Bind(navigation.progressTrack, "separator", .6)
     navigation.progressFill = navigation:CreateTexture(nil, "OVERLAY")
     navigation.progressFill:SetHeight(3)
     navigation.progressFill:SetPoint("TOPLEFT", navigation.progressTrack, "TOPLEFT")
-    navigation.progressFill:SetColorTexture(1, .82, .34, .95)
+    addon.UI.Theme.Bind(navigation.progressFill, "accent", 1)
     navigation.progressTrack:Hide() navigation.progressFill:Hide()
     function navigation:SetProgress(fraction)
         self.progress = fraction
@@ -164,6 +174,7 @@ function addon.CreateNavigationDisplay(settings)
     navigation.state = addon.UI.CreateLabel(navigation, "GameFontNormalSmall")
     navigation.state:SetPoint("TOPLEFT", 45, -7)
     navigation.state:SetWidth(12)
+    addon.UI.Theme.Bind(navigation.state, "accent", nil, "text")
     function navigation:SetQuestState(quest, manual)
         local special = quest and (quest.readyToTurnIn or manual)
         self.state:SetText(special and addon.QuestState.Read(quest, false, manual) or "")

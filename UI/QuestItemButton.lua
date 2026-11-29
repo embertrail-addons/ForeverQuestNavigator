@@ -35,7 +35,9 @@ function addon.CreateQuestItemButton(owner, parent)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             if GameTooltip.SetHyperlink and controller.hint then GameTooltip:SetHyperlink(controller.hint.link)
             else GameTooltip:SetText(controller.hint and controller.hint.name or L.QuestItemAction) end
-            GameTooltip:AddLine(L.QuestItemClick, 1, 1, 1, true) GameTooltip:Show()
+            GameTooltip:AddLine(L.QuestItemClick, 1, 1, 1, true)
+            if controller.hint and controller.hint.inRange == nil then GameTooltip:AddLine(L.JourneyItemRangeUnknown, .7, .7, .7, true) end
+            GameTooltip:Show()
         end)
         button:SetScript("OnLeave", function() GameTooltip:Hide() end)
         button:Hide()
@@ -51,7 +53,9 @@ function addon.CreateQuestItemButton(owner, parent)
             host.count:SetText(hint.count > 1 and tostring(hint.count) or "")
             local start, duration, remaining = addon.QuestItemHints.Cooldown(hint, GetQuestLogSpecialItemCooldown, GetTime and GetTime() or 0)
             if host.cooldown.SetCooldown then host.cooldown:SetCooldown(start, duration) end
-            host.label:SetText(addon.QuestItemHints.Describe(hint, remaining) .. (Combat() and (" · " .. L.QuestItemCombat) or ""))
+            local settings = addon.SettingsController and addon.SettingsController.settings
+            local short = settings and settings.navigatorLayout == "guided"
+            host.label:SetText(addon.QuestItemHints.Describe(hint, remaining, short) .. (Combat() and (" · " .. L.QuestItemCombat) or ""))
             host:SetHeight(math.max(36, host.label:GetStringHeight() + 6))
         end
         if not Combat() then
