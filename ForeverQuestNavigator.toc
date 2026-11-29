@@ -85,6 +85,7 @@ Core\PlanningRuntime.lua
 Core\TrackerPresentation.lua
 Core\NextUp.lua
 Core\ZoneAtlas.lua
+Core\QuestShare.lua
 Core\DemoData.lua
 Core\SettingsDefaults.lua
 Core\Commands.lua
@@ -105,7 +106,10 @@ UI\ToolHub.lua
 UI\NextUpPage.lua
 UI\SearchPage.lua
 UI\AtlasPage.lua
+UI\ChainsPage.lua
+UI\AtlasMapLayer.lua
 UI\AdjustmentsPage.lua
+UI\SmartKey.lua
 UI\CommandMenu.lua
 UI\NavigatorTools.lua
 UI\Setup.lua

@@ -2261,9 +2261,12 @@ function F.NextUpInput()
     local quests, level = {}, UnitLevel and UnitLevel("player")
     for _, quest in ipairs(S.navigationSnapshot and S.navigationSnapshot.ranked or {}) do quests[#quests + 1] = quest end
     for _, quest in ipairs(S.eligibleQuests or {}) do quests[#quests + 1] = quest end
+    -- The rest of the log too (instance and special quests), so counts match the navigator footer.
+    for _, quest in ipairs(addon.QuestLog.Read(C_QuestLog) or {}) do quests[#quests + 1] = quest end
     local objectives = function(id) return C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) end
     return {quests = quests, activeID = S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id,
-        measurements = S.questMeasurements, offers = S.nearbyOffers, objectives = objectives,
+        measurements = S.questMeasurements, offers = S.nearbyOffers, objectives = objectives, skipped = S.skippedQuestIDs,
+        mates = function(id) return addon.GroupSync.Showing(S.settings) and addon.GroupSync.Describe(id) or nil end,
         difficulty = function(quest) return addon.QuestPrioritizer.GetDifficulty(quest, level) end,
         xp = function(quest) return S.settings.showQuestXP and addon.QuestLog.GetTurnInXP(quest) or nil end,
         shared = function(id)
@@ -2295,7 +2298,10 @@ function F.NextUpInput()
             if entry.kind ~= "quest" then return {} end
             local info, list = addon.QuestRewards.Client(entry.id), {}
             for _, kind in ipairs({"fixed", "choices"}) do
-                for _, item in ipairs(info[kind] or {}) do list[#list + 1] = item end
+                for _, item in ipairs(info[kind] or {}) do
+                    item.upgrade = S.settings.showRewardComparison ~= false and addon.RewardComparison.IsUpgrade(item) or nil
+                    list[#list + 1] = item
+                end
             end
             return list
         end,
@@ -2304,13 +2310,13 @@ function F.NextUpInput()
             if entry.kind == "offer" then
                 return entry.offer.objectiveZone and L.PickupTargetShort:format(entry.offer.objectiveZone) or L.OfferTargetUnknown
             end
-            return addon.TrackerPresentation.Summary(addon.DescribeQuest(entry.quest, S.questMeasurements and S.questMeasurements[entry.id], true), 6)
+            return addon.DescribeQuest(entry.quest, S.questMeasurements and S.questMeasurements[entry.id], true)
         end}
 end
 
 function addon.ConfigureUXHub()
     addon.UI.ToolHub.Configure({
-        next = function() addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end}) end,
+        next = function() addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end, menu = F.OpenQuestMenu}) end,
         search = function()
             local hub = addon.UI.ToolHub
             addon.ShowSearch(hub.searchQuery, {
@@ -2319,7 +2325,7 @@ function addon.ConfigureUXHub()
                 settings = function() return addon.SettingsController.catalog or {} end,
             }, {
                 quest = function(entry)
-                    addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end}, entry.id)
+                    addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end, menu = F.OpenQuestMenu}, entry.id)
                 end,
                 command = function(entry) entry.run("") end,
                 setting = function(entry)
@@ -2331,7 +2337,8 @@ function addon.ConfigureUXHub()
         end,
         finder = function() addon.OpenWorkspace("finder") end, tour = function() addon.OpenWorkspace("tour") end,
         details = function() if S.tracker and S.tracker.OpenDetails then S.tracker:OpenDetails() end end,
-        notes = F.ShowNotepad, feedback = F.ShowFeedback, automatic = F.ShowPlanning, zones = F.ShowZones,
+        notes = F.ShowNotepad, feedback = F.ShowFeedback, automatic = F.ShowPlanning, zones = function() F.ShowZones() end,
+        chains = function() F.ShowChains() end,
         access = F.ShowAccessManager, detour = function() addon.OpenDetourTools() end,
         session = ShowSession, history = function() addon.ShowUndoHistory(addon.Undo) end,
         changes = function()
@@ -2350,7 +2357,7 @@ function addon.ConfigureUXHub()
                 removeFeedback = function(entry) ClearTemporaryFeedback(entry.id) end,
                 clearFeedback = function() ClearTemporaryFeedback() end,
                 showQuest = function(id)
-                    addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end}, id)
+                    addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end, menu = F.OpenQuestMenu}, id)
                 end,
                 mapAccess = function(entry) OpenRouteStop({target = entry.point}) end,
                 removeAccess = function(entry)
@@ -2374,7 +2381,8 @@ function addon.ConfigureUXHub()
             guide = function() addon.ShowIntroduction(S.settings) end,
             commands = function() addon.ShowCommandMenu(S.settings) end,
             updates = function() addon.ShowReleaseNotes(S.settings, AddonVersion()) end}) end,
-    }, {simple = function() return S.settings and S.settings.simpleNavigator == true end, settings = S.settings})
+    }, {simple = function() return S.settings and S.settings.simpleNavigator == true end, settings = S.settings,
+        goal = function() return GoalText() end})
 end
 
 local function InitializeWorkspace(character)
@@ -2483,6 +2491,7 @@ local function AddonLoaded(name)
             restoreAvoidedObjectives = RestoreAvoidedObjectives,
             hideTracker = function() SetDisplayMode("off") end,
             refreshMeasurements = UpdateDistances,
+            questTarget = function(id) local destination = GetQuestDestination(id) return destination and destination.target end,
         }, version)
         S.tracker:UpdateListSettings()
         BINDING_HEADER_FOREVERQUESTNAVIGATOR = "Forever Quest Navigator"
@@ -2497,6 +2506,7 @@ local function AddonLoaded(name)
         BINDING_NAME_FOREVERQUESTNAVIGATOR_MARKS = L.BindingMarks
         _G["BINDING_NAME_CLICK ForeverQuestNavigatorMarkNext:LeftButton"] = L.BindingMarkNext
         _G["BINDING_NAME_CLICK ForeverQuestNavigatorMarkTurnIn:LeftButton"] = L.BindingMarkTurnIn
+        _G["BINDING_NAME_CLICK ForeverQuestNavigatorSmartAction:LeftButton"] = L.BindingSmart
         ForeverQuestNavigator_HandleBinding = function(action)
             if action == "toggle" then ToggleTracker()
             elseif action == "map" then
@@ -2612,6 +2622,15 @@ addon.EventController.Bind(events, {
         end
         if S.settings.showTargetMarks and not S.targetMarks then addon.ToggleTargetMarks(true) end
         addon.NameplateMarks.Start(TargetMarkEntries, S.settings)
+        -- One key for the next useful action, and the optional fade in cities and on flights.
+        addon.SmartKey.Start(function()
+            return S.tracker and S.tracker.questItem and S.tracker.questItem.hint, TargetMarkEntries()
+        end, function()
+            local quest = S.shownQuests and S.shownQuests[1]
+            if quest then OpenQuestMap(quest.id) end
+        end)
+        addon.SmartKey.StartFade(S.settings, function() return {S.tracker, S.tracker and S.tracker.navigation} end)
+        F.AtlasRunner()
         -- Entering a dungeon: which open quests belong there. Leaving: next turn-in (announced
         -- once the navigator has measured again, see UpdateFlightState).
         S.insights.instance = S.insights.instance or {}

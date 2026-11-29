@@ -21,13 +21,14 @@ function Hub.Configure(actions, options)
     Hub.groups = {
         {key = "next", label = L.HubNext, pages = {Definition("next", L.HubNow, L.NextUpTitle),
             Definition("finder", L.HubAllQuests, L.QuestWorkspace)}},
-        {key = "atlas", label = L.HubAtlas, pages = {Definition("zones", L.HubAtlas, L.AtlasTitle)}},
+        {key = "atlas", label = L.HubAtlas, pages = {Definition("zones", L.HubAtlas, L.AtlasTitle),
+            Definition("chains", L.HubChains, L.ChainsTitle)}},
         {key = "route", label = L.HubRoute, pages = {
             Definition("tour", L.HubTour, L.QuestWorkspace, true), Definition("automatic", L.HubSuggestions, L.PlanningOverview, true),
             Definition("outing", L.HubOutingPage, L.ExcursionTitle, true), Definition("adventure", L.HubAdventure, L.AdventureTitle, true),
             Definition("detour", L.HubDetour, L.TemporaryDetour, true)}},
         {key = "history", label = L.HubHistory, pages = {
-            Definition("session", L.HubSession, L.SessionTitle), Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
+            Definition("session", L.HubSession, L.SessionTitle, true), Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
         {key = "settings", label = L.Settings, pages = {
             Definition("settings", L.HubOptions, L.QuickSettings), Definition("profiles", L.HubAppearance, L.AppearanceProfiles)}},
         {key = "help", label = L.HubHelp, pages = {Definition("help", L.HubOverview, L.HubHelpTitle)}},
@@ -169,7 +170,7 @@ local function EnsureRoot()
             Hub.restoring = nil
         end
     end)
-    root.back:SetPoint("BOTTOMLEFT", 10, 112) root.back:SetSize(90, 20)
+    root.back:SetPoint("BOTTOMLEFT", 10, 136) root.back:SetSize(90, 20)
     -- Search across quests, commands and settings.
     root.search = CreateFrame("EditBox", nil, root, "InputBoxTemplate")
     root.search:SetSize(SIDEBAR - 30, 20) root.search:SetPoint("TOPLEFT", 20, -56)
@@ -188,13 +189,25 @@ local function EnsureRoot()
         root.levelBar = addon.UI.Kit.LevelBar(root, SIDEBAR - 28)
         root.levelBar:SetPoint("BOTTOMLEFT", 14, 84)
     end
+    -- Today's goal (/fqn goal or the session page) above the level bar.
+    root.goal = addon.UI.CreateLabel(root, "GameFontHighlightSmall")
+    root.goal:SetPoint("BOTTOMLEFT", 14, 110) root.goal:SetWidth(SIDEBAR - 24)
+    root.goal:SetJustifyH("LEFT") root.goal:SetMaxLines(2)
+    function root:UpdateGoal()
+        local text = Hub.options and Hub.options.goal and Hub.options.goal()
+        self.goal:SetText(text or "") self.goal:SetShown(text ~= nil)
+    end
     root:EnableMouseWheel(true)
     root:SetScript("OnMouseWheel", function(_, delta)
         if IsControlKeyDown and IsControlKeyDown() then Hub.StepScale(delta) end
     end)
     root:SetScript("OnUpdate", function(self, elapsed)
         self.levelElapsed = (self.levelElapsed or 2) + (elapsed or 0)
-        if self.levelElapsed >= 2 and self.levelBar then self.levelElapsed = 0 self.levelBar:Update() end
+        if self.levelElapsed >= 2 then
+            self.levelElapsed = 0
+            if self.levelBar then self.levelBar:Update() end
+            self:UpdateGoal()
+        end
     end)
     -- Back is navigation history, not a section: show it as a quiet link.
     if addon.UI.StyleLink then addon.UI.StyleLink(root.back) end
@@ -225,6 +238,8 @@ local function EnsureRoot()
         button.selection = button:CreateTexture(nil, "ARTWORK")
         button.selection:SetPoint("BOTTOMLEFT") button.selection:SetPoint("BOTTOMRIGHT") button.selection:SetHeight(2)
         addon.UI.Theme.Bind(button.selection, "accent", 1)
+        if button.background then button.background:Hide() end
+        for _, edge in ipairs(button.outline or {}) do edge:SetAlpha(0) end
         root.tabs[index] = button
     end
     root.hint = addon.UI.CreateLabel(root, "GameFontDisableSmall")
@@ -292,6 +307,7 @@ function Hub.Present(frame, key)
         if entry then
             button:SetWidth(width) button:ClearAllPoints() button:SetPoint("TOPLEFT", 184 + (index - 1) * (width + 6), -38)
             button:SetText(entry.label) button.selection:SetShown(entry.key == key)
+            if button.textLabel then button.textLabel:SetTextColor(addon.UI.Theme.Color(entry.key == key and "heading" or "muted")) end
             button:SetScript("OnClick", function() Hub.Open(entry.key) end)
         end
     end
@@ -299,6 +315,7 @@ function Hub.Present(frame, key)
     Hub.root.pageTitle:SetText(page.title or page.label)
     Hub.root:Show() frame:Show()
     if Hub.root.levelBar then Hub.root.levelBar:Update() end
+    Hub.root:UpdateGoal()
     -- A short fade when switching pages; going back restores instantly.
     if not Hub.restoring and addon.UI.Kit.FadeIn and previous ~= frame then addon.UI.Kit.FadeIn(frame, .15) end
     Hub.switching = nil

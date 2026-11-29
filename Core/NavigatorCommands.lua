@@ -11,6 +11,8 @@ function addon.NavigatorCommands.Install(S, F)
         C.Reset()
         local function Add(key, group, label, run, options)
             local entry = {key = key, group = group, label = label, run = run}
+            -- Diagnostics are for bug hunting: listed in expert mode only.
+            if group == "debug" and key ~= "problem" then entry.advanced = true end
             for name, value in pairs(options or {}) do entry[name] = value end
             C.Register(entry)
         end

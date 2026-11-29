@@ -211,6 +211,38 @@ function Atlas.Finished(previous, current)
     return finished
 end
 
+-- Zones that just became nearly done: more than two available quests before, one or two now.
+function Atlas.NearlyDone(previous, current)
+    local before, result = {}, {}
+    for _, zone in ipairs(previous or {}) do before[zone.id] = zone end
+    for _, zone in ipairs(current or {}) do
+        local old = before[zone.id]
+        if old and not zone.dungeon and #old.available > 2 and #zone.available >= 1 and #zone.available <= 2 then
+            result[#result + 1] = zone
+        end
+    end
+    return result
+end
+
+-- All quest chains of all zones, started ones first, then by how far along they are.
+-- Returns {{chain, zone}} without finished chains unless includeDone.
+function Atlas.AllChains(zones, includeDone)
+    local list = {}
+    for _, zone in ipairs(zones or {}) do
+        for _, chain in ipairs(zone.chains or {}) do
+            if includeDone or chain.done < #chain.steps then list[#list + 1] = {chain = chain, zone = zone} end
+        end
+    end
+    table.sort(list, function(a, b)
+        local startedA, startedB = a.chain.done > 0, b.chain.done > 0
+        if startedA ~= startedB then return startedA end
+        local fa, fb = a.chain.done / #a.chain.steps, b.chain.done / #b.chain.steps
+        if fa ~= fb then return fa > fb end
+        return (a.chain.title or "") < (b.chain.title or "")
+    end)
+    return list
+end
+
 -- Quest givers of the zone's available quests (fitting ones first), as map points:
 -- {{questID, title, mapID, x, y}} with x/y 0..1. Uses the NPC spawns inside this zone.
 function Atlas.Givers(source, zone, limit)

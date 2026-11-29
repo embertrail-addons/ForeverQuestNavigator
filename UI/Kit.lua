@@ -174,6 +174,22 @@ function Kit.Row(parent)
     return row
 end
 
+-- Shows a region and fades it out over `seconds` (e.g. a finished objective flashing green).
+function Kit.Flash(region, seconds)
+    if not region then return end
+    seconds = seconds or 1
+    region:Show() if region.SetAlpha then region:SetAlpha(1) end
+    local parent = region.GetParent and region:GetParent() or UIParent
+    region.flashDriver = region.flashDriver or CreateFrame("Frame", nil, parent)
+    local age = 0
+    region.flashDriver:SetScript("OnUpdate", function(self, elapsed)
+        age = age + (elapsed or seconds)
+        local alpha = math.max(0, 1 - age / seconds)
+        if region.SetAlpha then region:SetAlpha(alpha) end
+        if alpha <= 0 then region:Hide() self:SetScript("OnUpdate", nil) end
+    end)
+end
+
 -- Fades a frame in over `seconds` (page switches, notices). Without OnUpdate it just shows.
 function Kit.FadeIn(frame, seconds)
     if not (frame.SetAlpha and frame.SetScript) then return end

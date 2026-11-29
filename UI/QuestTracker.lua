@@ -724,6 +724,19 @@ function addon.CreateQuestTracker(settings, actions, version)
         if visible then
             local widgets = {routeDetails}
             if frame.questSummary and frame.questSummary:GetText() ~= "" then table.insert(widgets, 1, frame.questSummary) end
+            -- Small zone map with the target and the player at the top of the details.
+            if not frame.detailMap then
+                frame.detailMap = CreateFrame("Frame", nil, detailPanel.body)
+                frame.detailMap.map = addon.UI.Kit.MiniMap(frame.detailMap, 260)
+                frame.detailMap.map:SetPoint("TOPLEFT")
+                frame.detailMap:SetHeight(1)
+            end
+            local target = actions.questTarget and routeQuestID and actions.questTarget(routeQuestID)
+            local position = target and C_Map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(target.mapID, "player")
+            local px, py = position and position.GetXY and position:GetXY()
+            local mapHeight = target and frame.detailMap.map:Draw(target.mapID, target, px and {x = px, y = py} or nil)
+            frame.detailMap:SetHeight(mapHeight or 1) frame.detailMap:SetShown(mapHeight ~= nil)
+            if mapHeight then table.insert(widgets, 1, frame.detailMap) end
             if detailExplanation and detailExplanation:GetText() ~= "" then widgets[#widgets + 1] = detailExplanation end
             if frame.rewardDetails and frame.rewardDetails:GetText() ~= "" then widgets[#widgets + 1] = frame.rewardDetails end
             if routeStopPreview and routeStopPreview.hasStops then widgets[#widgets + 1] = routeStopPreview end
@@ -969,6 +982,11 @@ function addon.CreateQuestTracker(settings, actions, version)
             row.caption:SetText(row.locked and L.NavigatorLockedGoal or L.NavigatorCurrentGoal)
             row.caption:SetShown(active and not goal.finished)
             row.goalHighlight:SetShown(goal.selectable)
+            -- An objective that just got done flashes green for a moment.
+            local doneKey = tostring(activeCheckbox.quest and activeCheckbox.quest.id) .. ":" .. tostring(goal.index)
+            frame.goalDone = frame.goalDone or {}
+            if goal.finished and frame.goalDone[doneKey] == false then addon.UI.Kit.Flash(row.flash, 1.2) end
+            frame.goalDone[doneKey] = goal.finished == true
             row.indicator:SetText("") row.indicator:Hide()
             if goal.finished or goal.avoided then
                 firstFinishedRow = firstFinishedRow or position
@@ -1703,6 +1721,19 @@ function addon.CreateQuestTracker(settings, actions, version)
     function frame:ArrangeUI() self.layoutEditor:Start() end
     header:SetScript("OnMouseUp", function(self, button)
         if button ~= "RightButton" or not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+        local function ViewChoices(menu)
+            for _, value in ipairs({"goal", "all"}) do
+                local key = value
+                menu:CreateRadio(L["NavigatorView_" .. key], function() return (settings.navigatorView or "all") == key end,
+                    function() frame:SetNavigatorView(key) end)
+            end
+        end
+        if activeCheckbox.quest and actions.openQuestMenu then
+            actions.openQuestMenu(self, activeCheckbox.quest.id, false, function(menu, Submenu)
+                ViewChoices(Submenu(menu, L.NavigatorView))
+            end)
+            return
+        end
         MenuUtil.CreateContextMenu(self, function(_, menu)
             menu:CreateTitle(L.NavigatorView)
             for _, value in ipairs({"goal", "all"}) do

@@ -1135,7 +1135,7 @@ test("Next up page lists ready, log and nearby quests with a detail panel built 
     equal(huntRow.label.text, "Murloc Hunt") equal(huntRow.selected:IsShown(), true) equal(huntRow.bar:IsShown(), true)
     equal(page.detail.title.text, "Murloc Hunt")
     equal(page.tiles[1].value.text, "2650") equal(page.tiles[2].value.text, "140 yd") equal(page.tiles[3].value.text, "1/2")
-    equal(page.detail.reason.text, "Why Murloc Hunt")
+    equal(page.detail.reason.text, "· Why Murloc Hunt") equal(page.whyHover.text, "Why Murloc Hunt")
     equal(page.detail.shared.text, L.NextUpShared:format("Murloc Eyes · Drop 3/8"))
     equal(page.detail.guide:IsShown(), true) equal(page.detail.guide.primary, true)
     page.detail.guide.scripts.OnClick(page.detail.guide)
@@ -1438,6 +1438,64 @@ test("Quest item cooldowns show on the icon: swipe and remaining time, also in c
     equal(window.heading.text, ui.L.TargetMarkTitle) assert(window.rows[1].label.text:find("0/10", 1, true))
 end)
 
+test("Smart key, group section, sharing, chains, map badges, nearly-done zones and upgrades", function()
+    local frames, createFrame, createFont = mockUI()
+    local notices = {}
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GameTooltip = { SetOwner = noOp, SetText = noOp, AddLine = noOp, Show = noOp, Hide = noOp, IsOwned = function() return false end },
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end,
+        print = function(text) notices[#notices + 1] = text end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local L = ui.L
+    ui.SettingsController.settings = {toastNotices = false}
+    -- Smart key: item first (unless cooling down), then marking mobs, then the turn-in NPC, else the map.
+    local Smart = ui.SmartKey
+    local mob, npc = {kind = "kill", name = "Boar"}, {kind = "turnIn", name = "Marshal"}
+    equal(Smart.Choose({id = 1}, {mob}, 0), "item")
+    equal(Smart.Choose({id = 1}, {mob}, 5), "mark")
+    equal(Smart.Choose(nil, {npc}, 0), "turnIn")
+    equal(Smart.Choose(nil, {}, 0), "map")
+    -- Group members on a quest: own section first, names in the detail.
+    local sections = ui.NextUp.Build({quests = {{id = 1, title = "Boars", level = 10}, {id = 2, title = "Wolves", level = 10}},
+        mates = function(id) return id == 2 and "Ana 2/5" or nil end})
+    equal(sections[1].title, L.NextUpGroup) equal(sections[1].entries[1].id, 2) equal(sections[1].entries[1].mates, "Ana 2/5")
+    equal(sections[2].title, L.NextUpLog)
+    -- Sharing: only in a group, with the game's share function.
+    local pushed
+    env.IsInGroup = function() return true end
+    env.QuestLogPushQuest = function() pushed = true end
+    env.C_QuestLog = {GetLogIndexForQuestID = function() return 4 end, GetTitleForQuestID = function() return "Wolves" end}
+    equal(ui.QuestShare.Possible(), true)
+    equal(ui.QuestShare.Share(2), true) equal(pushed, true)
+    equal(notices[#notices], "FQN | " .. L.ShareQuestDone:format("Wolves"))
+    env.IsInGroup = function() return false end
+    equal(ui.QuestShare.Share(2), false) equal(notices[#notices], "FQN | " .. L.ShareQuestUnavailable)
+    -- Zones: nearly done and all chains.
+    local Atlas = ui.ZoneAtlas
+    local chainA = {title = "Wolves", steps = {1, 2, 3}, done = 1}
+    local chainB = {title = "Bears", steps = {4, 5}, done = 0}
+    local before = {{id = 1, name = "Elwynn", available = {{}, {}, {}}, completed = 3, inLog = 0, chains = {chainA}},
+        {id = 2, name = "Westfall", available = {{}}, completed = 0, inLog = 0, chains = {chainB}}}
+    local after = {{id = 1, name = "Elwynn", available = {{}}, completed = 5, inLog = 1, chains = {chainA}}, before[2]}
+    equal(Atlas.NearlyDone(before, after)[1].name, "Elwynn") equal(#Atlas.NearlyDone(after, after), 0)
+    local chains = Atlas.AllChains(after)
+    equal(chains[1].chain.title, "Wolves", "started chains first") equal(chains[2].chain.title, "Bears")
+    local chainsPage = ui.ShowChains(function() return {zones = after, level = 10} end, {zone = function(zone) notices.zone = zone.name end})
+    equal(chainsPage.slots[1].section.label.text, L.ChainsStarted .. "  ·  1")
+    equal(chainsPage.slots[2].row.chip.label.text, L.AtlasChainStep:format(1, 3))
+    chainsPage.slots[2].row.scripts.OnClick(chainsPage.slots[2].row) equal(notices.zone, "Elwynn")
+    -- World map: the badge sits at the zone's centre on the continent map.
+    env.C_Map = {GetMapRectOnMap = function() return .2, .4, .5, .7 end}
+    local x, y = ui.AtlasMapLayer.Center(1429, 1415)
+    near(x, .3) near(y, .6)
+    env.C_Map = {GetMapRectOnMap = function() return .4, .2, .5, .7 end}
+    equal(ui.AtlasMapLayer.Center(1429, 1415), nil, "an invalid rectangle gives no badge")
+    -- Rewards: an upgrade marks the caption.
+    local page = ui.ShowNextUp(function() return {quests = {{id = 3, title = "Kobolds", level = 8}}, activeID = 3,
+        rewards = function() return {{name = "Boots", itemID = 9, upgrade = true}} end} end, {})
+    assert(page.rewardCaption.text:find(L.RewardUpgrade, 1, true))
+end)
+
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()
     local env = setmetatable({
@@ -1674,6 +1732,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                     minimapArrow = "FOREVERQUESTNAVIGATOR_MINIMAP_ARROW",
                     hubScale = "FOREVERQUESTNAVIGATOR_HUB_SCALE",
                     toastNotices = "FOREVERQUESTNAVIGATOR_TOAST_NOTICES",
+                    autoFade = "FOREVERQUESTNAVIGATOR_AUTO_FADE",
                 })[key])
                 local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                     fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
@@ -1726,6 +1785,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                     minimapArrow = "Arrow on the minimap edge",
                     hubScale = "Main window size",
                     toastNotices = "Show notices as cards",
+                    autoFade = "Fade in cities and on flights",
                 })[key])
                 local expectedDefault = true
                 if key == "repeatablePolicy" then expectedDefault = "show" end
@@ -1733,7 +1793,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                 if key == "navigatorLayout" then expectedDefault = "guided" end
                 if key == "reducedColors" then expectedDefault = false end
                 if key == "groupQuestHints" then expectedDefault = false end
-                if key == "minimapArrow" or key == "showTargetMarks" or key == "compactBar" then expectedDefault = false end
+                if key == "minimapArrow" or key == "showTargetMarks" or key == "compactBar" or key == "autoFade" then expectedDefault = false end
                 if key == "simpleNavigator" then expectedDefault = false end
                 if key == "opacityPercent" then expectedDefault = 80 end
                 if key == "questieOfferRadius" then expectedDefault = 350 end

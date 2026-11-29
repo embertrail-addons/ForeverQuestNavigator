@@ -6,7 +6,9 @@ local integration = addon.QuestieIntegration
 addon.NavigatorQuestMenu = {}
 
 function addon.NavigatorQuestMenu.Install(S, F)
-    function F.OpenQuestMenu(owner, questID, isOffer)
+    -- extra(menu, Submenu): adds entries of the place the menu was opened from (e.g. the
+    -- navigator view in the navigator header), so every place shares this one quest menu.
+    function F.OpenQuestMenu(owner, questID, isOffer, extra)
         if not (questID and MenuUtil and MenuUtil.CreateContextMenu) then return end
         local measured = S.questMeasurements and S.questMeasurements[questID]
         local target = measured and (measured.objectiveMarker or measured.marker)
@@ -54,6 +56,10 @@ function addon.NavigatorQuestMenu.Install(S, F)
             menu:CreateTitle(L.QuestActionsMenu)
             menu:SetScrollMode(260)
             menu:CreateButton(L.OpenQuestMap, function() if isOffer then F.OpenOfferMap(questID) else F.OpenQuestMap(questID) end end)
+            -- Share with the group (only for quests in your log, while in a group).
+            if not isOffer and addon.QuestShare and addon.QuestShare.Possible() then
+                menu:CreateButton(L.ShareQuest, function() addon.QuestShare.Share(questID) end)
+            end
             if isOffer and chosen then
                 menu:CreateButton(L.OfferSkip, function() addon.SkipCurrentOffer(questID, "once") end)
                 menu:CreateButton(L.OfferLater, function() addon.SkipCurrentOffer(questID, "later") end)
@@ -190,6 +196,7 @@ function addon.NavigatorQuestMenu.Install(S, F)
             end
             local diagnostic = Submenu(more, L.SettingsDiagnostics)
             diagnostic:CreateButton(L.PositionReport, function() F.ShowTargetReport(questID, isOffer) end)
+            if extra then extra(menu, Submenu) end
         end)
     end
 end

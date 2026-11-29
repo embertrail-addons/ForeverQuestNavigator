@@ -20,9 +20,9 @@ function addon.SettingsController.Register(context)
     local catalog, byControl = {}, {}
     local currentSection
     addon.SettingsController.catalog = catalog
-    local basic = { language = true, detailMode = true, showScreenArrow = true, showQuestXP = true, opacityPercent = true,
-        theme = true, navigatorView = true, repeatablePolicy = true, simpleNavigator = true, fontPercent = true,
-        showQuestieOffers = true, iconLabels = true, difficultyWords = true, allGoals = true, showTargetMarks = true, nameplateMarks = true, questSounds = true, compactBar = true }
+    -- Essentials shown first; search and "Show all settings" reach every other option.
+    local basic = { simpleNavigator = true, opacityPercent = true, fontPercent = true, toastNotices = true,
+        showQuestieOffers = true, showTargetMarks = true, language = true, theme = true }
     local logicKeys = {repeatablePolicy=true, showQuestieOffers=true, questieOfferRadius=true, useQuestieKillLocations=true,
         rememberNavigation=true}
     local ranges = { questieOfferRadius = {50, MAX_OFFER_RADIUS, 50}, opacityPercent = {0, 100, 5},
@@ -214,6 +214,10 @@ function addon.SettingsController.Register(context)
     hubScale:SetValueChangedCallback(function() if addon.UI.ToolHub and addon.UI.ToolHub.Resize then addon.UI.ToolHub.Resize() end end)
     Slider(category, hubScale, hubScaleOptions, L.HubScaleHelp)
     -- Event notices as cards at the top of the screen or as chat lines.
+    -- Fade the navigator in cities, inns and on flights; the mouse brings it back.
+    local fade = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_AUTO_FADE", "autoFade", settings,
+        Settings.VarType.Boolean, L.AutoFade, false)
+    Checkbox(category, fade, L.AutoFadeHelp)
     local toasts = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_TOAST_NOTICES", "toastNotices", settings,
         Settings.VarType.Boolean, L.ToastNotices, true)
     Checkbox(category, toasts, L.ToastNoticesHelp)

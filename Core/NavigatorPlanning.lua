@@ -133,14 +133,40 @@ function addon.NavigatorPlanning.Install(S, F)
             for _, zone in ipairs(addon.ZoneAtlas.Finished(previous, zones)) do
                 addon.Notice(L.AtlasZoneFinished:format(zone.name), "success")
             end
+            -- Nearly done: point to the next zone of the level plan.
+            local level = UnitLevel and UnitLevel("player")
+            for _, zone in ipairs(addon.ZoneAtlas.NearlyDone(previous, zones)) do
+                for _, step in ipairs(addon.ZoneAtlas.LevelPlan(zones, level, level and level + 5, 4)) do
+                    if step.zone.id ~= zone.id then
+                        addon.Notice(L.AtlasNextZone:format(zone.name, step.zone.name, step.count))
+                        break
+                    end
+                end
+            end
         end)
         S.atlasDriver = addon.CreateAtlasDriver(S.atlasRunner, function()
-            return (S.atlasPage and S.atlasPage:IsShown()) or S.atlasRunner.zones ~= nil
+            return (S.atlasPage and S.atlasPage:IsShown()) or (S.chainsPage and S.chainsPage:IsShown())
+                or S.atlasRunner.zones ~= nil or (addon.AtlasMapLayer and addon.AtlasMapLayer.wanted)
         end)
+        if addon.AtlasMapLayer then
+            addon.AtlasMapLayer.Start(function() return S.atlasRunner.zones end, function(zone) F.ShowZones(zone.id) end)
+        end
         return S.atlasRunner
     end
 
-    function F.ShowZones()
+    function F.ShowChains()
+        local runner = F.AtlasRunner()
+        if not runner:Busy() and runner.zones == nil then runner:Invalidate() end
+        local source = addon.ZoneAtlas.QuestieSource(C_QuestLog)
+        S.chainsPage = addon.ShowChains(function()
+            return {zones = runner.zones, unavailable = not addon.QuestieIntegration.IsReady(), level = UnitLevel and UnitLevel("player")}
+        end, {zone = function(zone) F.ShowZones(zone.id) end,
+            title = function(id) return source and source.field(id, "name") or nil end})
+        return S.chainsPage
+    end
+
+    -- selectID: show this zone (all zones listed so it is visible).
+    function F.ShowZones(selectID)
         local runner = F.AtlasRunner()
         if not runner:Busy() then runner:Invalidate() end
         local function Givers(zone)
@@ -178,6 +204,10 @@ function addon.NavigatorPlanning.Install(S, F)
                 elseif zone.mapID and C_Map and C_Map.OpenWorldMap then C_Map.OpenWorldMap(zone.mapID) end
             end,
         })
+        if type(selectID) == "number" then
+            S.atlasPage.selectedID, S.atlasPage.filter, S.atlasPage.offset = selectID, "all", 0
+            S.atlasPage:Refresh()
+        end
         return S.atlasPage
     end
 

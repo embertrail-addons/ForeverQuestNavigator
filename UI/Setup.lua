@@ -2,14 +2,12 @@ local _, addon = ...
 local L = addon.L
 local wizard
 
--- Three-step first-run setup. Choices are applied only on Finish; Skip keeps defaults.
+-- Two-step first-run setup (view, detail level). Choices are applied only on Finish; Skip keeps defaults.
 -- options: catalog, questie (bool), setDisplayMode(mode), done() (called after closing).
 local function Steps(questie)
     return {
         {key = "display", title = L.SetupDisplayTitle, text = L.SetupDisplayText,
             choices = {{"full", L.SetupDisplayFull}, {"arrow", L.SetupDisplayArrow}}},
-        {key = "questie", title = L.SetupQuestieTitle, text = questie and L.SetupQuestieText or L.SetupQuestieMissing,
-            choices = questie and {{true, L.SetupQuestieOn}, {false, L.SetupQuestieOff}} or {}},
         {key = "level", title = L.SetupLevelTitle, text = L.SetupLevelText,
             choices = {{"simple", L.SetupLevelSimple}, {"standard", L.SetupLevelStandard}, {"expert", L.SetupLevelExpert}}},
     }

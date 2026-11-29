@@ -20,7 +20,11 @@ end
 function addon.CreateAtlasDriver(runner, wanted)
     local driver = CreateFrame("Frame")
     driver:SetScript("OnUpdate", function()
-        if (runner.dirty or runner:Busy()) and wanted() then runner:Step(1) end
+        if (runner.dirty or runner:Busy()) and wanted() then
+            local started = addon.Performance and addon.Performance:Begin()
+            runner:Step(1)
+            if started then addon.Performance:Finish("atlas:step", started) end
+        end
     end)
     return driver
 end

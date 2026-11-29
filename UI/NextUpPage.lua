@@ -53,7 +53,12 @@ local function Create()
         row:SetScript("OnClick", function(self, button)
             if not self.data then return end
             frame.selectedID = self.data.id
-            if button == "RightButton" then frame:Act(self.data.entry, "map") return end
+            if button == "RightButton" then
+                if frame.actions and frame.actions.menu then
+                    frame.actions.menu(self, self.data.entry.id, self.data.entry.kind == "offer")
+                else frame:Act(self.data.entry, "map") end
+                return
+            end
             frame:Refresh()
         end)
         row:SetScript("OnDoubleClick", function(self) if self.data then frame:Act(self.data.entry, "guide") end end)
@@ -92,7 +97,10 @@ local function Create()
     local why = Kit.Section(frame)
     why:SetWidth(DETAIL_WIDTH) why:Set(L.NextUpWhy)
     local reason = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
-    reason:SetWidth(DETAIL_WIDTH) reason:SetJustifyH("LEFT") reason:SetMaxLines(5)
+    reason:SetWidth(DETAIL_WIDTH) reason:SetJustifyH("LEFT") reason:SetMaxLines(4)
+    frame.whyHover = CreateFrame("Frame", nil, frame)
+    frame.whyHover:EnableMouse(true)
+    addon.UI.BindTooltip(frame.whyHover, function(self) return L.NextUpWhy, self.text end)
     local shared = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
     shared:SetWidth(DETAIL_WIDTH) shared:SetJustifyH("LEFT") shared:SetMaxLines(2)
     shared:SetTextColor(.4, .8, 1)
@@ -212,10 +220,21 @@ local function Create()
         detail.why:ClearAllPoints() detail.why:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
         y = y + Kit.SECTION_HEIGHT + 4
         detail.reason:ClearAllPoints() detail.reason:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
-        detail.reason:SetText(entry.why or "")
+        -- Up to four short lines with a bullet; the full reasoning is in the tooltip.
+        local bullets = {}
+        for line in ((entry.why or "") .. "\n"):gmatch("(.-)\n") do
+            if line ~= "" and #bullets < 4 then bullets[#bullets + 1] = "· " .. line end
+        end
+        detail.reason:SetText(table.concat(bullets, "\n"))
+        self.whyHover:ClearAllPoints()
+        self.whyHover:SetPoint("TOPLEFT", detail.why, "TOPLEFT") self.whyHover:SetPoint("BOTTOMRIGHT", detail.reason, "BOTTOMRIGHT")
+        self.whyHover.text = entry.why
         y = y + detail.reason:GetStringHeight() + 6
         detail.shared:ClearAllPoints() detail.shared:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
-        local sharedText = entry.shared and #entry.shared > 0 and L.NextUpShared:format(table.concat(entry.shared, ", ")) or ""
+        local sharedLines = {}
+        if entry.shared and #entry.shared > 0 then sharedLines[#sharedLines + 1] = L.NextUpShared:format(table.concat(entry.shared, ", ")) end
+        if entry.mates then sharedLines[#sharedLines + 1] = L.NextUpMates:format(entry.mates) end
+        local sharedText = table.concat(sharedLines, "\n")
         detail.shared:SetText(sharedText)
         if sharedText ~= "" then y = y + detail.shared:GetStringHeight() + 6 end
         local noteText = input.note and input.note(entry)
@@ -235,6 +254,9 @@ local function Create()
         -- Reward icons.
         local rewards = input.rewards and input.rewards(entry) or {}
         if #rewards > 0 then
+            local upgrade = false
+            for _, info in ipairs(rewards) do if info.upgrade then upgrade = true end end
+            self.rewardCaption:SetText(upgrade and (L.NextUpRewards .. "  ·  " .. addon.UI.Theme.Text("success", L.RewardUpgrade)) or L.NextUpRewards)
             self.rewardCaption:ClearAllPoints() self.rewardCaption:SetPoint("TOPLEFT", DETAIL_LEFT, -y) self.rewardCaption:Show()
             y = y + 16
             for index, icon in ipairs(self.rewards) do
@@ -243,6 +265,11 @@ local function Create()
                 icon:SetShown(info ~= nil)
                 if info then
                     icon.texture:SetTexture(info.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
+                    -- Upgrades get a green frame.
+                    for _, edge in ipairs(icon.outline or {}) do
+                        local r, g, b = addon.UI.Theme.Color(info.upgrade and "success" or "separator")
+                        edge:SetColorTexture(r, g, b, info.upgrade and 1 or .55)
+                    end
                     icon:ClearAllPoints() icon:SetPoint("TOPLEFT", DETAIL_LEFT + (index - 1) * 26, -y)
                 end
             end
@@ -253,6 +280,11 @@ local function Create()
     end
     function frame:Refresh()
         if not self.source then return end
+        local started = addon.Performance and addon.Performance:Begin()
+        self:Draw()
+        if started then addon.Performance:Finish("hub:nextup", started) end
+    end
+    function frame:Draw()
         local input = self.source()
         self.input = input
         local sections = addon.NextUp.Build(input)

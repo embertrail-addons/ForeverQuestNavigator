@@ -28,4 +28,5 @@
     </Binding>
     <Binding name="CLICK ForeverQuestNavigatorMarkNext:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ForeverQuestNavigatorMarkTurnIn:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ForeverQuestNavigatorSmartAction:LeftButton" category="ADDONS"/>
 </Bindings>

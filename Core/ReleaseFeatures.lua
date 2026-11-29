@@ -91,6 +91,17 @@ function Compare.Read(item, api)
     end
     return result, pending
 end
+-- True when the item's base stats beat what is equipped in at least one matching slot.
+function Compare.IsUpgrade(item)
+    local api = {info = GetItemInfo or (C_Item and C_Item.GetItemInfo),
+        stats = GetItemStats or (C_Item and C_Item.GetItemStats), equipped = GetInventoryItemLink}
+    for _, comparison in ipairs((Compare.Read(item, api))) do
+        local total = 0
+        for _, delta in ipairs(comparison.deltas) do total = total + delta.value end
+        if total > 0 then return true end
+    end
+    return false
+end
 function Compare.Describe(reward)
     local lines = {}
     local api = {info = GetItemInfo or (C_Item and C_Item.GetItemInfo),

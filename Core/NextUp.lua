@@ -12,10 +12,10 @@ NextUp.ICON_ACCEPT, NextUp.ICON_TURN_IN = "Interface\\GossipFrame\\AvailableQues
 --   why(quest) -> text, shared(questID) -> {"Murloc Eyes · Drop 3/8", ...}
 function NextUp.Build(input)
     local L = addon.L
-    local ready, log, offers = {}, {}, {}
+    local ready, log, offers, group = {}, {}, {}, {}
     local seen = {}
     for _, quest in ipairs(input.quests or {}) do
-        if not seen[quest.id] and not quest.disabled then
+        if not seen[quest.id] and not quest.disabled and not (input.skipped and input.skipped[quest.id]) then
             seen[quest.id] = true
             local goals = input.objectives and input.objectives(quest.id) or {}
             local done, total, open = 0, 0, nil
@@ -36,7 +36,8 @@ function NextUp.Build(input)
                 yards = measured and measured.yards, xp = input.xp and input.xp(quest),
                 goals = total > 0 and (done .. "/" .. total) or nil, active = quest.id == input.activeID,
                 shared = input.shared and input.shared(quest.id) or nil,
-                fraction = not quest.readyToTurnIn and required > 0 and fulfilled / required or nil}
+                fraction = not quest.readyToTurnIn and required > 0 and fulfilled / required or nil,
+                mates = input.mates and input.mates(quest.id) or nil}
             if quest.readyToTurnIn then
                 local yards = entry.yards
                 entry.chip = type(yards) == "number" and yards == yards and yards >= 0 and yards < math.huge
@@ -47,7 +48,8 @@ function NextUp.Build(input)
                 local progress = open and addon.TargetMarks.Progress(open)
                 if quest.failed then entry.chip, entry.chipRole = L.NextUpFailed, "difficulty_red"
                 elseif progress then entry.chip, entry.chipRole = progress, "muted" end
-                log[#log + 1] = entry
+                -- Quests group members also have come first, in their own section.
+                if entry.mates then group[#group + 1] = entry else log[#log + 1] = entry end
             end
         end
     end
@@ -62,6 +64,7 @@ function NextUp.Build(input)
     end
     local sections = {}
     if #ready > 0 then sections[#sections + 1] = {title = L.NextUpReady, entries = ready} end
+    if #group > 0 then sections[#sections + 1] = {title = L.NextUpGroup, entries = group} end
     if #log > 0 then sections[#sections + 1] = {title = L.NextUpLog, entries = log} end
     if #offers > 0 then sections[#sections + 1] = {title = L.NextUpOffers, entries = offers} end
     return sections
