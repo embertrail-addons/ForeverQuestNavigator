@@ -168,14 +168,15 @@ function addon.CreateNextSteps(owner, parent, settings, actions)
                 local icon = step.kind == "accept" and "accept" or step.kind == "turnIn" and "turnIn" or "objective"
                 local title = addon.UI.FormatCardTitle(step.quest, model.playerLevel)
                 row.label:SetText(addon.UI.ActionIcon(icon, 12) .. " " .. title)
-                row.label:ClearAllPoints() row.label:SetPoint("TOPLEFT", 0, -3)
-                row.label:SetPoint("RIGHT", row.distance, "LEFT", -8, 0)
+                row.label:ClearAllPoints() row.label:SetPoint("LEFT", 0, 0) row.label:SetPoint("RIGHT", row.distance, "LEFT", -8, 0)
+                row.label:SetPoint("TOP", row.menu, "TOP", 0, 0) row.label:SetPoint("BOTTOM", row.menu, "BOTTOM", 0, 0)
                 local word = (L["BriefAction_" .. step.kind] or "%s"):gsub("%%s", ""):gsub("[:%s]+$", "")
                 local detail = step.detail and step.detail ~= "" and step.detail or nil
                 row.detail:SetText(word ~= "" and (detail and (word .. " · " .. detail) or word) or (detail or ""))
                 row.detail:ClearAllPoints() row.detail:SetPoint("TOPLEFT", 16, -(buttonHeight + 1))
                 row.detail:SetPoint("TOPRIGHT", 0, -(buttonHeight + 1))
-                row:SetHeight(buttonHeight + (row.detail:GetText() ~= "" and row.detail:GetStringHeight() + 4 or 0) + 2)
+                local detailHeight = math.min(row.detail:GetStringHeight() or 0, 14 * scale)
+                row:SetHeight(buttonHeight + (row.detail:GetText() ~= "" and detailHeight + 4 or 0) + 2)
                 row.skip:SetShown(step.kind == "accept" and not row.menu:IsShown())
                 if row.skip:IsShown() then
                     row.skip.textLabel:ClearAllPoints() row.skip.textLabel:SetPoint("LEFT", 0, 0)
@@ -210,7 +211,7 @@ function addon.CreateNextSteps(owner, parent, settings, actions)
         if showChips then
             self.areaCaption:SetText(area and area.zone or (model.returnAdvice and model.returnAdvice.zone) or L.BriefClosing)
             self.areaCaption:ClearAllPoints() self.areaCaption:SetPoint("TOPLEFT", 0, -(y + 4)) self.areaCaption:SetPoint("TOPRIGHT", 0, -(y + 4))
-            y = y + 4 + math.max(16, self.areaCaption:GetStringHeight()) + 2
+            y = y + 4 + math.max(16, math.min(self.areaCaption:GetStringHeight() or 0, 16 * scale)) + 2
             self.areaLine:ClearAllPoints() self.areaLine:SetPoint("TOPLEFT", 0, -y) self.areaLine:SetPoint("TOPRIGHT", 0, -y)
             y = y + 6
         end
@@ -226,7 +227,7 @@ function addon.CreateNextSteps(owner, parent, settings, actions)
         if self.assist:IsShown() then self.assist:SetChip(warning or L.AdventureTitle, "warning") end
         local active, xp = self.chips[1], self.chips[2]
         active:Set(showArea and (area.active or 0) > 0 and ((area.active == 1 and L.TourCardActiveOne or L.TourCardActiveMany):format(area.active)) or nil)
-        xp:Set(showArea and (area.xp or 0) > 0 and L.QuestXPReward:format(area.xp) or nil, "xp")
+        xp:Set(showArea and (area.xp or 0) > 0 and addon.UI.PlainDistance(L.QuestXPReward:format(area.xp)) or nil, "xp")
         if showChips then y = FlowChips({self.closing, self.tour, self.assist, active, xp}, y, width) end
         -- Footer: "More nearby" left, "Plan ›" right, under a hairline.
         self.footerLine:ClearAllPoints() self.footerLine:SetPoint("TOPLEFT", 0, -(y + 2)) self.footerLine:SetPoint("TOPRIGHT", 0, -(y + 2))

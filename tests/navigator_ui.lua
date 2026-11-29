@@ -1111,6 +1111,9 @@ return function(test, equal, near, mockUI, loadAddon)
         -- "On the way" is not repeated under the title; other phases still are.
         tracker:SetDecisionBrief({steps = {}, closing = {}, phase = "travel", phaseText = addon.L.BriefPhase_travel})
         equal(tracker.statusLine:IsShown(), false)
+        -- The card menu, "?" and the map sit together on the right, each with a frame.
+        equal(tracker.activeMenu.point[2], tracker.routeToggle) equal(#tracker.routeToggle.outline, 4)
+        equal(tracker.finishedToggle.background:IsShown(), false)
         -- Area chips: ready to turn in, to accept, active quests and XP; footer "Plan ›".
         local area = {zone = "Camp", active = 2, pickups = 2, handIns = 2, xp = 11550, entries = {{quest = {id = 9}}}}
         tracker:SetDecisionBrief({steps = {}, closing = {{}, {}, {}}, area = area})
@@ -1119,7 +1122,7 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(board.closing.label.text, addon.L.NavChipReady:format(3))
         equal(board.tour.label.text, addon.L.TourCardPickupMany:format(2))
         equal(board.chips[1].label.text, addon.L.TourCardActiveMany:format(2))
-        equal(board.chips[2].label.text, addon.L.QuestXPReward:format(11550))
+        equal(board.chips[2].label.text, (addon.L.QuestXPReward:format(11550):gsub("^~", "")))
         equal(board.plan:GetText(), addon.L.NavPlan)
         assert(board.environment:GetText():find(addon.L.BriefEnvironmentShort, 1, true))
         equal(#skipped, 0)

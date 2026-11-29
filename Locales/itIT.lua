@@ -468,7 +468,7 @@ addon.RegisterLocale("itIT", "Italiano", {
     HubHistory = "Attività",
     BriefWhyHelp = "Perché FQN consiglia questa missione, cosa rende e come arrivarci.",
     BriefSkipInMenu = "Salta questo passo: in questo menu.",
-    NavChipReady = "%d pronte da consegnare",
+    NavChipReady = "%d consegne qui",
     BriefEnvironmentShort = "Altro nelle vicinanze",
     NavPlan = "Pianifica ›",
     HubNow = "Ora",

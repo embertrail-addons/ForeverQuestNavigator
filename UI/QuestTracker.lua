@@ -460,8 +460,8 @@ function addon.CreateQuestTracker(settings, actions, version)
             -- "On the way to the target" is what the card already shows; only other phases,
             -- manual priority and group/elite quests get a status line.
             local phaseText, quest = frame.decisionBrief.phaseText, activeCheckbox.quest
-            local quietTravel = (phaseText == nil or phaseText == L.BriefPhase_travel) and not manualSelection
-                and not (quest.group or quest.elite)
+            local quietTravel = (phaseText == nil or phaseText == L.BriefPhase_travel or quest.readyToTurnIn)
+                and not manualSelection and not (quest.group or quest.elite)
             local status = not quietTravel and addon.DecisionBrief.Status(quest, manualSelection, phaseText) or ""
             statusLine:SetText(status)
             statusLine:SetShown(status ~= "")
@@ -630,7 +630,10 @@ function addon.CreateQuestTracker(settings, actions, version)
         routeMap:SetPoint("TOPRIGHT", -14, -metaY)
         if frame.activeMenu then
             frame.activeMenu:SetShown(settings.navigatorLayout == "guided" and activeCheckbox.quest ~= nil)
-            frame.activeMenu:ClearAllPoints() frame.activeMenu:SetPoint("TOPLEFT", 14, -metaY)
+            frame.activeMenu:ClearAllPoints()
+            if routeToggle:IsShown() then frame.activeMenu:SetPoint("TOPRIGHT", routeToggle, "TOPLEFT", -6, 0)
+            elseif routeMap:IsShown() then frame.activeMenu:SetPoint("TOPRIGHT", routeMap, "TOPLEFT", -6, 0)
+            else frame.activeMenu:SetPoint("TOPRIGHT", -14, -metaY) end
             frame.activeMenu:SetSize(26 * scale, buttonHeight)
         end
         local previewY = metaY + (actionsWidth > 0 and buttonHeight or 0) + 4
@@ -730,6 +733,8 @@ function addon.CreateQuestTracker(settings, actions, version)
     end
 
     addon.UI.BindTooltip(routeToggle, function() return L.BriefWhy, L.BriefWhyHelp end)
+    addon.UI.Kit.Outline(routeToggle, "separator")
+    addon.UI.Theme.Bind(disclosure, "text", nil, "text")
     routeToggle:SetScript("OnClick", function()
         routeExpanded = not (routeExpanded and detailPanel:IsShown() and detailPanel.key == "active:" .. tostring(routeQuestID))
         ShowRouteDetails(routeExpanded)
@@ -841,6 +846,8 @@ function addon.CreateQuestTracker(settings, actions, version)
     finishedLabel:SetPoint("LEFT", 6, 0)
     finishedLabel:SetPoint("RIGHT", -6, 0)
     finishedLabel:SetJustifyH("LEFT")
+    if finishedToggle.background then finishedToggle.background:Hide() end
+    addon.UI.Theme.Bind(finishedLabel, "muted", nil, "text")
     finishedToggle:SetScript("OnClick", function()
         finishedExpanded = not finishedExpanded
         UpdateHeight()
@@ -1730,6 +1737,8 @@ function addon.CreateQuestTracker(settings, actions, version)
         self.nextBoard:Render(model)
         if not self.activeMenu then
             self.activeMenu = MakeButton(self.scrollBody or content) self.activeMenu:SetText("...")
+            if self.activeMenu.background then self.activeMenu.background:Hide() end
+            addon.UI.Kit.Outline(self.activeMenu, "separator")
             self.activeMenu:SetScript("OnClick", function(button)
                 if activeCheckbox.quest and actions.openQuestMenu then actions.openQuestMenu(button, activeCheckbox.quest.id) end
             end)
