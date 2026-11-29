@@ -4,7 +4,8 @@ local L = addon.L
 -- small badge: number of quests, frame colour = difficulty for your level, an arrow when
 -- your current route leads there. Filter (settings.mapBadges): "fit" (fitting quests),
 -- "log" (quests in your log) or "off". On a zone map one summary card shows the zone's
--- numbers and the nearest quest giver. Hover: details; click: the zone in FQN's Zones page.
+-- numbers and the nearest quest giver. Hover: details. Badge left-click: opens the zone on
+-- the map (like clicking the zone); right-click: the zone in FQN's Zones page.
 -- Badges are own canvas children (no Blizzard pins).
 local Layer = {badges = {}}
 addon.AtlasMapLayer = Layer
@@ -85,7 +86,7 @@ local function ShowZoneTooltip(self)
     if zone.inLog > 0 then GameTooltip:AddLine(L.AtlasMapInLog:format(zone.inLog), 1, 1, 1, true) end
     if self.route then GameTooltip:AddLine(L.AtlasMapOnRoute, 1, .82, .34, true) end
     if self.giver then GameTooltip:AddLine(L.AtlasNearestGiver:format(self.giver), .4, .8, 1, true) end
-    GameTooltip:AddLine(L.AtlasMapClick, .7, .7, .7, true)
+    GameTooltip:AddLine(self.isBadge and L.AtlasBadgeClick or L.AtlasMapClick, .7, .7, .7, true)
     GameTooltip:Show()
 end
 
@@ -102,7 +103,8 @@ local function Plate(parent)
     plate.text:SetPoint("CENTER", 0, 0) plate.text:SetTextColor(1, 1, 1, 1)
     plate:SetScript("OnEnter", ShowZoneTooltip)
     plate:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-    plate:SetScript("OnClick", function(self) if self.zone and Layer.open then Layer.open(self.zone) end end)
+    if plate.RegisterForClicks then plate:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+    plate:SetScript("OnClick", function(self, button) Layer.Click(self, button) end)
     return plate
 end
 
@@ -110,11 +112,13 @@ local function Badge(canvas, index)
     local badge = Layer.badges[index]
     if badge then return badge end
     badge = Plate(canvas)
-    badge:SetSize(30, 20)
+    badge.isBadge = true
+    badge:SetSize(22, 16)
+    badge.text:SetFontObject(GameFontHighlightSmall or badge.text:GetFontObject())
     if badge.SetIgnoreParentScale then badge:SetIgnoreParentScale(false) end
     -- Route arrow at the left edge.
     badge.routeMark = badge:CreateTexture(nil, "OVERLAY")
-    badge.routeMark:SetSize(14, 14)
+    badge.routeMark:SetSize(12, 12)
     badge.routeMark:SetPoint("RIGHT", badge, "LEFT", 1, 0)
     badge.routeMark:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
     badge.routeMark:Hide()
@@ -164,7 +168,7 @@ function Layer.Refresh()
                     local badge = Badge(canvas, count)
                     badge.zone, badge.route, badge.giver = entry.zone, entry.route, nil
                     badge.text:SetText(tostring(entry.count))
-                    badge:SetWidth(math.max(30, (badge.text:GetStringWidth() or 0) + 14))
+                    badge:SetWidth(math.max(22, (badge.text:GetStringWidth() or 0) + 10))
                     PaintEdges(badge, entry.role)
                     badge.routeMark:SetShown(entry.route)
                     local scale = 1 / ((canvas.GetScale and canvas:GetScale()) or 1)
@@ -213,6 +217,19 @@ function Layer.Start(zones, open, settings, givers)
         Layer.Refresh()
     end)
     if addon.UpdateMapLegend then addon.UpdateMapLegend(WorldMapFrame, WorldMapFrame.FQNLegend and WorldMapFrame.FQNLegend.target) end
+end
+
+-- Badge: left-click zooms the world map into the zone, right-click shows it in FQN.
+-- The zone card on a zone map always opens FQN.
+function Layer.Click(plate, button)
+    local zone = plate and plate.zone
+    if not zone then return end
+    local map = WorldMapFrame
+    if plate.isBadge and button ~= "RightButton" and zone.mapID and map and map.SetMapID then
+        map:SetMapID(zone.mapID)
+    elseif Layer.open then
+        Layer.open(zone)
+    end
 end
 
 -- Sets the badge filter ("fit", "log" or "off"; FQN menu on the map).

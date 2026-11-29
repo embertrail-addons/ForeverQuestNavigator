@@ -56,3 +56,4 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] In a group: "Nearby: Name 120 yd" for mates on the shown quest.
 - [ ] Setting "Status under the minimap": small card with target, distance and arrival time, also with the navigator closed.
 - [ ] Setting "Accent colour": Frost/Nature/Arcane/Ember recolour bars and highlights; "From the design" restores.
+- [ ] Continent map: badges are small; left-click on a badge opens the zone map, right-click shows the zone in FQN.

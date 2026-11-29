@@ -1549,6 +1549,14 @@ test("Arrival time, bag and hearth hints, leftover items, today's forecast, mate
     equal(Layer.Filter({mapBadges = "log"}), "log") equal(Layer.Filter({mapBadges = "nonsense"}), "fit")
     Layer.route = {{target = {mapID = 1436}}, {target = {mapID = 1436}}, {}}
     equal(Layer.RouteMaps()[1436], true)
+    -- Badge: left-click zooms into the zone like a zone click, right-click opens FQN.
+    local shownMap, opened
+    env.WorldMapFrame = {SetMapID = function(_, id) shownMap = id end}
+    Layer.open = function(zone) opened = zone.name end
+    Layer.Click({isBadge = true, zone = zones[2]}, "LeftButton") equal(shownMap, 1436) equal(opened, nil)
+    Layer.Click({isBadge = true, zone = zones[2]}, "RightButton") equal(opened, "Westfall")
+    opened = nil Layer.Click({zone = zones[1]}, "LeftButton") equal(opened, "Elwynn") equal(shownMap, 1436)
+    env.WorldMapFrame = nil
     -- Accent colours on top of the design; "theme" keeps the design's accent.
     local Theme = ui.UI.Theme
     local r0, g0, b0 = Theme.Color("accent")

@@ -536,6 +536,7 @@ addon.RegisterLocale("ruRU", "Русский", {
     ChainsEmpty = "Открытых цепочек не найдено.",
     AtlasMapTooltip = "Подходит: %d · доступно: %d · выполнено %d / %d",
     AtlasMapClick = "Клик: показать в FQN",
+    AtlasBadgeClick = "Клик: открыть зону · Правый клик: показать в FQN",
     NextUpGroup = "С вашей группой",
     NextUpMates = "Группа: %s",
     RewardUpgrade = "улучшение",

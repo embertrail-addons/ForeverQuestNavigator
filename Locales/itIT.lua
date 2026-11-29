@@ -536,6 +536,7 @@ addon.RegisterLocale("itIT", "Italiano", {
     ChainsEmpty = "Nessuna catena aperta conosciuta.",
     AtlasMapTooltip = "%d adatte · %d disponibili · %d / %d completate",
     AtlasMapClick = "Clic: mostra in FQN",
+    AtlasBadgeClick = "Clic: apri la zona · Clic destro: mostra in FQN",
     NextUpGroup = "Con il tuo gruppo",
     NextUpMates = "Gruppo: %s",
     RewardUpgrade = "miglioramento",

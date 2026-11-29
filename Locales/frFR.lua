@@ -536,6 +536,7 @@ addon.RegisterLocale("frFR", "Français", {
     ChainsEmpty = "Aucune suite de quêtes ouverte connue.",
     AtlasMapTooltip = "%d adaptées · %d disponibles · %d / %d terminées",
     AtlasMapClick = "Clic : afficher dans FQN",
+    AtlasBadgeClick = "Clic : ouvrir la zone · Clic droit : afficher dans FQN",
     NextUpGroup = "Avec votre groupe",
     NextUpMates = "Groupe : %s",
     RewardUpgrade = "amélioration",
