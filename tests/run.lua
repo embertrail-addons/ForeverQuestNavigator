@@ -1276,6 +1276,130 @@ test("Polish: notice cards, search, row icons and progress, mini map, rewards, k
     ui.UI.ToolHub.StepScale(-1) equal(hubSettings.hubScale, 120)
 end)
 
+test("Zone atlas: availability, chains, level plan, finished zones, givers and the zone page", function()
+    local frames, createFrame, createFont = mockUI()
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GameTooltip = { SetOwner = noOp, SetText = noOp, AddLine = noOp, Show = noOp, Hide = noOp, IsOwned = function() return false end },
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local Atlas, L = ui.ZoneAtlas, ui.L
+    -- Two zones: Elwynn (level 5-10, a 3-step chain) and Westfall (15-20); one dungeon.
+    local quests = {
+        [1] = {name = "Wolves", questLevel = 6, requiredLevel = 4, nextQuestInChain = 2},
+        [2] = {name = "More wolves", questLevel = 7, requiredLevel = 5, nextQuestInChain = 3},
+        [3] = {name = "Wolf king", questLevel = 9, requiredLevel = 6},
+        [4] = {name = "Kobolds", questLevel = 8, requiredLevel = 5, startedBy = {{40}}},
+        [5] = {name = "Candles", questLevel = 11, requiredLevel = 9},
+        [6] = {name = "Harvest", questLevel = 16, requiredLevel = 14},
+        [7] = {name = "Murlocs", questLevel = 17, requiredLevel = 15},
+        [8] = {name = "Gnolls", questLevel = 18, requiredLevel = 15},
+        [9] = {name = "Deadmines", questLevel = 20, requiredLevel = 16},
+    }
+    local done, doable, log = {[1] = true}, {[2] = true, [4] = true, [6] = true, [7] = true, [8] = true}, {[5] = true}
+    local source = {
+        zones = function() return {[1] = {[12] = "Elwynn Forest", [40] = "Westfall"}, [9] = {[1581] = "The Deadmines"}} end,
+        quests = function(area) return ({[12] = {[1] = true, [2] = true, [3] = true, [4] = true, [5] = true},
+            [40] = {[6] = true, [7] = true, [8] = true}, [1581] = {[9] = true}})[area] end,
+        field = function(id, name) return quests[id] and quests[id][name] end,
+        doable = function(id) return doable[id] == true end,
+        completed = function(id) return done[id] == true end,
+        npc = function(id, name) return id == 40 and name == "spawns" and {[12] = {{42, 65}}} or nil end,
+        uiMap = function(area) return ({[12] = 1429, [40] = 1436})[area] end,
+        continent = function(category) return category == 9 and "Dungeons" or "Eastern Kingdoms" end,
+        dungeon = function(area) return area == 1581 end,
+    }
+    local elwynn = Atlas.Zone(source, 12, "Elwynn Forest", 1, 8, log)
+    equal(elwynn.total, 5) equal(elwynn.completed, 1) equal(elwynn.inLog, 1) equal(#elwynn.available, 2)
+    equal(elwynn.fitting, 2) equal(elwynn.minLevel, 6) equal(elwynn.maxLevel, 11) equal(elwynn.mapID, 1429)
+    equal(elwynn.soon, 0, "the wolf king needs the previous step, not a level")
+    equal(#elwynn.chains, 1) equal(elwynn.chains[1].title, "Wolves") equal(#elwynn.chains[1].steps, 3)
+    equal(elwynn.chains[1].done, 1) equal(elwynn.chains[1].nextID, 2)
+    -- Givers: NPC spawns inside the zone as map points.
+    local givers = Atlas.Givers(source, elwynn, 5)
+    equal(#givers, 1) equal(givers[1].questID, 4) equal(givers[1].mapID, 1429) near(givers[1].x, .42) near(givers[1].y, .65)
+    -- Build through the runner in steps (one zone per step).
+    local finished = {}
+    local atlasLevel = 8
+    local runner = Atlas.Runner(function() return source, atlasLevel, log end, function(zones, previous)
+        for _, zone in ipairs(Atlas.Finished(previous, zones)) do finished[#finished + 1] = zone.name end
+    end)
+    local steps = 0
+    while runner.dirty or runner:Busy() do runner:Step(1) steps = steps + 1 assert(steps < 20) end
+    assert(steps > 1, "the build is split into steps")
+    equal(#runner.zones, 3)
+    local fit = Atlas.Filter(runner.zones, "fit", 8)
+    equal(#fit, 1) equal(fit[1].name, "Elwynn Forest")
+    equal(#Atlas.Filter(runner.zones, "open", 8), 2) equal(#Atlas.Filter(runner.zones, "all", 8), 2)
+    equal(Atlas.Filter(runner.zones, "dungeons", 8)[1].name, "The Deadmines")
+    equal(Atlas.Difficulty(fit[1], 8), "green") equal(Atlas.Difficulty(Atlas.Filter(runner.zones, "all", 8)[2], 8), "red")
+    -- Level plan from 13 to 18: Westfall has three fitting quests.
+    local plan = Atlas.LevelPlan(runner.zones, 13, 18, 4)
+    equal(#plan, 1) equal(plan[1].zone.name, "Westfall") equal(plan[1].count, 3)
+    equal(#Atlas.LevelPlan(runner.zones, 13, 13, 4), 0)
+    -- Finishing every available quest of a zone gives one "zone done" notice.
+    done[2], done[4], done[5], doable[2], doable[4], log[5] = true, true, true, nil, nil, nil
+    atlasLevel = 13 runner:Invalidate()
+    while runner.dirty or runner:Busy() do runner:Step(1) end
+    equal(table.concat(finished, ","), "Elwynn Forest")
+
+    -- Zone page.
+    local calls = {}
+    local page = ui.ShowAtlas(function() return {zones = runner.zones, level = 13, maxLevel = 60} end,
+        {guide = function(zone) calls[#calls + 1] = "guide:" .. zone.name end,
+         giver = function(zone, id) calls[#calls + 1] = "giver:" .. id end,
+         map = function(zone) calls[#calls + 1] = "map:" .. zone.name end})
+    equal(page.filter, "fit") equal(page.plan:IsShown(), true)
+    assert(page.plan.label.text:find("Westfall (3)", 1, true))
+    equal(page.slots[1].section.label.text, "Eastern Kingdoms  ·  1")
+    local row = page.slots[2].row
+    assert(row.label.text:find("Westfall", 1, true)) equal(row.chip.label.text, L.AtlasAvailableChip:format(3))
+    equal(row.track:IsShown(), true, "completion is shown as a thin bar")
+    equal(page.detail.title.text, "Westfall") equal(page.tiles[1].value.text, "1 / 3") equal(page.tiles[3].value.text, "0 / 3")
+    equal(page.questRows[1]:IsShown(), true) equal(page.questRows[4]:IsShown(), false)
+    page.questRows[1].scripts.OnClick(page.questRows[1])
+    page.detail.guide.scripts.OnClick(page.detail.guide)
+    page.detail.mapButton.scripts.OnClick(page.detail.mapButton)
+    equal(table.concat(calls, ","), "giver:" .. page.questRows[1].data.id .. ",guide:Westfall,map:Westfall")
+    -- Filters: "All" lists Elwynn too, ordered by level; dungeons have their own list.
+    page.filters[3].scripts.OnClick(page.filters[3])
+    equal(page.filter, "all") equal(page.slots[2].row.label.text:find("Elwynn", 1, true) ~= nil, true)
+    page.filters[4].scripts.OnClick(page.filters[4])
+    equal(page.detail.title.text, "The Deadmines") equal(page.plan:IsShown(), false)
+    -- While building (or without Questie) the page says so.
+    page.source = function() return {unavailable = true} end page:Refresh()
+    equal(page.status.text, L.AtlasNeedsQuestie) equal(page.detail.title:IsShown(), false)
+    page.source = function() return {} end page:Refresh() equal(page.status.text, L.AtlasBuilding)
+
+    -- Adjustments: changes, feedback and access points in one list.
+    local undone, removed
+    local adjust = ui.ShowAdjustments({
+        changes = function() return {{label = "Profile applied"}, {label = "Quest skipped"}} end,
+        feedback = function() return {{id = 7, quest = {id = 7, title = "Bears"}, kind = "group", seconds = 60}} end,
+        access = function() return {{questID = 9, index = 0, title = "Cave quest", name = "Back door", point = {}}} end,
+    }, {undo = function() undone = true return true, "Quest skipped" end,
+        removeAccess = function(entry) removed = entry.name end})
+    equal(adjust.slots[1].section.label.text, L.AdjustChanges .. "  ·  2")
+    equal(adjust.slots[2].row.label.text, "Quest skipped") equal(adjust.slots[2].row.chip.label.text, L.AdjustLatest)
+    equal(adjust.slots[5].row.label.text, "Bears") equal(adjust.slots[7].row.chip.label.text, "Back door")
+    adjust.undo.scripts.OnClick(adjust.undo) equal(undone, true) equal(adjust.status.text, L.UndoDone .. ": Quest skipped")
+    adjust.slots[7].row.scripts.OnClick(adjust.slots[7].row, "RightButton") equal(removed, "Back door")
+    adjust.sources = {} adjust:Refresh() equal(adjust.empty:IsShown(), true) equal(adjust.undo.enabled, false)
+    -- Help in one page: overview, the latest notes and the commands.
+    local commandsOpened
+    ui.ShowUXHelp({commands = function() commandsOpened = true end})
+    local help
+    for _, frame in ipairs(frames) do if frame.newsSection then help = frame end end
+    equal(help.newsSection.label.text, L.HelpNews:format(ui.ReleaseNotes.history[1].version))
+    equal(help.news.text, ui.ReleaseNotes.history[1].en)
+    help.commands.scripts.OnClick(help.commands) equal(commandsOpened, true)
+    -- Quest notes show in the "Next up" detail with a button to edit them.
+    local noted
+    local next = ui.ShowNextUp(function() return {quests = {{id = 3, title = "Kobolds", level = 8}}, activeID = 3,
+        note = function() return "Bring torches" end} end, {note = function(id) noted = id end})
+    equal(next.detail.note.text, "Bring torches") equal(next.detail.noteButton:IsShown(), true)
+    next.detail.noteButton.scripts.OnClick(next.detail.noteButton) equal(noted, 3)
+end)
+
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()
     local env = setmetatable({
@@ -3903,13 +4027,14 @@ test("TOC startup and quest events update the tracker with or without optional a
     env.SlashCmdList.FOREVERQUESTNAVIGATOR("debug")
     equal(diagnostic:IsShown(), true)
     env.SlashCmdList.FOREVERQUESTNAVIGATOR("zones")
+    -- /fqn zones opens the zone atlas; without Questie it says so instead of listing zones.
     local zoneWindow
     for _, frame in ipairs(frames) do
-        if frame.heading and frame.heading.text == "Zone overview" then zoneWindow = frame end
+        if frame.filters and frame.plan and frame.hubPage == "zones" then zoneWindow = frame end
     end
     assert(zoneWindow and zoneWindow:IsShown())
     zoneWindow.scripts.OnUpdate(zoneWindow, 1)
-    equal(zoneWindow.rows[1]:IsShown(), true)
+    equal(zoneWindow.status:IsShown(), true)
     local snapshot = reloadedAddon.GetNavigationSnapshot()
     assert(snapshot and snapshot.view and snapshot.activeQuestID == snapshot.view.quest.id)
     env.SlashCmdList.FOREVERQUESTNAVIGATOR("fixture")

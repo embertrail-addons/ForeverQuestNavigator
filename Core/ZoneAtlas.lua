@@ -1,0 +1,264 @@
+local _, addon = ...
+-- Zone atlas: every zone with quests, how many the character can take now, how many are
+-- in the log or done, quest chains with their progress, and a level plan across zones.
+-- Data comes from Questie (zone index, quest fields, availability); the work is split
+-- into small steps in a coroutine so building the atlas never stalls a frame.
+local Atlas = {}
+addon.ZoneAtlas = Atlas
+
+Atlas.CONTINENTS = {1, 2, 9}  -- Eastern Kingdoms, Kalimdor, Dungeons (Questie categories)
+Atlas.STEP = 60               -- quests per resume
+
+-- Questie adapter. Returns nil while Questie is not ready.
+-- source: zones() -> {[category] = {[areaID] = name}}, quests(areaID) -> {[questID] = true},
+-- field(questID, name), doable(questID), completed(questID), npc(npcID, name), uiMap(areaID),
+-- continent(category) -> name.
+function Atlas.QuestieSource(questAPI)
+    if not (addon.QuestieIntegration and addon.QuestieIntegration.IsReady and addon.QuestieIntegration.IsReady()) then return end
+    local ok, source = pcall(function()
+        local journey = QuestieLoader:ImportModule("QuestieJourney")
+        local zoneDB = QuestieLoader:ImportModule("ZoneDB")
+        local questDB = QuestieLoader:ImportModule("QuestieDB")
+        local l10n = QuestieLoader:ImportModule("l10n")
+        local zoneMap, zones = journey and journey.zoneMap, journey and journey.zones
+        if not (zoneMap and zones) then
+            local data = QuestieLoader:ImportModule("JourneyData")
+            zoneMap, zones = data.Build(false)
+        end
+        if not (zoneMap and zones and questDB and questDB.QueryQuestSingle) then return end
+        return {
+            zones = function() return zones end,
+            quests = function(areaID) return zoneMap[areaID] end,
+            field = function(id, name) return questDB.QueryQuestSingle(id, name) end,
+            doable = function(id) return questDB.IsDoable(id) == true end,
+            completed = function(id)
+                return questAPI and questAPI.IsQuestFlaggedCompleted and questAPI.IsQuestFlaggedCompleted(id) == true
+            end,
+            npc = function(id, name) return questDB.QueryNPCSingle and questDB.QueryNPCSingle(id, name) end,
+            uiMap = function(areaID) return zoneDB and zoneDB.GetUiMapIdByAreaId and zoneDB:GetUiMapIdByAreaId(areaID) end,
+            continent = function(category)
+                local name = l10n and l10n.continentLookup and l10n.continentLookup[category]
+                if not name then return nil end
+                local translated, text = pcall(l10n, name)
+                return translated and type(text) == "string" and text or name
+            end,
+            dungeon = function(areaID) return zoneDB and zoneDB.IsDungeonZone and zoneDB.IsDungeonZone(areaID) == true end,
+        }
+    end)
+    if ok then return source end
+end
+
+local function Number(value) return type(value) == "number" and value == value and value or nil end
+
+-- Quest chains within one zone: start at quests without a predecessor in the zone and
+-- follow nextQuestInChain. Returns {{title, steps = {ids}, done, nextID}} with 2+ steps.
+function Atlas.Chains(source, ids)
+    local inZone, hasPrevious = {}, {}
+    for id in pairs(ids) do inZone[id] = true end
+    for id in pairs(ids) do
+        local nextID = Number(source.field(id, "nextQuestInChain"))
+        if nextID and nextID > 0 and inZone[nextID] then hasPrevious[nextID] = true end
+    end
+    local chains = {}
+    local starts = {}
+    for id in pairs(ids) do if not hasPrevious[id] then starts[#starts + 1] = id end end
+    table.sort(starts)
+    for _, start in ipairs(starts) do
+        local steps, seen, current = {}, {}, start
+        while current and inZone[current] and not seen[current] and #steps < 15 do
+            seen[current] = true
+            steps[#steps + 1] = current
+            local nextID = Number(source.field(current, "nextQuestInChain"))
+            current = nextID and nextID > 0 and nextID or nil
+        end
+        if #steps >= 2 then
+            local done, nextID = 0, nil
+            for _, id in ipairs(steps) do
+                if source.completed(id) then done = done + 1 elseif not nextID then nextID = id end
+            end
+            chains[#chains + 1] = {title = source.field(start, "name") or tostring(start), steps = steps, done = done, nextID = nextID}
+        end
+    end
+    table.sort(chains, function(a, b)
+        local openA, openB = a.done < #a.steps and a.done > 0, b.done < #b.steps and b.done > 0
+        if openA ~= openB then return openA end
+        return a.title < b.title
+    end)
+    return chains
+end
+
+-- One zone. log[id] = true for quests in the quest log.
+function Atlas.Zone(source, areaID, name, category, level, log)
+    local ids = source.quests(areaID) or {}
+    local zone = {id = areaID, name = name, category = category, total = 0, completed = 0, inLog = 0,
+        available = {}, fitting = 0, soon = 0, dungeon = source.dungeon and source.dungeon(areaID) or category == 9}
+    local minimum, maximum
+    for id in pairs(ids) do
+        local questLevel, required = Number(source.field(id, "questLevel")), Number(source.field(id, "requiredLevel"))
+        zone.total = zone.total + 1
+        if questLevel and questLevel > 0 then
+            minimum, maximum = math.min(minimum or questLevel, questLevel), math.max(maximum or questLevel, questLevel)
+        end
+        if source.completed(id) then zone.completed = zone.completed + 1
+        elseif log[id] then zone.inLog = zone.inLog + 1
+        elseif source.doable(id) then
+            local fits = questLevel and level and questLevel >= level - 4 and questLevel <= level + 3
+            zone.available[#zone.available + 1] = {id = id, level = questLevel, title = source.field(id, "name"), fits = fits == true}
+            if fits then zone.fitting = zone.fitting + 1 end
+        elseif required and level and required > level and required <= level + 2 then
+            zone.soon = zone.soon + 1
+        end
+    end
+    table.sort(zone.available, function(a, b)
+        if a.fits ~= b.fits then return a.fits end
+        if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
+        return (a.title or "") < (b.title or "")
+    end)
+    zone.minLevel, zone.maxLevel = minimum, maximum
+    zone.chains = Atlas.Chains(source, ids)
+    zone.mapID = source.uiMap and source.uiMap(areaID)
+    return zone
+end
+
+-- Coroutine body: builds every zone of the listed continents. Yields between zones.
+function Atlas.Build(source, level, log)
+    local zones = {}
+    local all = source.zones() or {}
+    for _, category in ipairs(Atlas.CONTINENTS) do
+        local list = {}
+        for areaID, name in pairs(all[category] or {}) do list[#list + 1] = {id = areaID, name = name} end
+        table.sort(list, function(a, b) return a.name < b.name end)
+        for _, entry in ipairs(list) do
+            local zone = Atlas.Zone(source, entry.id, entry.name, category, level, log or {})
+            if zone.total > 0 then
+                zone.continent = source.continent and source.continent(category) or tostring(category)
+                zones[#zones + 1] = zone
+            end
+            if coroutine.running() then coroutine.yield() end
+        end
+    end
+    return zones
+end
+
+-- Rough difficulty of a zone for the player, for the row dot.
+function Atlas.Difficulty(zone, level)
+    if not (zone.minLevel and level) then return "gray" end
+    if level < zone.minLevel - 2 then return "red" end
+    if level < zone.minLevel then return "orange" end
+    if level > (zone.maxLevel or zone.minLevel) + 3 then return "gray" end
+    return "green"
+end
+
+-- filter: "fit" (fitting quests now), "open" (any available), "all", "dungeons".
+function Atlas.Filter(zones, filter, level)
+    local result = {}
+    for _, zone in ipairs(zones or {}) do
+        local keep
+        if filter == "dungeons" then keep = zone.dungeon
+        elseif zone.dungeon then keep = false
+        elseif filter == "fit" then keep = zone.fitting > 0
+        elseif filter == "open" then keep = #zone.available > 0
+        else keep = true end
+        if keep then result[#result + 1] = zone end
+    end
+    table.sort(result, function(a, b)
+        if filter == "all" then
+            if (a.minLevel or 99) ~= (b.minLevel or 99) then return (a.minLevel or 99) < (b.minLevel or 99) end
+            return a.name < b.name
+        end
+        if a.fitting ~= b.fitting then return a.fitting > b.fitting end
+        if #a.available ~= #b.available then return #a.available > #b.available end
+        return a.name < b.name
+    end)
+    return result
+end
+
+-- Level plan: zones with fitting quests in level order up to target, at most `limit` steps.
+function Atlas.LevelPlan(zones, level, target, limit)
+    if not (level and target and target > level) then return {} end
+    local candidates = {}
+    for _, zone in ipairs(zones or {}) do
+        if not zone.dungeon and #zone.available > 0 and zone.minLevel and zone.minLevel <= target
+            and (zone.maxLevel or zone.minLevel) >= level - 2 then
+            local count = 0
+            for _, quest in ipairs(zone.available) do
+                if quest.level and quest.level >= level - 4 and quest.level <= target + 2 then count = count + 1 end
+            end
+            if count >= 3 then candidates[#candidates + 1] = {zone = zone, count = count} end
+        end
+    end
+    table.sort(candidates, function(a, b)
+        local mid = function(entry) return (entry.zone.minLevel + (entry.zone.maxLevel or entry.zone.minLevel)) / 2 end
+        if mid(a) ~= mid(b) then return mid(a) < mid(b) end
+        return a.count > b.count
+    end)
+    local plan = {}
+    for index = 1, math.min(limit or 4, #candidates) do plan[index] = candidates[index] end
+    return plan
+end
+
+-- Zones finished since the last build: available quests went from some to none while
+-- more quests were completed and none is left in the log.
+function Atlas.Finished(previous, current)
+    local before, finished = {}, {}
+    for _, zone in ipairs(previous or {}) do before[zone.id] = zone end
+    for _, zone in ipairs(current or {}) do
+        local old = before[zone.id]
+        if old and #old.available > 0 and #zone.available == 0 and zone.inLog == 0 and zone.completed > old.completed then
+            finished[#finished + 1] = zone
+        end
+    end
+    return finished
+end
+
+-- Quest givers of the zone's available quests (fitting ones first), as map points:
+-- {{questID, title, mapID, x, y}} with x/y 0..1. Uses the NPC spawns inside this zone.
+function Atlas.Givers(source, zone, limit)
+    local givers = {}
+    local mapID = zone.mapID
+    if not (source and source.npc and mapID) then return givers end
+    for _, quest in ipairs(zone.available or {}) do
+        local startedBy = source.field(quest.id, "startedBy")
+        for _, npcID in ipairs(type(startedBy) == "table" and type(startedBy[1]) == "table" and startedBy[1] or {}) do
+            local spawns = source.npc(npcID, "spawns")
+            local points = type(spawns) == "table" and spawns[zone.id]
+            local point = type(points) == "table" and points[1]
+            local x, y = point and Number(point[1]), point and Number(point[2])
+            if x and y and x > 0 and y > 0 then
+                givers[#givers + 1] = {questID = quest.id, title = quest.title, mapID = mapID, x = x / 100, y = y / 100}
+                break
+            end
+        end
+        if #givers >= (limit or 12) then break end
+    end
+    return givers
+end
+
+-- Runner: rebuilds on demand in small steps. context() returns source, level, log.
+-- onDone(zones, previous) is called after each complete build.
+function Atlas.Runner(context, onDone)
+    local runner = {zones = nil, dirty = true}
+    function runner:Invalidate() self.dirty = true end
+    function runner:Step(budget)
+        if not self.thread then
+            if not self.dirty then return false end
+            local source, level, log = context()
+            if not source then return false end
+            self.dirty = false
+            self.thread = coroutine.create(function() return Atlas.Build(source, level, log) end)
+        end
+        for _ = 1, budget or 1 do
+            local ok, result = coroutine.resume(self.thread)
+            if not ok then self.thread = nil self.error = result return false end
+            if coroutine.status(self.thread) == "dead" then
+                local previous = self.zones
+                self.thread, self.zones, self.level = nil, result, select(2, context())
+                if onDone then onDone(result, previous) end
+                return true
+            end
+        end
+        return true
+    end
+    function runner:Busy() return self.thread ~= nil end
+    return runner
+end

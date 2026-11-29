@@ -2299,6 +2299,7 @@ function F.NextUpInput()
             end
             return list
         end,
+        note = function(entry) return entry.kind == "quest" and addon.GetQuestNoteText(entry.id) or nil end,
         why = function(entry)
             if entry.kind == "offer" then
                 return entry.offer.objectiveZone and L.PickupTargetShort:format(entry.offer.objectiveZone) or L.OfferTargetUnknown
@@ -2309,7 +2310,7 @@ end
 
 function addon.ConfigureUXHub()
     addon.UI.ToolHub.Configure({
-        next = function() addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap}) end,
+        next = function() addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end}) end,
         search = function()
             local hub = addon.UI.ToolHub
             addon.ShowSearch(hub.searchQuery, {
@@ -2318,7 +2319,7 @@ function addon.ConfigureUXHub()
                 settings = function() return addon.SettingsController.catalog or {} end,
             }, {
                 quest = function(entry)
-                    addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap}, entry.id)
+                    addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end}, entry.id)
                 end,
                 command = function(entry) entry.run("") end,
                 setting = function(entry)
@@ -2332,7 +2333,37 @@ function addon.ConfigureUXHub()
         details = function() if S.tracker and S.tracker.OpenDetails then S.tracker:OpenDetails() end end,
         notes = F.ShowNotepad, feedback = F.ShowFeedback, automatic = F.ShowPlanning, zones = F.ShowZones,
         access = F.ShowAccessManager, detour = function() addon.OpenDetourTools() end,
-        session = ShowSession, changes = function() addon.ShowUndoHistory(addon.Undo) end,
+        session = ShowSession, history = function() addon.ShowUndoHistory(addon.Undo) end,
+        changes = function()
+            addon.ShowAdjustments({
+                changes = function() return addon.Undo and addon.Undo.entries or {} end,
+                feedback = function()
+                    return addon.RecommendationFeedback.List(S.temporaryFeedback, addon.QuestLog.Read(C_QuestLog), S.questMeasurements, SessionTime())
+                end,
+                access = function()
+                    return addon.TravelSupport.ListAccess(S.savedAccessPoints, C_Map, function(id, stored)
+                        return type(stored) == "string" and stored or L.QuestNumber:format(id)
+                    end)
+                end,
+            }, {
+                undo = function() if addon.Undo then return addon.Undo:Undo() end end,
+                removeFeedback = function(entry) ClearTemporaryFeedback(entry.id) end,
+                clearFeedback = function() ClearTemporaryFeedback() end,
+                showQuest = function(id)
+                    addon.ShowNextUp(F.NextUpInput, {guide = SelectQuest, map = OpenQuestMap, offerMap = OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end}, id)
+                end,
+                mapAccess = function(entry) OpenRouteStop({target = entry.point}) end,
+                removeAccess = function(entry)
+                    local before = addon.UndoHistory.Copy(S.savedAccessPoints[entry.questID] and S.savedAccessPoints[entry.questID][entry.index])
+                    addon.TravelSupport.RemoveAccess(S.savedAccessPoints, entry.questID, entry.index)
+                    RecordAccessChange(entry.questID, entry.index, before)
+                    S.passedAccessPoints[entry.questID .. ":" .. entry.index] = nil
+                    S.outing = nil
+                    ScheduleRefresh()
+                end,
+                manageAccess = function() F.ShowAccessManager() end,
+            })
+        end,
         settings = OpenSettings, profiles = F.ShowProfiles,
         share = function() addon.ShowDisplayTransfer(S.settings, addon.SettingsController.catalog) end,
         outing = function() addon.OpenExcursionFromArea(nil, S.insights.excursion ~= nil) end,
@@ -2341,6 +2372,7 @@ function addon.ConfigureUXHub()
         whatsnew = function() addon.ShowReleaseNotes(S.settings, AddonVersion()) end,
         help = function() addon.ShowUXHelp({problem = addon.OpenProblemReport, diagnostic = ShowDiagnostics,
             guide = function() addon.ShowIntroduction(S.settings) end,
+            commands = function() addon.ShowCommandMenu(S.settings) end,
             updates = function() addon.ShowReleaseNotes(S.settings, AddonVersion()) end}) end,
     }, {simple = function() return S.settings and S.settings.simpleNavigator == true end, settings = S.settings})
 end
@@ -2521,6 +2553,7 @@ addon.EventController.Bind(events, {
     recovery = addon.UpdateRecovery,
     captureXP = CaptureSessionXP,
     turnIn = function(arg, rewardXP)
+        if S.atlasRunner then S.atlasRunner:Invalidate() end
         if S.insights.levelHold and S.insights.levelHold.id == arg then S.insights.levelHold = nil end
         S.insights.lastTurnIn, S.insights.turnInUntil = arg, SessionTime() + 10
         addon.ExcursionPlan.HandedIn(S.insights.excursion, arg, rewardXP)
@@ -2553,6 +2586,7 @@ addon.EventController.Bind(events, {
     visible = TrackingVisible,
     measure = UpdateDistances,
     levelUp = function(level)
+        if S.atlasRunner then S.atlasRunner:Invalidate() end
         if S.shownQuests and S.shownQuests[1] then S.insights.levelHold = {id = S.shownQuests[1].id, untilTime = SessionTime() + 60} end
         S.outing, S.distanceOrder = nil, nil
         if type(level) == "number" and level > 0 then

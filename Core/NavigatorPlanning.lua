@@ -108,11 +108,77 @@ function addon.NavigatorPlanning.Install(S, F)
         F.ApplyQuestAction("resetSkips")
     end
 
+    -- Temporary stop at a map point (quest giver), like the detour tools.
+    function F.GuideToPoint(mapID, x, y, name)
+        local point = addon.TemporaryDetour.New(mapID, x, y, name)
+        if not (point and addon.TemporaryDetour.IsOutdoor(C_Map, Enum and Enum.UIMapType, point.mapID)
+            and addon.TemporaryDetour.Measure(C_Map, point)) then addon.Notice(L.AtlasNoRoute) return false end
+        addon.PauseExcursion()
+        point.name = name
+        S.temporaryDetour = point
+        F.ScheduleRefresh() F.UpdateDirectionTicker()
+        return true
+    end
+
+    -- Zone atlas: built in the background while the page is open, rebuilt after turn-ins
+    -- and level-ups (then a finished zone gets a notice card).
+    function F.AtlasRunner()
+        if S.atlasRunner then return S.atlasRunner end
+        local function Context()
+            local log = {}
+            for _, quest in ipairs(addon.QuestLog.Read(C_QuestLog) or {}) do log[quest.id] = true end
+            return addon.ZoneAtlas.QuestieSource(C_QuestLog), UnitLevel and UnitLevel("player"), log
+        end
+        S.atlasRunner = addon.ZoneAtlas.Runner(Context, function(zones, previous)
+            for _, zone in ipairs(addon.ZoneAtlas.Finished(previous, zones)) do
+                addon.Notice(L.AtlasZoneFinished:format(zone.name), "success")
+            end
+        end)
+        S.atlasDriver = addon.CreateAtlasDriver(S.atlasRunner, function()
+            return (S.atlasPage and S.atlasPage:IsShown()) or S.atlasRunner.zones ~= nil
+        end)
+        return S.atlasRunner
+    end
+
     function F.ShowZones()
-        addon.ShowZoneOverview(function()
-            if not F.TrackingVisible() and S.measurableQuestIDs and not S.refreshPending then F.UpdateDistances(false) end
-            return addon.BuildZoneOverview(C_Map, Enum and Enum.UIMapType, S.eligibleQuests, S.navigationSnapshot)
-        end, function(marker) F.OpenRouteStop({ target = marker }) end)
+        local runner = F.AtlasRunner()
+        if not runner:Busy() then runner:Invalidate() end
+        local function Givers(zone)
+            return addon.ZoneAtlas.Givers(addon.ZoneAtlas.QuestieSource(C_QuestLog), zone, 12)
+        end
+        S.atlasPage = addon.ShowAtlas(function()
+            return {zones = runner.zones, unavailable = not addon.QuestieIntegration.IsReady(),
+                level = UnitLevel and UnitLevel("player"), maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60,
+                player = function(mapID)
+                    local position = mapID and C_Map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+                    local px, py = position and position.GetXY and position:GetXY()
+                    if px and py then return {x = px, y = py} end
+                end}
+        end, {
+            guide = function(zone)
+                local best, bestYards
+                for _, giver in ipairs(Givers(zone)) do
+                    local measured = addon.TemporaryDetour.Measure(C_Map, giver)
+                    local yards = type(measured) == "table" and measured.yards or nil
+                    if yards and (not bestYards or yards < bestYards) then best, bestYards = giver, yards end
+                end
+                best = best or Givers(zone)[1]
+                if not best then addon.Notice(L.AtlasNoRoute) return end
+                F.GuideToPoint(best.mapID, best.x, best.y, L.AtlasGiver:format(best.title or ""))
+            end,
+            giver = function(zone, questID)
+                for _, giver in ipairs(Givers(zone)) do
+                    if giver.questID == questID then F.OpenRouteStop({target = giver}) return end
+                end
+                addon.Notice(L.AtlasNoRoute)
+            end,
+            map = function(zone)
+                local giver = Givers(zone)[1]
+                if giver then F.OpenRouteStop({target = giver})
+                elseif zone.mapID and C_Map and C_Map.OpenWorldMap then C_Map.OpenWorldMap(zone.mapID) end
+            end,
+        })
+        return S.atlasPage
     end
 
     function F.ShowFixture()

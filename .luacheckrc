@@ -73,6 +73,7 @@ read_globals = {
     "GetUnitSpeed",
     "InCombatLockdown",
     "IsControlKeyDown",
+    "GetMaxPlayerLevel",
     "GetRaidTargetIndex",
     "C_NamePlate",
     "SecureHandlerWrapScript",

@@ -7,36 +7,36 @@ local function Demo() return addon.DemoMode and addon.DemoMode.IsActive() end
 -- Sidebar width and navigation spacing.
 local SIDEBAR, NAV_TOP, NAV_STEP = 160, 88, 30
 -- One icon per sidebar group.
-local ICONS = {next = "Interface\\Icons\\INV_Misc_Spyglass_03", quests = "Interface\\Icons\\INV_Misc_Book_09",
-    planning = "Interface\\Icons\\INV_Misc_Map_01", outing = "Interface\\Icons\\Ability_Rogue_Sprint",
-    history = "Interface\\Icons\\INV_Misc_PocketWatch_01", settings = "Interface\\Icons\\INV_Misc_Gear_01",
-    help = "Interface\\Icons\\INV_Misc_QuestionMark"}
+local ICONS = {next = "Interface\\Icons\\INV_Misc_Spyglass_03", atlas = "Interface\\Icons\\INV_Misc_Map_01",
+    route = "Interface\\Icons\\Ability_Rogue_Sprint", history = "Interface\\Icons\\INV_Misc_PocketWatch_01",
+    settings = "Interface\\Icons\\INV_Misc_Gear_01", help = "Interface\\Icons\\INV_Misc_QuestionMark"}
 -- advanced pages are hidden in simple mode unless they are the page being shown.
 local function Definition(key, label, title, advanced) return {key = key, label = label, title = title, advanced = advanced} end
 -- options.simple(): true while the simple experience is active; options.settings stores the window position.
 function Hub.Configure(actions, options)
     Hub.actions = actions
     Hub.options = options or {}
+    -- Six entries in the sidebar; pages reached from elsewhere (details, notes, search, ...)
+    -- live in a hidden group without tabs.
     Hub.groups = {
-        {key = "next", label = L.HubNext, pages = {Definition("next", L.HubNext, L.NextUpTitle)}},
-        {key = "quests", label = L.HubQuests, pages = {
-            Definition("finder", L.HubFind, L.QuestWorkspace), Definition("notes", L.HubNotes, L.QuestNotepad),
-            Definition("details", L.DetailsShort, L.NavigatorDetails),
-            Definition("feedback", L.HubFeedback, L.FeedbackManager, true)}},
-        {key = "planning", label = L.HubPlanning, pages = {
-            Definition("zones", L.HubZones, L.ZoneOverview), Definition("tour", L.HubTour, L.QuestWorkspace, true),
-            Definition("automatic", L.HubAutomatic, L.PlanningOverview, true)}},
-        {key = "outing", label = L.HubOuting, pages = {
+        {key = "next", label = L.HubNext, pages = {Definition("next", L.HubNow, L.NextUpTitle),
+            Definition("finder", L.HubAllQuests, L.QuestWorkspace)}},
+        {key = "atlas", label = L.HubAtlas, pages = {Definition("zones", L.HubAtlas, L.AtlasTitle)}},
+        {key = "route", label = L.HubRoute, pages = {
+            Definition("tour", L.HubTour, L.QuestWorkspace, true), Definition("automatic", L.HubSuggestions, L.PlanningOverview, true),
             Definition("outing", L.HubOutingPage, L.ExcursionTitle, true), Definition("adventure", L.HubAdventure, L.AdventureTitle, true),
-            Definition("detour", L.HubDetour, L.TemporaryDetour, true), Definition("access", L.HubAccess, L.AccessManager, true)}},
+            Definition("detour", L.HubDetour, L.TemporaryDetour, true)}},
         {key = "history", label = L.HubHistory, pages = {
-            Definition("session", L.HubSession, L.SessionTitle), Definition("changes", L.HubChanges, L.ChangeHistory, true)}},
+            Definition("session", L.HubSession, L.SessionTitle), Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
         {key = "settings", label = L.Settings, pages = {
-            Definition("settings", L.HubOptions, L.QuickSettings), Definition("profiles", L.HubProfiles, L.AppearanceProfiles),
-            Definition("share", L.HubShare, L.DisplayTransfer, true)}},
-        {key = "search", label = L.HubSearch, hidden = true, pages = {Definition("search", L.HubSearch, L.HubSearchTitle)}},
-        {key = "help", label = L.HubHelp, pages = {Definition("help", L.HubOverview, L.HubHelpTitle),
-            Definition("commands", L.HubCommands, L.CommandMenuTitle), Definition("whatsnew", L.HubWhatsNew, L.WhatsNew)}},
+            Definition("settings", L.HubOptions, L.QuickSettings), Definition("profiles", L.HubAppearance, L.AppearanceProfiles)}},
+        {key = "help", label = L.HubHelp, pages = {Definition("help", L.HubOverview, L.HubHelpTitle)}},
+        {key = "more", label = L.HubSearch, hidden = true, pages = {
+            Definition("search", L.HubSearch, L.HubSearchTitle), Definition("details", L.DetailsShort, L.NavigatorDetails),
+            Definition("notes", L.HubNotes, L.QuestNotepad), Definition("feedback", L.HubFeedback, L.FeedbackManager),
+            Definition("access", L.HubAccess, L.AccessManager), Definition("share", L.HubShare, L.DisplayTransfer),
+            Definition("commands", L.HubCommands, L.CommandMenuTitle), Definition("whatsnew", L.HubWhatsNew, L.WhatsNew),
+            Definition("history", L.HubChanges, L.ChangeHistory)}},
     }
     for _, group in ipairs(Hub.groups) do for _, page in ipairs(group.pages) do page.group = group Hub.pages[page.key] = page end end
     Hub.ready = true
@@ -282,7 +282,8 @@ function Hub.Present(frame, key)
     end
     Hub.LayoutNavigation(key)
     Hub.PaintNavigation()
-    local pages = Hub.VisiblePages(page.group, key)
+    -- Hidden pages show no tabs; the page title names them.
+    local pages = page.group.hidden and {page} or Hub.VisiblePages(page.group, key)
     local count = #pages
     local width = (frame:GetWidth() - 20 - (count - 1) * 6) / count
     for index, button in ipairs(Hub.root.tabs) do
@@ -313,20 +314,49 @@ end
 function Hub.Hide() if Hub.root then Hub.root:Hide() end end
 
 local help
+-- Help in one page: overview, what is new in this version, commands, and the tools.
 function addon.ShowUXHelp(actions)
+    local Kit = addon.UI.Kit
     if not help then
-        help = addon.UI.CreateUtilityPanel(600, 390, L.HubHelpTitle)
+        help = addon.UI.CreateUtilityPanel(600, 470, L.HubHelpTitle)
+        help.hubPage = "help"
         help.body = addon.UI.CreateLabel(help, "GameFontHighlightSmall")
         help.body:SetPoint("TOPLEFT", 18, -50) help.body:SetPoint("TOPRIGHT", -18, -50)
         help.body:SetJustifyH("LEFT") help.body:SetMaxLines(30) help.body:SetText(L.HubHelpBody)
-        help.report = addon.UI.CreateUtilityButton(help, L.ProblemReportTitle, 270, function() help.actions.problem() end)
-        help.report:SetPoint("BOTTOMLEFT", 18, 64)
-        help.diagnostic = addon.UI.CreateUtilityButton(help, L.DebugTitle, 270, function() help.actions.diagnostic() end)
-        help.diagnostic:SetPoint("BOTTOMRIGHT", -18, 64)
-        help.guide = addon.UI.Kit.Button(help, L.Introduction, 270, function() help.actions.guide() end, "primary")
-        help.guide:SetPoint("BOTTOMLEFT", 18, 22)
-        help.updates = addon.UI.CreateUtilityButton(help, L.WhatsNew, 270, function() help.actions.updates() end)
-        help.updates:SetPoint("BOTTOMRIGHT", -18, 22)
+        help.newsSection = Kit.Section(help) help.newsSection:SetWidth(564)
+        help.news = addon.UI.CreateLabel(help, "GameFontHighlightSmall")
+        help.news:SetWidth(560) help.news:SetJustifyH("LEFT") help.news:SetMaxLines(8)
+        help.commandsSection = Kit.Section(help) help.commandsSection:SetWidth(564) help.commandsSection:Set(L.HubCommands)
+        help.commandsText = addon.UI.CreateLabel(help, "GameFontHighlightSmall")
+        help.commandsText:SetWidth(560) help.commandsText:SetJustifyH("LEFT") help.commandsText:SetMaxLines(3)
+        help.commandsText:SetText(L.HelpCommandsIntro)
+        help.report = addon.UI.CreateUtilityButton(help, L.ProblemReportTitle, 178, function() help.actions.problem() end)
+        help.report:SetPoint("BOTTOMLEFT", 18, 52)
+        help.diagnostic = addon.UI.CreateUtilityButton(help, L.DebugTitle, 178, function() help.actions.diagnostic() end)
+        help.diagnostic:SetPoint("BOTTOM", 0, 52)
+        help.commands = addon.UI.CreateUtilityButton(help, L.HelpAllCommands, 178, function()
+            if help.actions.commands then help.actions.commands() end
+        end)
+        help.commands:SetPoint("BOTTOMRIGHT", -18, 52)
+        help.guide = Kit.Button(help, L.Introduction, 270, function() help.actions.guide() end, "primary")
+        help.guide:SetPoint("BOTTOMLEFT", 18, 18)
+        help.updates = addon.UI.CreateUtilityButton(help, L.HelpAllNews, 270, function() help.actions.updates() end)
+        help.updates:SetPoint("BOTTOMRIGHT", -18, 18)
     end
-    help.actions = actions help:SetHeight(math.max(390, help.body:GetStringHeight() + 160)) Hub.Show(help)
+    help.actions = actions
+    -- Latest version notes in the player's language.
+    local latest = addon.ReleaseNotes and addon.ReleaseNotes.history and addon.ReleaseNotes.history[1]
+    local language = L.LanguageCode
+    help.newsSection:Set(latest and L.HelpNews:format(latest.version) or L.WhatsNew)
+    help.news:SetText(latest and (latest[language] or latest.en) or "")
+    local y = 50 + help.body:GetStringHeight() + 12
+    help.newsSection:ClearAllPoints() help.newsSection:SetPoint("TOPLEFT", 18, -y)
+    y = y + Kit.SECTION_HEIGHT + 4
+    help.news:ClearAllPoints() help.news:SetPoint("TOPLEFT", 20, -y)
+    y = y + help.news:GetStringHeight() + 12
+    help.commandsSection:ClearAllPoints() help.commandsSection:SetPoint("TOPLEFT", 18, -y)
+    y = y + Kit.SECTION_HEIGHT + 4
+    help.commandsText:ClearAllPoints() help.commandsText:SetPoint("TOPLEFT", 20, -y)
+    y = y + help.commandsText:GetStringHeight() + 96
+    help:SetHeight(math.max(470, y)) Hub.Show(help)
 end

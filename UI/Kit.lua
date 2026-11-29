@@ -217,3 +217,86 @@ function Kit.LevelBar(parent, width)
     end
     return bar
 end
+
+-- Small zone map: the zone's map art scaled to the panel width, a pin for the target,
+-- a dot for the player and a line between them. Hidden when the client has no map art.
+function Kit.MiniMap(parent, width)
+    local map = CreateFrame("Frame", nil, parent)
+    map:SetSize(width, 1)
+    map.background = map:CreateTexture(nil, "BACKGROUND")
+    map.background:SetAllPoints()
+    addon.UI.Theme.Bind(map.background, "surface", 1)
+    Kit.Outline(map, "separator")
+    map.tiles = {}
+    map.target = map:CreateTexture(nil, "OVERLAY", nil, 2)
+    map.target:SetSize(9, 9)
+    addon.UI.Theme.Bind(map.target, "accent", 1)
+    map.player = map:CreateTexture(nil, "OVERLAY", nil, 3)
+    map.player:SetSize(6, 6) map.player:SetColorTexture(1, 1, 1, 1)
+    if map.CreateLine then
+        map.line = map:CreateLine(nil, "OVERLAY", nil, 1)
+        if map.line.SetThickness then map.line:SetThickness(2) end
+        addon.UI.Theme.Bind(map.line, "accent", .75)
+    end
+    -- Returns the shown height, or nil when nothing could be drawn.
+    function map:Draw(mapID, target, player)
+        local api = C_Map
+        local layers = mapID and api and api.GetMapArtLayers and api.GetMapArtLayers(mapID)
+        local layer = type(layers) == "table" and layers[1]
+        local textures = layer and api.GetMapArtLayerTextures and api.GetMapArtLayerTextures(mapID, 1)
+        if not (layer and type(textures) == "table" and #textures > 0 and (layer.layerWidth or 0) > 0 and (layer.tileWidth or 0) > 0) then
+            self:Hide() return nil
+        end
+        local scale = width / layer.layerWidth
+        local height = math.floor(layer.layerHeight * scale + .5)
+        local columns = math.ceil(layer.layerWidth / layer.tileWidth)
+        self:SetHeight(height)
+        for index, file in ipairs(textures) do
+            local tile = self.tiles[index] or self:CreateTexture(nil, "ARTWORK")
+            self.tiles[index] = tile
+            local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
+            tile:SetSize(layer.tileWidth * scale, layer.tileHeight * scale)
+            tile:ClearAllPoints() tile:SetPoint("TOPLEFT", column * layer.tileWidth * scale, -row * layer.tileHeight * scale)
+            tile:SetTexture(file) tile:Show()
+        end
+        for index = #textures + 1, #self.tiles do self.tiles[index]:Hide() end
+        local function Place(region, point)
+            local shown = point and type(point.x) == "number" and type(point.y) == "number"
+                and point.x >= 0 and point.x <= 1 and point.y >= 0 and point.y <= 1
+            region:SetShown(shown == true)
+            if shown then region:ClearAllPoints() region:SetPoint("CENTER", self, "TOPLEFT", point.x * width, -point.y * height) end
+            return shown
+        end
+        local hasTarget, hasPlayer = Place(self.target, target), Place(self.player, player)
+        if self.line then
+            self.line:SetShown(hasTarget and hasPlayer)
+            if hasTarget and hasPlayer then
+                self.line:SetStartPoint("TOPLEFT", self, player.x * width, -player.y * height)
+                self.line:SetEndPoint("TOPLEFT", self, target.x * width, -target.y * height)
+            end
+        end
+        self:Show()
+        return height
+    end
+    map:Hide()
+    return map
+end
+
+-- Item or reward icon with the game's item tooltip.
+function Kit.Icon(parent, size)
+    local icon = CreateFrame("Button", nil, parent)
+    icon:SetSize(size, size)
+    icon.texture = icon:CreateTexture(nil, "ARTWORK")
+    icon.texture:SetAllPoints()
+    Kit.Outline(icon, "separator")
+    icon:SetScript("OnEnter", function(self)
+        if not (self.info and GameTooltip) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if self.info.itemID and GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.info.itemID)
+        else GameTooltip:SetText(self.info.name or addon.L.RewardItemPending) end
+        GameTooltip:Show()
+    end)
+    icon:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    icon:Hide()
+    return icon
+end
