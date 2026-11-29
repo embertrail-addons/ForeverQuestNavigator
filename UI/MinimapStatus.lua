@@ -36,6 +36,6 @@ function Status.Set(title, distance)
     local frame = Ensure()
     if not frame then return end
     if frame.title:GetText() ~= title then frame.title:SetText(title) end
-    frame.distance:SetText(distance or "")
+    if frame.distance:GetText() ~= (distance or "") then frame.distance:SetText(distance or "") end
     frame:Show()
 end

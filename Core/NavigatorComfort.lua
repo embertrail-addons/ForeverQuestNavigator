@@ -34,9 +34,11 @@ function addon.NavigatorComfort.Install(S, F)
         if not (quest and IsInGroup and IsInGroup() and UnitName and UnitExists) then return end
         local playerMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
         local own = playerMap and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(playerMap, "player")
-        local reference = own and {mapID = playerMap, x = own.x, y = own.y}
-        local ok, metric = pcall(addon.QuestLocation.GetDistanceMetric, C_Map, reference)
-        if not ok then metric = nil end
+        -- Plain map-size distance: moving positions must not fill the marker world cache.
+        local width, height
+        if own and C_Map.GetMapWorldSize then width, height = C_Map.GetMapWorldSize(playerMap) end
+        local sized = type(width) == "number" and type(height) == "number" and width > 0 and height > 0
+            and not (issecretvalue and (issecretvalue(width) or issecretvalue(own)))
         local mates = Comfort.Mates({
             units = Units(),
             name = function(unit) return UnitExists(unit) and UnitName(unit) or nil end,
@@ -49,10 +51,11 @@ function addon.NavigatorComfort.Install(S, F)
                 if fine and type(value) == "boolean" and not (issecretvalue and issecretvalue(value)) then return value end
             end,
             distance = function(unit)
-                local position = metric and C_Map.GetPlayerMapPosition(playerMap, unit)
+                local position = sized and C_Map.GetPlayerMapPosition(playerMap, unit)
                 if not position or (issecretvalue and issecretvalue(position)) then return end
-                local fine, yards = pcall(metric, reference, {mapID = playerMap, x = position.x, y = position.y})
-                return fine and yards or nil
+                local x, y = position.x, position.y
+                if type(x) ~= "number" or type(y) ~= "number" or (x == 0 and y == 0) then return end
+                return math.sqrt(((x - own.x) * width) ^ 2 + ((y - own.y) * height) ^ 2)
             end,
         }, quest.id, 3)
         return Comfort.DescribeMates(mates)

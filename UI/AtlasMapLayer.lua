@@ -156,9 +156,16 @@ function Layer.Refresh()
     local zones = Layer.zones and Layer.zones()
     local filter = Layer.Filter(Layer.settings)
     local level = UnitLevel and UnitLevel("player")
+    -- Nothing changed since the last pass (same map, zoom, data, filter, route): keep the badges.
+    local canvas = shown and map.GetCanvas and map:GetCanvas()
+    local signature = tostring(mapID) .. ":" .. tostring(zones) .. ":" .. filter .. ":" .. tostring(level) .. ":"
+        .. tostring(Layer.route) .. ":" .. tostring(canvas and canvas.GetScale and canvas:GetScale()) .. ":"
+        .. tostring(canvas and canvas:GetWidth())
+    if shown and signature == Layer.signature then return Layer.count or 0 end
+    Layer.signature = shown and signature or nil
+    local started = addon.Performance:Begin()
     local count = 0
     if shown and Continent(mapID) and zones then
-        local canvas = map.GetCanvas and map:GetCanvas()
         local width, height = canvas and canvas:GetWidth(), canvas and canvas:GetHeight()
         if canvas and width and height and width > 0 then
             for _, entry in ipairs(Layer.Pick(zones, filter, level, Layer.RouteMaps())) do
@@ -200,6 +207,8 @@ function Layer.Refresh()
         Layer.summary:Hide() Layer.summary.zoneID = nil
     end
     Layer.wanted = shown and (Continent(mapID) or ZoneMap(mapID)) or false
+    Layer.count = count
+    addon.Performance:Finish("atlas:map", started)
     return count
 end
 
@@ -235,5 +244,6 @@ end
 -- Sets the badge filter ("fit", "log" or "off"; FQN menu on the map).
 function Layer.SetFilter(value)
     if Layer.settings then Layer.settings.mapBadges = value end
+    Layer.signature = nil
     Layer.Refresh()
 end
