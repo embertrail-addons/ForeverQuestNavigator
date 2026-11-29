@@ -37,3 +37,7 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] "Collapse Questie tracker while the navigator is shown" collapses and restores Questie's tracker.
 - [ ] With TomTom: "Send to TomTom" in the quest menu sets a TomTom arrow.
 - [ ] Even-level level-up: a card reminds you of the class trainer.
+
+## World map (after the screenshot fix)
+- [ ] Zone badges on continent maps sit above Questie pins: dark plate, green frame, white number.
+- [ ] Bottom left on the map only a small "FQN" button and an "x"; FQN opens legend / route line / clear markers.
