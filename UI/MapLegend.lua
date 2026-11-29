@@ -1,26 +1,41 @@
 local _, addon = ...
+-- Compact FQN controls on the world map while an FQN target is shown: a small "FQN"
+-- button (menu: legend, route line, clear markers) and an "x" that clears FQN's markers.
+local function ClearMarkers()
+    if addon.ClearFQNMapMarkers then addon.ClearFQNMapMarkers() else addon.ShowQuestMapMarker() end
+end
+
+local function ShowLegend()
+    addon.ShowTextWindow("mapLegend", addon.L.MapLegendHelp, addon.L.MapLegend, addon.L.MapLegendHelp)
+end
+
+local function OpenMenu(owner)
+    local L = addon.L
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return ShowLegend() end
+    MenuUtil.CreateContextMenu(owner, function(_, menu)
+        menu:CreateTitle("Forever Quest Navigator")
+        menu:CreateButton(L.MapLegend, ShowLegend)
+        menu:CreateButton(L.RouteLineShort, function() if addon.ToggleRouteLine then addon.ToggleRouteLine() end end)
+        menu:CreateButton(L.ClearFQNMarkers, ClearMarkers)
+    end)
+end
+
 function addon.UpdateMapLegend(map, target)
     if not map or not map.HookScript or not map.GetWidth then return end
     local legend = map.FQNLegend
     if not legend and target then
+        local L = addon.L
         legend = CreateFrame("Frame", nil, map)
-        map.FQNLegend = legend legend:SetSize(500, 28)
+        map.FQNLegend = legend legend:SetSize(80, 22)
         if map.GetFrameLevel then legend:SetFrameLevel(map:GetFrameLevel() + 30) end
         legend:SetPoint("BOTTOMLEFT", 18, 38)
-        legend.explain = addon.UI.CreateUtilityButton(legend, addon.L.MapLegend, 160, function()
-            addon.ShowTextWindow("mapLegend", addon.L.MapLegendHelp, addon.L.MapLegend, addon.L.MapLegendHelp)
-        end)
-        legend.explain:SetPoint("LEFT")
-        legend.clear = addon.UI.CreateUtilityButton(legend, addon.L.ClearFQNMarkers, 172, function()
-            if addon.ClearFQNMapMarkers then addon.ClearFQNMapMarkers() else addon.ShowQuestMapMarker() end
-        end)
-        legend.clear:SetPoint("RIGHT")
-        legend.line = addon.UI.CreateUtilityButton(legend, addon.L.RouteLineShort, 150, function()
-            if addon.ToggleRouteLine then addon.ToggleRouteLine() end
-        end)
-        legend.line:SetPoint("LEFT", legend.explain, "RIGHT", 8, 0)
-        addon.UI.BindTooltip(legend.line, function() return addon.L.RouteLine, addon.L.RouteLineHelp end)
-        addon.UI.BindTooltip(legend.explain, function() return addon.L.MapLegend, addon.L.MapLegendHelp end)
+        legend.menu = addon.UI.CreateUtilityButton(legend, "FQN", 52, function(self) OpenMenu(self) end)
+        legend.menu:SetPoint("LEFT")
+        if addon.UI.Kit and addon.UI.Kit.Outline then addon.UI.Kit.Outline(legend.menu, "accent") end
+        legend.clear = addon.UI.CreateUtilityButton(legend, "x", 24, ClearMarkers)
+        legend.clear:SetPoint("LEFT", legend.menu, "RIGHT", 4, 0)
+        addon.UI.BindTooltip(legend.menu, function() return addon.L.MapLegend, addon.L.MapLegendHelp end)
+        addon.UI.BindTooltip(legend.clear, function() return L.ClearFQNMarkers, L.ClearFQNMarkers end)
     end
     if legend then legend:SetShown(target ~= nil) end
 end

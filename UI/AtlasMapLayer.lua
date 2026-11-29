@@ -25,12 +25,17 @@ local function Badge(canvas, index)
     local badge = Layer.badges[index]
     if badge then return badge end
     badge = CreateFrame("Button", nil, canvas)
-    badge:SetSize(26, 18)
+    badge:SetSize(30, 20)
+    -- Above Questie's and Blizzard's pins (they sit a few hundred levels over the canvas).
+    if badge.SetFrameStrata then badge:SetFrameStrata("HIGH") end
+    if badge.SetFrameLevel and canvas.GetFrameLevel then badge:SetFrameLevel(math.min(9000, canvas:GetFrameLevel() + 4000)) end
+    -- Dark plate, green frame, white number: readable on every map texture.
     badge.background = badge:CreateTexture(nil, "BACKGROUND")
     badge.background:SetAllPoints()
-    addon.UI.Theme.Bind(badge.background, "success", .85)
-    badge.text = badge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    badge.text:SetPoint("CENTER") badge.text:SetTextColor(0, 0, 0, 1)
+    badge.background:SetColorTexture(.05, .06, .07, .92)
+    addon.UI.Kit.Outline(badge, "success")
+    badge.text = badge:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    badge.text:SetPoint("CENTER", 0, 0) badge.text:SetTextColor(1, 1, 1, 1)
     if badge.SetIgnoreParentScale then badge:SetIgnoreParentScale(false) end
     badge:SetScript("OnEnter", function(self)
         if not (GameTooltip and self.zone) then return end
@@ -65,6 +70,7 @@ function Layer.Refresh()
                         local badge = Badge(canvas, count)
                         badge.zone = zone
                         badge.text:SetText(tostring(zone.fitting))
+                        badge:SetWidth(math.max(30, (badge.text:GetStringWidth() or 0) + 14))
                         local scale = 1 / ((canvas.GetScale and canvas:GetScale()) or 1)
                         badge:SetScale(math.max(.5, math.min(4, scale)))
                         badge:ClearAllPoints()
