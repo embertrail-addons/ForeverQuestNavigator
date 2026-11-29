@@ -1161,6 +1161,40 @@ test("Next up page lists ready, log and nearby quests with a detail panel built 
     equal(page.empty:IsShown(), true) equal(page.current:IsShown(), false) equal(page.select:IsShown(), true)
 end)
 
+test("Every window uses the design kit: framed buttons, tiles, sections and accent version numbers", function()
+    local frames, createFrame, createFont = mockUI()
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GameTooltip = { SetOwner = noOp, SetText = noOp, AddLine = noOp, Show = noOp, Hide = noOp, IsOwned = function() return false end },
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local L = ui.L
+    -- Window buttons: secondary style with a hairline frame; primary buttons add the accent.
+    local window = ui.UI.CreateWindow(300, 200, "Test", {hub = false})
+    local button = ui.UI.CreateWindowButton(window, "Secondary", 120, function() end)
+    equal(#button.outline, 4)
+    local primary = ui.UI.Kit.Button(window, "Primary", 120, function() end, "primary")
+    equal(primary.primary, true) equal(#primary.outline, 4, "the frame is reused, not doubled")
+    -- Chips size to their text and hide when empty.
+    local chip = ui.UI.Kit.Chip(window)
+    chip:Set("Ready", "success") equal(chip:IsShown(), true) equal(chip.label.text, "Ready")
+    chip:Set(nil) equal(chip:IsShown(), false)
+    -- Session overview: key numbers as tiles, sections with counts.
+    local session = {data = {xp = 150, completed = 2, questXP = 120, levels = 1, unknownRewards = 0,
+        recent = {{id = 1, title = "Wolves", xp = 100}, {id = 2, title = "Bears"}}}, Elapsed = function() return 3725 end,
+        Describe = function() return "summary" end}
+    ui.ShowSessionDashboard(function() return session end, function() return 0 end)
+    local dashboard
+    for _, frame in ipairs(frames) do if frame.tiles and frame.cards then dashboard = frame end end
+    equal(#dashboard.tiles, 6) equal(dashboard.tiles[1].caption.text, L.StatTime)
+    equal(dashboard.cards[1].text, "01:02:05") equal(dashboard.cards[2].text, "150")
+    equal(dashboard.recentSection.label.text, L.SessionRecent .. "  ·  2")
+    equal(dashboard.rows[1].reward.text, L.SessionReward:format(100)) equal(dashboard.rows[2].reward.text, L.UnknownXP)
+    -- What's new: version numbers in the accent colour.
+    local notes = ui.ShowReleaseNotes({showUpdateNotes = true}, "0.2.8")
+    assert(notes.text.text:find("|cff%x%x%x%x%x%x0%.2%.8|r"), "the version line is coloured")
+    assert(notes.text.text:find("Forever Quest Navigator 0.2.8", 1, true))
+end)
+
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()
     local env = setmetatable({

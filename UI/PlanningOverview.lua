@@ -1,6 +1,12 @@
 local _, addon = ...
 local L = addon.L
 local windows = {}
+-- First line as the row title, the rest muted (design kit row cards).
+local function TwoTone(text)
+    local first, rest = (text or ""):match("^([^\n]*)\n(.*)$")
+    if not first then return text end
+    return first .. "\n" .. (addon.UI.Theme.Text("muted", rest) or rest)
+end
 function addon.ShowPlanningOverview(getModel, openStop, slot)
     slot = slot or "live"
     local window = windows[slot]
@@ -9,10 +15,13 @@ function addon.ShowPlanningOverview(getModel, openStop, slot)
         window.hubStandalone = slot ~= "live"
         windows[slot] = window
         window.comparison = addon.UI.CreateLabel(window, "GameFontHighlightSmall")
-        window.comparison:SetPoint("TOPLEFT", 18, -48)
-        window.comparison:SetPoint("TOPRIGHT", -18, -48)
+        -- Why the active recommendation won, under the list.
+        window.whySection = addon.UI.Kit.Section(window)
+        window.whySection:SetPoint("TOPLEFT", 18, -376) window.whySection:SetWidth(564) window.whySection:Set(L.WhyThisQuest)
+        window.comparison:SetPoint("TOPLEFT", 20, -402)
+        window.comparison:SetPoint("TOPRIGHT", -18, -402)
         window.comparison:SetJustifyH("LEFT")
-        window.comparison:SetMaxLines(5)
+        window.comparison:SetMaxLines(4)
         addon.UI.BindTooltip(window, function()
             return L.PlanningView, (window.model and window.model.comparison or L.ComparisonUnavailable)
                 .. "\n" .. (window.summary and window.summary:GetText() or "")
@@ -34,18 +43,18 @@ function addon.ShowPlanningOverview(getModel, openStop, slot)
                 end
             end)
         end)
-        window.modeSelector:SetPoint("TOPLEFT", 18, -145)
+        window.modeSelector:SetPoint("TOPLEFT", 18, -48)
         addon.UI.BindTooltip(window.modeSelector, function() return L.PlanningView, L.PlanningViewHelp end)
         window.summary = addon.UI.CreateLabel(window, "GameFontHighlightSmall")
-        window.summary:SetPoint("TOPLEFT", 18, -178)
-        window.summary:SetPoint("TOPRIGHT", -18, -178)
+        window.summary:SetPoint("TOPLEFT", 20, -80)
+        window.summary:SetPoint("TOPRIGHT", -18, -80)
         window.summary:SetJustifyH("LEFT")
         window.summary:SetMaxLines(3)
         window.rows = {}
         for index = 1, 4 do
             local row = addon.UI.CreateUtilityButton(window, "", 564, function() end)
             row:SetHeight(54)
-            row:SetPoint("TOPLEFT", 18, -252 - (index - 1) * 60)
+            row:SetPoint("TOPLEFT", 18, -128 - (index - 1) * 60)
             row.textLabel:ClearAllPoints()
             row.textLabel:SetPoint("LEFT", 8, 0)
             row.textLabel:SetPoint("RIGHT", -8, 0)
@@ -149,27 +158,27 @@ function addon.ShowPlanningOverview(getModel, openStop, slot)
                     row.stop, row.detail, row.areaKey, row.back = entry.stop, entry.detail, entry.areaKey, entry.back
                     row.handInKey, row.handInBack = entry.handInKey, entry.handInBack
                     row.inspect = entry.inspect
-                    row:SetText(entry.text)
+                    row:SetText(TwoTone(entry.text))
                 elseif entry and self.mode == "bundles" then
                     local names = {}
                     for _, item in ipairs(entry.entries) do names[#names + 1] = addon.UI.FormatQuestTitle(item.quest) end
                     row.stop = {quest = entry.entries[1].quest, target = entry.target, action = "objective"}
-                    row:SetText(L.SharedStopCount:format(#entry.entries) .. " · " .. addon.UI.FormatDistance(entry) .. "\n" .. table.concat(names, ", "))
+                    row:SetText(TwoTone(L.SharedStopCount:format(#entry.entries) .. " · " .. addon.UI.FormatDistance(entry) .. "\n" .. table.concat(names, ", ")))
                     row.detail = table.concat(names, "\n") .. "\n" .. L.SharedStopsHelp
                 elseif entry and self.mode == "items" then
                     local amount = entry.remaining and L.SharedRemaining:format(entry.remaining) or L.SharedInventoryUnknown
-                    row:SetText(entry.name .. "\n" .. L.SharedRequired:format(entry.required, #entry.quests) .. " · " .. amount)
+                    row:SetText(TwoTone(entry.name .. "\n" .. L.SharedRequired:format(entry.required, #entry.quests) .. " · " .. amount))
                     local lines = {L.SharedItemsHelp}
                     for _, contribution in ipairs(entry.quests) do lines[#lines + 1] = (contribution.quest.title or L.QuestNumber:format(contribution.quest.id)) .. ": " .. contribution.required end
                     if entry.owned then lines[#lines + 1] = L.SharedOwned:format(entry.owned) end
                     row.detail = table.concat(lines, "\n")
                 elseif entry and self.mode == "chains" then
                     row.stop, row.detail = entry.stop, entry.detail
-                    row:SetText(addon.UI.FormatQuestTitle(entry.quest) .. "\n" .. (entry.known and entry.summary or L.UnknownFollowUps))
+                    row:SetText(TwoTone(addon.UI.FormatQuestTitle(entry.quest) .. "\n" .. (entry.known and entry.summary or L.UnknownFollowUps)))
                 elseif entry then
                     row.stop = entry
-                    row:SetText((offset + index) .. ". " .. addon.UI.FormatQuestTitle(entry.quest) .. "\n"
-                        .. L.TourLeg:format(entry.leg or 0) .. " · " .. (entry.xp and L.QuestXPReward:format(entry.xp) or L.UnknownXP))
+                    row:SetText(TwoTone((offset + index) .. ". " .. addon.UI.FormatQuestTitle(entry.quest) .. "\n"
+                        .. L.TourLeg:format(entry.leg or 0) .. " · " .. (entry.xp and L.QuestXPReward:format(entry.xp) or L.UnknownXP)))
                 end
                 row.map:SetShown(entry ~= nil and row.stop ~= nil and row.stop.target ~= nil)
             end

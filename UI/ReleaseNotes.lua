@@ -18,7 +18,13 @@ function addon.ShowReleaseNotes(settings, version)
         end
     end
     window.settings = settings
-    window.text:SetText(addon.ReleaseNotes.Text(version)) window:RefreshToggle()
+    -- Version numbers stand out in the accent colour; the notes below them stay plain.
+    local lines = {}
+    for line in (addon.ReleaseNotes.Text(version) .. "\n"):gmatch("(.-)\n") do
+        if line:match("^%d+%.%d+%.%d+$") then line = addon.UI.Theme.Text("accent", line) or line end
+        lines[#lines + 1] = line
+    end
+    window.text:SetText(table.concat(lines, "\n")) window:RefreshToggle()
     window:SetHeight(math.max(370, window.text:GetStringHeight() + 116))
     settings.lastSeenVersion = version
     addon.UI.ShowUtilityPanel(window, "whatsnew")

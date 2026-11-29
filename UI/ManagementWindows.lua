@@ -30,34 +30,43 @@ end
 
 function addon.ShowSessionDashboard(getSession, now, suggest, goal)
     if not dashboard then
-        dashboard = Panel(570, 630, L.SessionTitle)
-        dashboard.cards, dashboard.rows = {}, {}
+        local Kit = addon.UI.Kit
+        local WIDTH, INNER = 570, 538
+        dashboard = Panel(WIDTH, 590, L.SessionTitle)
+        dashboard.cards, dashboard.rows, dashboard.tiles = {}, {}, {}
+        -- Key numbers as tiles, three per line.
         local labels = { L.StatTime, L.StatXP, L.StatTurnIns, L.StatQuestXP, L.StatLevels, L.StatUnknownRewards }
+        local tileWidth = (INNER - 12) / 3
         for index, text in ipairs(labels) do
-            local x, y = 16 + ((index - 1) % 2) * 269, -48 - math.floor((index - 1) / 2) * 61
-            local label = addon.UI.CreateLabel(dashboard, "GameFontNormalSmall")
-            label:SetPoint("TOPLEFT", x, y)
-            label:SetText(text)
-            local value = addon.UI.CreateLabel(dashboard, "GameFontHighlight")
-            value:SetPoint("TOPLEFT", x, y - 21)
-            dashboard.cards[index] = value
+            local tile = Kit.Tile(dashboard)
+            tile:SetWidth(tileWidth)
+            tile:SetPoint("TOPLEFT", 16 + ((index - 1) % 3) * (tileWidth + 6), -48 - math.floor((index - 1) / 3) * 44)
+            tile:Set(text, "—")
+            dashboard.tiles[index], dashboard.cards[index] = tile, tile.value
         end
-        local heading = addon.UI.CreateLabel(dashboard, "GameFontNormalSmall")
-        heading:SetPoint("TOPLEFT", 16, -234)
-        heading:SetText(L.SessionRecent)
+        local function Section(text, y)
+            local section = Kit.Section(dashboard)
+            section:SetPoint("TOPLEFT", 16, -y) section:SetWidth(INNER) section:Set(text)
+            return section
+        end
+        dashboard.recentSection = Section(L.SessionRecent, 142)
         dashboard.offset = 0
         for index = 1, 5 do
             local row = CreateFrame("Button", nil, dashboard)
-            row:SetPoint("TOPLEFT", 16, -255 - (index - 1) * 32)
-            row:SetPoint("TOPRIGHT", -16, -255 - (index - 1) * 32)
-            row:SetHeight(29)
+            row:SetPoint("TOPLEFT", 16, -168 - (index - 1) * 24)
+            row:SetPoint("TOPRIGHT", -16, -168 - (index - 1) * 24)
+            row:SetHeight(22)
+            addon.UI.AddRowHighlight(row)
+            row.line = Kit.Divider(row)
+            row.line:SetPoint("BOTTOMLEFT", 0, 0) row.line:SetPoint("BOTTOMRIGHT", 0, 0)
             row.label = addon.UI.CreateLabel(row, "GameFontHighlightSmall")
-            row.label:SetPoint("LEFT")
+            row.label:SetPoint("LEFT", 6, 0)
             row.label:SetPoint("RIGHT", -100, 0)
             row.label:SetMaxLines(1)
             row.label:SetJustifyH("LEFT")
             row.reward = addon.UI.CreateLabel(row, "GameFontHighlightSmall")
-            row.reward:SetPoint("RIGHT")
+            row.reward:SetPoint("RIGHT", -6, 0)
+            addon.UI.Theme.Bind(row.reward, "xp", nil, "text")
             addon.UI.BindTooltip(row, function(self) return self.label:GetText(), self.reward:GetText() end)
             row:EnableMouseWheel(true)
             row:SetScript("OnMouseWheel", function(_, delta)
@@ -66,23 +75,23 @@ function addon.ShowSessionDashboard(getSession, now, suggest, goal)
             end)
             dashboard.rows[index] = row
         end
+        dashboard.recapSection = Section(L.RecapTitle, 300)
+        dashboard.recapTitle = dashboard.recapSection.label
+        dashboard.recap = addon.UI.CreateLabel(dashboard, "GameFontHighlightSmall")
+        dashboard.recap:SetPoint("TOPLEFT", 18, -328) dashboard.recap:SetPoint("TOPRIGHT", -18, -328)
+        dashboard.recap:SetJustifyH("LEFT") dashboard.recap:SetMaxLines(7)
         -- Today's level goal with a progress bar (only when a goal is set: /fqn goal <level>).
-        dashboard.goalTitle = addon.UI.CreateLabel(dashboard, "GameFontNormalSmall")
-        dashboard.goalTitle:SetPoint("TOPLEFT", 16, -540) dashboard.goalTitle:SetText(L.GoalTitle)
+        dashboard.goalSection = Section(L.GoalTitle, 440)
+        dashboard.goalTitle = dashboard.goalSection.label
         dashboard.goal = addon.UI.CreateLabel(dashboard, "GameFontHighlightSmall")
-        dashboard.goal:SetPoint("TOPLEFT", 16, -558) dashboard.goal:SetPoint("TOPRIGHT", -16, -558)
+        dashboard.goal:SetPoint("TOPLEFT", 18, -468) dashboard.goal:SetPoint("TOPRIGHT", -18, -468)
         dashboard.goal:SetJustifyH("LEFT") dashboard.goal:SetMaxLines(2)
         dashboard.goalTrack = dashboard:CreateTexture(nil, "ARTWORK")
-        dashboard.goalTrack:SetPoint("TOPLEFT", 16, -580) dashboard.goalTrack:SetSize(538, 4)
-        dashboard.goalTrack:SetColorTexture(1, 1, 1, .15)
+        dashboard.goalTrack:SetPoint("TOPLEFT", 18, -496) dashboard.goalTrack:SetSize(INNER - 4, 5)
+        addon.UI.Theme.Bind(dashboard.goalTrack, "surface", 1)
         dashboard.goalFill = dashboard:CreateTexture(nil, "OVERLAY")
-        dashboard.goalFill:SetPoint("TOPLEFT", dashboard.goalTrack, "TOPLEFT") dashboard.goalFill:SetHeight(4)
-        dashboard.goalFill:SetColorTexture(1, .82, .34, .95)
-        dashboard.recapTitle = addon.UI.CreateLabel(dashboard, "GameFontNormalSmall")
-        dashboard.recapTitle:SetPoint("TOPLEFT", 16, -420) dashboard.recapTitle:SetText(L.RecapTitle)
-        dashboard.recap = addon.UI.CreateLabel(dashboard, "GameFontHighlightSmall")
-        dashboard.recap:SetPoint("TOPLEFT", 16, -440) dashboard.recap:SetPoint("TOPRIGHT", -16, -440)
-        dashboard.recap:SetJustifyH("LEFT") dashboard.recap:SetMaxLines(8)
+        dashboard.goalFill:SetPoint("TOPLEFT", dashboard.goalTrack, "TOPLEFT") dashboard.goalFill:SetHeight(5)
+        addon.UI.Theme.Bind(dashboard.goalFill, "accent", 1)
         dashboard.copy = Button(dashboard, L.CopySummary, 160, function()
             dashboard:Refresh()
             addon.ShowTextWindow("session-copy", dashboard.copyText, L.CopySummary, L.DebugCopyHint)
@@ -106,13 +115,14 @@ function addon.ShowSessionDashboard(getSession, now, suggest, goal)
             if self.goalSource then goalText, progress = self.goalSource() end
             self.goal:SetText(goalText or L.GoalHint)
             self.goalTrack:SetShown(progress ~= nil) self.goalFill:SetShown(progress ~= nil)
-            if progress then self.goalFill:SetWidth(math.max(1, 538 * progress.fraction)) end
+            if progress then self.goalFill:SetWidth(math.max(1, (INNER - 4) * progress.fraction)) end
             if goalText then self.copyText = self.copyText .. "\n" .. goalText end
             if session.Recap then
                 local recap = session:Recap(current, self.suggest and self.suggest())
                 self.recap:SetText(recap)
                 self.copyText = self.copyText .. "\n\n" .. recap
             end
+            self.recentSection:Set(L.SessionRecent, #data.recent > 0 and #data.recent or nil)
             self.offset = math.min(self.offset, math.max(0, #data.recent - 5))
             for index, row in ipairs(self.rows) do
                 local entry = data.recent[index + self.offset]

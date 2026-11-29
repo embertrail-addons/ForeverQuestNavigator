@@ -44,6 +44,9 @@ function addon.UI.CreateWindowButton(parent, text, width, action)
     button:SetText(text)
     button:SetScript("OnClick", action)
     addon.UI.ExpandHitArea(button, 2)
+    -- Secondary style of the design kit: a faint fill with a hairline frame.
+    if button.background then addon.UI.Theme.Bind(button.background, "button", .55) end
+    if addon.UI.Kit then addon.UI.Kit.Outline(button, "separator") end
     return button
 end
 

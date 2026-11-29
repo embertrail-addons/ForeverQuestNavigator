@@ -28,11 +28,16 @@ function addon.ShowZoneOverview(getGroups, openMap)
                 row:SetShown(group ~= nil)
                 if group then
                     local function Count(value, one, many) return (value == 1 and one or many):format(value) end
-                    row:SetText(group.name .. " · " .. addon.UI.FormatDistance(group) .. "\n"
-                        .. Count(group.quests, L.ZoneQuestOne, L.ZoneQuestMany) .. " · "
+                    -- Zone name as the title, the counts muted, the level fit coloured by difficulty.
+                    local Theme = addon.UI.Theme
+                    local fit = L.ZoneFit:format(group.suitable, group.difficult, group.low)
+                    if group.difficult > 0 then fit = Theme.Text("difficulty_orange", fit)
+                    elseif group.suitable > 0 then fit = Theme.Text("difficulty_green", fit)
+                    else fit = Theme.Text("muted", fit) end
+                    row:SetText(Theme.Text("heading", group.name) .. "  " .. Theme.Text("muted", addon.UI.FormatDistance(group)) .. "\n"
+                        .. Theme.Text("muted", Count(group.quests, L.ZoneQuestOne, L.ZoneQuestMany) .. " · "
                         .. Count(group.objectives, L.ZoneObjectiveOne, L.ZoneObjectiveMany) .. " · "
-                        .. Count(group.turnIns, L.ZoneTurnInOne, L.ZoneTurnInMany) .. "\n"
-                        .. L.ZoneFit:format(group.suitable, group.difficult, group.low))
+                        .. Count(group.turnIns, L.ZoneTurnInOne, L.ZoneTurnInMany)) .. "\n" .. fit)
                 end
             end
             scroller:Update(#groups)
