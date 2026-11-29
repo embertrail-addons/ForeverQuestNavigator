@@ -4,6 +4,14 @@
 
 Forever Quest Navigator (FQN) is a quest companion for **World of Warcraft: Forever 1.60.1**. It compares your accepted quests across zone borders, shows where to go next and guides you there. You stay in control: FQN never accepts, completes or turns in quests for you.
 
+## New in 0.4.0
+
+*   **World map:** zone badges with the number of fitting quests, coloured by difficulty, with an arrow for zones on your route. Left-click opens the zone, right-click shows it in FQN; zone maps show a small summary card.
+*   **Navigator:** arrival time, a compact view while riding, the quest item cooldown on the icon, objective bars that light up, group mates nearby and a "Next action" key binding.
+*   **Main window:** quest chains, dungeon entrances, a simpler settings start, colour-blind colours, larger controls and accent colours.
+*   **Helpers:** warnings for full bags, leftover quest items, a hearthstone suggestion at inns and a forecast of what is still realistic today.
+*   **Fix:** searching the game's Options no longer causes a blocked-action message from FQN.
+
 ## New in 0.3.0
 
 *   **New look:** one accent colour, compact rows, chips and a tidier navigator — the map as main action, the next step in one line, the area as chips and "Plan ›".
