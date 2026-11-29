@@ -616,7 +616,7 @@ return function(test, equal, near, mockUI, loadAddon)
         tracker:SetDecisionBrief({steps = {{quest = b, kind = "objective", action = "objective", yards = 100,
             target = {mapID = 1, x = .2, y = .3}}}, closing = {}, phaseText = addon.L.BriefPhase_travel, playerLevel = 10})
         assert(tracker.nextBoard:IsShown()) equal(tracker.acceptedRows[1]:IsShown(), false)
-        tracker.nextBoard.rows[1].map:Click() equal(maps[1], b.id) equal(#skipped, 0)
+        tracker.nextBoard.rows[1]:Click() equal(maps[1], b.id) equal(#skipped, 0)
         tracker.nextBoard.environment:Click() assert(tracker.acceptedRows[1]:IsShown())
         tracker.nextBoard.environment:Click() equal(tracker.acceptedRows[1]:IsShown(), false)
         tracker:SetNavigatorView("goal") equal(tracker.nextBoard:IsShown(), false)
@@ -659,10 +659,12 @@ return function(test, equal, near, mockUI, loadAddon)
                     board.plan.textLabel.GetStringHeight = function() return 40 end
                     tracker:UpdateNavigatorLayout()
                     local scale = size / 100
-                    assert(row:GetHeight() >= 44 + addon.UI.ButtonHeight(scale) + 6)
+                    -- One title line that stops before distance and menu; the detail line sits below it.
+                    assert(row:GetHeight() >= addon.UI.ButtonHeight(scale))
                     if board.plan:IsShown() then near(board.plan:GetHeight(), math.max(18, 18 * scale)) end
-                    local menuWidth = row.menu:IsShown() and 26 * scale + 4 or 0
-                    assert(-row.detail.points.TOPRIGHT[2] >= 48 * scale + menuWidth + row.distance:GetStringWidth() + 16)
+                    equal(row.label.points.RIGHT[2], row.distance, "the title ends before the distance")
+                    equal(row.distance.points.RIGHT[2], row.menu, "the distance sits left of the menu")
+                    assert(-row.detail.points.TOPLEFT[3] >= addon.UI.ButtonHeight(scale), "the detail is below the title line")
                     equal(row.parent, board) equal(board.parent, tracker.scrollBody)
                     assert(tracker:GetHeight() <= (settings.trackerMaxHeight or 600))
                 end
@@ -871,7 +873,9 @@ return function(test, equal, near, mockUI, loadAddon)
                 board.tour:Click() equal(preview, quest.id) equal(#skipped, 0)
                 board.review:Click() equal(recap, true)
                 assert(board.tourInfo:IsShown()) assert(board.tourInfo:GetText():find("Camp", 1, true))
-                assert(board.tourInfo:GetText():find(addon.L.TourCardPickupMany:format(2), 1, true))
+                -- The area counts are chips now; "2 to accept" opens the outing preview.
+                assert(board.tour.label.text:find(addon.L.TourCardPickupMany:format(2), 1, true))
+                equal(board.chips[1].label.text, addon.L.TourCardActiveOne:format(1))
                 tracker:SetDecisionBrief({steps = {}, closing = {}})
                 equal(board.tour:IsShown(), false) equal(board.plan:IsShown(), false)
                 equal(board.caption:IsShown(), false) equal(board.review:IsShown(), false)
@@ -1086,5 +1090,38 @@ return function(test, equal, near, mockUI, loadAddon)
         wizard = addon.ShowSetup(untouched, quiet)
         wizard.next:Click() wizard.next:Click() wizard.next:Click()
         equal(untouched.detailMode, "compact")
+    end)
+    test("Tidy guided navigator: compact header, title chip, one main action and chips instead of links", function()
+        local addon, tracker, settings, maps, skipped, render = Fixture("deDE")
+        settings.navigatorLayout, settings.difficultyWords = "guided", true
+        render()
+        -- Header: logo and "FQN", flat symbol buttons.
+        local heading
+        for _, label in ipairs(tracker.labels or {}) do if label.text == "FQN" then heading = label end end
+        assert(tracker.logo, "the compass logo heads the navigator")
+        equal(tracker.settingsButton.background:IsShown(), false) equal(tracker.closeButton.background:IsShown(), false)
+        -- Title: level without brackets, difficulty in a chip.
+        local title = tracker.content.labels[1].text
+        assert(not title:find("[10]", 1, true), "no brackets around the level")
+        assert(title:find("Active quest", 1, true))
+        -- Why is a small "?" button with a tooltip; the map button carries the accent frame.
+        tracker:UpdateNavigatorLayout()
+        equal(tracker.routeToggle.width, 26)
+        equal(#tracker.routeMap.outline, 4)
+        -- "On the way" is not repeated under the title; other phases still are.
+        tracker:SetDecisionBrief({steps = {}, closing = {}, phase = "travel", phaseText = addon.L.BriefPhase_travel})
+        equal(tracker.statusLine:IsShown(), false)
+        -- Area chips: ready to turn in, to accept, active quests and XP; footer "Plan ›".
+        local area = {zone = "Camp", active = 2, pickups = 2, handIns = 2, xp = 11550, entries = {{quest = {id = 9}}}}
+        tracker:SetDecisionBrief({steps = {}, closing = {{}, {}, {}}, area = area})
+        local board = tracker.nextBoard
+        equal(board.areaCaption.text, "Camp")
+        equal(board.closing.label.text, addon.L.NavChipReady:format(3))
+        equal(board.tour.label.text, addon.L.TourCardPickupMany:format(2))
+        equal(board.chips[1].label.text, addon.L.TourCardActiveMany:format(2))
+        equal(board.chips[2].label.text, addon.L.QuestXPReward:format(11550))
+        equal(board.plan:GetText(), addon.L.NavPlan)
+        assert(board.environment:GetText():find(addon.L.BriefEnvironmentShort, 1, true))
+        equal(#skipped, 0)
     end)
 end

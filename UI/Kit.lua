@@ -60,6 +60,29 @@ function Kit.Chip(parent)
     return chip
 end
 
+-- Clickable chip (counts that open something, e.g. "13 ready to turn in").
+function Kit.ChipButton(parent)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetHeight(18)
+    button.background = button:CreateTexture(nil, "BACKGROUND")
+    button.background:SetAllPoints()
+    button.label = addon.UI.CreateLabel(button, "GameFontHighlightSmall")
+    button.label:SetPoint("CENTER", 0, 0) button.label:SetMaxLines(1)
+    button.textLabel = button.label
+    if button.SetFontString then button:SetFontString(button.label) end
+    addon.UI.AddRowHighlight(button)
+    function button:SetChip(text, role)
+        role = role or "muted"
+        self.label:SetText(text or "")
+        local r, g, b = Theme.Color(role)
+        self.label:SetTextColor(r, g, b)
+        self.background:SetColorTexture(r, g, b, .16)
+        self:SetWidth(math.ceil((self.label:GetStringWidth() or 0) + 14))
+    end
+    function button:SetText(text) self:SetChip(text, self.role) end
+    return button
+end
+
 -- Difficulty colour of a quest level for the dot ("green", "yellow", ...); gray when unknown.
 local function DotColor(difficulty) return Theme.Color("difficulty_" .. (difficulty or "gray")) end
 

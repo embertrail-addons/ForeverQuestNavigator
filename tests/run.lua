@@ -2602,7 +2602,7 @@ test("TOC startup and quest events update the tracker with or without optional a
     fire("QUEST_LOG_UPDATE")
     flush()
     local nearby = updatedTracker.nearbyStopsButton
-    equal(nearby.text, "1 other target nearby")
+    equal(nearby.text, "+ 1 other target nearby")
     nearby:Click()
     equal(historyMenu.entries[1].label, "[10] Companion quest · ~150 yd")
     local offersHeading = updatedContent.labels[5]

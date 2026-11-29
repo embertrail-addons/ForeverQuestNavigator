@@ -201,11 +201,15 @@ function addon.CreateQuestTracker(settings, actions, version)
         AnchorTracker()
     end)
 
+    local logo = header:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(16, 16) logo:SetPoint("LEFT", 6, 0)
+    logo:SetTexture("Interface\\AddOns\\ForeverQuestNavigator\\Media\\icon")
+    frame.logo = logo
     local heading = addon.UI.CreateLabel(header, "GameFontNormal")
-    heading:SetPoint("LEFT", 6, 0)
+    heading:SetPoint("LEFT", 28, 0)
     heading:SetJustifyH("LEFT")
     heading:SetMaxLines(1)
-    heading:SetText("Forever Quest Navigator")
+    heading:SetText("FQN")
 
     heading:SetPoint("RIGHT", -4, 0)
     frame.version = version
@@ -230,6 +234,8 @@ function addon.CreateQuestTracker(settings, actions, version)
     end)
     settingsButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
     settingsButton:SetScript("OnClick", actions.openSettings)
+    -- Header buttons are flat symbols; the hover highlight still shows they are buttons.
+    if settingsButton.background then settingsButton.background:Hide() end
 
     local close = MakeButton(frame)
     close:SetSize(20, 20)
@@ -237,6 +243,8 @@ function addon.CreateQuestTracker(settings, actions, version)
     addon.UI.ExpandHitArea(close, 4)
     close:SetText("×")
     close:SetScript("OnClick", actions.hideTracker)
+    if close.background then close.background:Hide() end
+    if close.textLabel then addon.UI.Theme.Bind(close.textLabel, "muted", nil, "text") end
 
     local content = CreateFrame("Frame", nil, frame)
     content:SetAllPoints()
@@ -449,7 +457,14 @@ function addon.CreateQuestTracker(settings, actions, version)
     local function UpdateHeight()
         local scale = (settings.fontPercent or 100) / 100
         if settings.navigatorLayout == "guided" and frame.decisionBrief and activeCheckbox.quest then
-            statusLine:SetText(addon.DecisionBrief.Status(activeCheckbox.quest, manualSelection, frame.decisionBrief.phaseText))
+            -- "On the way to the target" is what the card already shows; only other phases,
+            -- manual priority and group/elite quests get a status line.
+            local phaseText, quest = frame.decisionBrief.phaseText, activeCheckbox.quest
+            local quietTravel = (phaseText == nil or phaseText == L.BriefPhase_travel) and not manualSelection
+                and not (quest.group or quest.elite)
+            local status = not quietTravel and addon.DecisionBrief.Status(quest, manualSelection, phaseText) or ""
+            statusLine:SetText(status)
+            statusLine:SetShown(status ~= "")
             statusLine:SetTextColor(addon.UI.Theme.Color(activeCheckbox.quest.readyToTurnIn and "success"
                 or (activeCheckbox.quest.group or activeCheckbox.quest.elite) and "warning" or "muted"))
         end
@@ -465,8 +480,8 @@ function addon.CreateQuestTracker(settings, actions, version)
         resetObjective:SetSize(134 * scale, math.max(16, 16 * scale))
         local buttonHeight = addon.UI.ButtonHeight(scale)
         routeMap:SetSize(48 * scale, buttonHeight)
-        routeToggle:SetSize((settings.navigatorLayout == "guided" and 120 or 60) * scale, buttonHeight)
-        disclosure:SetText(settings.navigatorLayout == "guided" and L.BriefWhy or L.DetailsShort)
+        routeToggle:SetSize((settings.navigatorLayout == "guided" and 26 or 60) * scale, buttonHeight)
+        disclosure:SetText(settings.navigatorLayout == "guided" and "?" or L.DetailsShort)
         undoSkip:SetHeight(math.max(22, undoSkip:GetFontString():GetStringHeight() + 6))
         history:SetSize(116 * scale, math.max(22, 22 * scale))
         auto:SetSize(144 * scale, math.max(20, 20 * scale))
@@ -594,7 +609,7 @@ function addon.CreateQuestTracker(settings, actions, version)
         if holdButton then holdButton:SetShown(activeCheckbox.quest ~= nil and settings.navigatorLayout ~= "guided") end
         local pinWidth = holdButton and holdButton:IsShown() and 23 * scale or 0
         local actionsWidth = (routeMap:IsShown() and 47 * scale or 0)
-            + (routeToggle:IsShown() and (settings.navigatorLayout == "guided" and 124 or 62) * scale or 0) + pinWidth
+            + (routeToggle:IsShown() and (settings.navigatorLayout == "guided" and 30 or 62) * scale or 0) + pinWidth
         routeNote:ClearAllPoints()
         routeNote:SetPoint("TOPLEFT", 14, -metaY)
         routeNote:SetPoint("TOPRIGHT", -14, -metaY)
@@ -688,7 +703,7 @@ function addon.CreateQuestTracker(settings, actions, version)
         if detailPanel then
             if detailPanel:IsShown() then detailPanel:Layout() end
             detailPanel:RefreshSelection()
-            disclosure:SetText(settings.navigatorLayout == "guided" and L.BriefWhy
+            disclosure:SetText(settings.navigatorLayout == "guided" and "?"
                 or detailPanel:IsShown() and detailPanel.key == "active:" .. tostring(routeQuestID) and L.NavigatorCloseDetails or L.DetailsShort)
         end
         if frame.RefreshNotice then frame:RefreshNotice() end
@@ -696,7 +711,7 @@ function addon.CreateQuestTracker(settings, actions, version)
 
     local function ShowRouteDetails(show)
         local visible = show and not IsQuiet()
-        disclosure:SetText(settings.navigatorLayout == "guided" and L.BriefWhy or L.DetailsShort)
+        disclosure:SetText(settings.navigatorLayout == "guided" and "?" or L.DetailsShort)
         if not detailPanel then return end
         if visible then
             local widgets = {routeDetails}
@@ -714,6 +729,7 @@ function addon.CreateQuestTracker(settings, actions, version)
         elseif detailPanel.key == "active:" .. tostring(routeQuestID) then detailPanel:Hide() end
     end
 
+    addon.UI.BindTooltip(routeToggle, function() return L.BriefWhy, L.BriefWhyHelp end)
     routeToggle:SetScript("OnClick", function()
         routeExpanded = not (routeExpanded and detailPanel:IsShown() and detailPanel.key == "active:" .. tostring(routeQuestID))
         ShowRouteDetails(routeExpanded)
@@ -755,6 +771,8 @@ function addon.CreateQuestTracker(settings, actions, version)
     end
     for _, row in ipairs(rows) do InitializeAcceptedRow(row) end
     routeMap = CreateRouteMap(content, routeDetails, function() return routeQuestID end)
+    addon.UI.Kit.Outline(routeMap, "accent")
+    if routeMap.textLabel then addon.UI.Theme.Bind(routeMap.textLabel, "accent", nil, "text") end
     frame.routeMap = routeMap
     frame.routeToggle, frame.routeDetails = routeToggle, routeDetails
     for _, row in ipairs(rows) do
@@ -764,8 +782,9 @@ function addon.CreateQuestTracker(settings, actions, version)
     nearbyStopsButton:SetSize(196, 15)
     local nearbyLabel = addon.UI.CreateLabel(nearbyStopsButton, "GameFontNormalSmall")
     nearbyLabel:SetPoint("LEFT")
+    addon.UI.Theme.Bind(nearbyLabel, "muted", nil, "text")
     nearbyStopsButton:SetFontString(nearbyLabel)
-    nearbyStopsButton:SetNormalFontObject(addon.UI.GetFont("GameFontNormalSmall"))
+    nearbyStopsButton:SetNormalFontObject(addon.UI.GetFont("GameFontDisableSmall"))
     nearbyStopsButton:SetHighlightFontObject(addon.UI.GetFont("GameFontHighlightSmall"))
     nearbyStopsButton:Hide()
     frame.nearbyStopsButton = nearbyStopsButton
@@ -944,7 +963,7 @@ function addon.CreateQuestTracker(settings, actions, version)
                 finishedCount = finishedCount + 1
                 row.label:SetTextColor(addon.UI.Theme.Color("muted"))
             elseif active then
-                row.label:SetTextColor(addon.UI.Theme.Color("heading"))
+                row.label:SetTextColor(addon.UI.Theme.Color("text"))
                 navigation.goal:SetText(goal.text)
             else
                 row.label:SetTextColor(addon.UI.Theme.Color("text"))
@@ -954,7 +973,7 @@ function addon.CreateQuestTracker(settings, actions, version)
             row.shared:SetText(goal.sharedText or "")
             row.shared:SetShown(goal.sharedText ~= nil and not goal.finished and not goal.avoided)
             row.counter:SetText(counter or "") row.counter:SetShown(counter ~= nil)
-            row.counter:SetTextColor(addon.UI.Theme.Color((goal.finished or goal.avoided) and "muted" or (active and "heading" or "text")))
+            row.counter:SetTextColor(addon.UI.Theme.Color((goal.finished or goal.avoided) and "muted" or "text"))
             row.fraction = fraction
             row.bar:SetShown(fraction ~= nil and fraction > 0 and not goal.finished and not goal.avoided)
             row.barBackground:SetShown(fraction ~= nil and not goal.finished and not goal.avoided)
@@ -1018,7 +1037,7 @@ function addon.CreateQuestTracker(settings, actions, version)
         zones, routes, nearbyStops, rewards, targets, hasMap, approachStops, reason, previewStops, area)
         local emptyMessage, emptyAction, statusLine = self.emptyMessage, self.emptyAction, self.statusLine
         local viewport, detailExplanation, detailPanel = self.viewport, self.detailExplanation, self.detailPanel
-        heading:SetText(IsNarrow() and "FQN" or "Forever Quest Navigator")
+        heading:SetText("FQN")
         lastRender = { quest, objectiveText, skippedQuests, alternatives, hasManualSelection, routeText, routePreview,
             zones, routes, nearbyStops, rewards, targets, hasMap, approachStops, reason, previewStops, area }
         areaOverview:SetData(area)
@@ -1109,7 +1128,7 @@ function addon.CreateQuestTracker(settings, actions, version)
         nearbyStopsButton:SetShown(nearbyStops ~= nil and not IsCompact())
         if nearbyStops then
             local count = #nearbyStops
-            nearbyStopsButton:SetText(count == 1 and L.NearbyStopOne or L.NearbyStopMany:format(count))
+            nearbyStopsButton:SetText("+ " .. (count == 1 and L.NearbyStopOne or L.NearbyStopMany:format(count)))
         end
         for index, row in ipairs(rows) do
             local dataIndex = order[index]
@@ -1150,9 +1169,21 @@ function addon.CreateQuestTracker(settings, actions, version)
         end
         if not quest then
             title:SetText(objectiveText)
+            card.chip:Set(nil)
             objective:SetText("")
         else
-            title:SetText(FormatQuestTitle(quest, settings.navigatorLayout == "guided", self.presentationLevel))
+            if settings.navigatorLayout == "guided" then
+                local text, word, role = addon.UI.FormatCardTitle(quest, self.presentationLevel)
+                title:SetText(text)
+                card.chip:Set(word, role)
+                if word then
+                    card.chip:ClearAllPoints()
+                    card.chip:SetPoint("TOPLEFT", title, "TOPLEFT", math.min(title:GetStringWidth() or 0, title:GetWidth() or 0) + 8, 1)
+                end
+            else
+                title:SetText(FormatQuestTitle(quest, false, self.presentationLevel))
+                card.chip:Set(nil)
+            end
             objective:SetText(objectiveText)
         end
         ShowRouteDetails(routeExpanded == true)
@@ -1166,7 +1197,7 @@ function addon.CreateQuestTracker(settings, actions, version)
         self:UpdateTargetLabel()
         if activeCheckbox.quest then
             local distance = FormatDistance(measurements[activeCheckbox.quest.id])
-            activeDistance:SetText(distance)
+            activeDistance:SetText(settings.navigatorLayout == "guided" and addon.UI.PlainDistance(distance) or distance)
             navigation.distance:SetText(distance)
         end
         for _, row in ipairs(rows) do
@@ -1227,7 +1258,7 @@ function addon.CreateQuestTracker(settings, actions, version)
             local distance = arrived and (quest.readyToTurnIn and L.TurnInAction or L.ArrivedShort)
                 or FormatDistance(latestMeasurements[quest.id])
             if activeDistance:GetText() ~= distance then
-                activeDistance:SetText(distance)
+                activeDistance:SetText(settings.navigatorLayout == "guided" and addon.UI.PlainDistance(distance) or distance)
                 UpdateHeight()
             end
             navigation.distance:SetText(distance)
@@ -1339,6 +1370,8 @@ function addon.CreateQuestTracker(settings, actions, version)
     frame.collapseButton = collapse
     collapse:SetSize(20, 20)
     collapse:SetPoint("TOPRIGHT", -40, -6)
+    if collapse.background then collapse.background:Hide() end
+    if collapse.textLabel then addon.UI.Theme.Bind(collapse.textLabel, "muted", nil, "text") end
     addon.UI.ExpandHitArea(collapse, 4)
     local function UpdateCollapseButton()
         collapse:SetText(settings.collapsed and "+" or "−")
@@ -1562,7 +1595,7 @@ function addon.CreateQuestTracker(settings, actions, version)
     detailExplanation:SetJustifyH("LEFT") detailExplanation:Hide()
     frame.detailExplanation = detailExplanation
     detailPanel.onClose = function()
-        routeExpanded = false disclosure:SetText(settings.navigatorLayout == "guided" and L.BriefWhy or L.DetailsShort)
+        routeExpanded = false disclosure:SetText(settings.navigatorLayout == "guided" and "?" or L.DetailsShort)
     end
     frame.detailPanel = detailPanel
     function frame:OpenDetails()

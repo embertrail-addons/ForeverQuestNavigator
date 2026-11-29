@@ -259,6 +259,23 @@ local function CreateSkipCheckbox(parent, skipQuest)
     return checkbox
 end
 addon.UI.FormatQuestTitle = FormatQuestTitle
+-- Card title in the guided navigator: level in its difficulty colour (no brackets) and the
+-- title; the difficulty word goes into a chip next to it. Returns text, chip word, chip role.
+function addon.UI.FormatCardTitle(quest, playerLevel)
+    local title = quest.title
+    if not title or title == "" then title = L.QuestNumber:format(quest.id) end
+    local level = addon.QuestPrioritizer.GetLevel(quest)
+    local difficulty = addon.QuestPrioritizer.GetDifficulty(quest, playerLevel or (UnitLevel and UnitLevel("player")))
+    local text = title
+    if level then text = (addon.UI.Theme.Text("difficulty_" .. (difficulty or "gray"), tostring(level)) or tostring(level)) .. "  " .. title end
+    if quest.elite or quest.group then text = text .. " |cffffc447+|r" end
+    local settings = addon.SettingsController and addon.SettingsController.settings
+    local word = quest.readyToTurnIn and L.TurnInAction
+        or settings and settings.difficultyWords and difficulty and L["DifficultyShort_" .. difficulty] or nil
+    return text, word, quest.readyToTurnIn and "success" or "difficulty_" .. (difficulty or "gray")
+end
+-- Distances in the guided navigator read calmer without the "~"; tooltips explain the estimate.
+function addon.UI.PlainDistance(text) return text and (text:gsub("^~", "")) or text end
 
 -- Quest step symbols (Blizzard textures available in the classic client).
 local actionIcons = {
