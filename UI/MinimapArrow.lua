@@ -4,7 +4,7 @@ local Arrow = {}
 addon.MinimapArrow = Arrow
 
 -- right/forward: target direction relative to the player's facing (forward = ahead).
--- facing: GetPlayerFacing() radians, counter-clockwise from north.
+-- facing: addon.Client.Facing() radians, counter-clockwise from north.
 -- Returns the angle clockwise from the top of the minimap and the unit offset.
 function Arrow.Place(right, forward, facing, rotating)
     if type(right) ~= "number" or type(forward) ~= "number" or (right == 0 and forward == 0) then return end

@@ -734,8 +734,8 @@ function addon.CreateQuestTracker(settings, actions, version)
                 frame.detailMap:SetHeight(1)
             end
             local target = actions.questTarget and routeQuestID and actions.questTarget(routeQuestID)
-            local position = target and C_Map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(target.mapID, "player")
-            local px, py = position and position.GetXY and position:GetXY()
+            local position = target and addon.Client.MapPosition(target.mapID)
+            local px, py = position and position.x, position and position.y
             local mapHeight = target and frame.detailMap.map:Draw(target.mapID, target, px and {x = px, y = py} or nil)
             frame.detailMap:SetHeight(mapHeight or 1) frame.detailMap:SetShown(mapHeight ~= nil)
             if mapHeight then table.insert(widgets, 1, frame.detailMap) end

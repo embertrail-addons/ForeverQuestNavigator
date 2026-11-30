@@ -73,7 +73,7 @@ end
 function QuestLog.GetXPToNextLevel()
     if not (UnitXP and UnitXPMax) or (IsXPUserDisabled and IsXPUserDisabled())
         or (IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel()) then return end
-    local current, maximum = UnitXP("player"), UnitXPMax("player")
+    local current, maximum = addon.Client.XP(), addon.Client.XPMax()
     if IsPublicNumber(current) and IsPublicNumber(maximum) and current >= 0
         and maximum > current and maximum < math.huge then
         return maximum - current

@@ -141,7 +141,7 @@ local function WallClock() return GetServerTime and GetServerTime() or nil end
 
 local function CaptureSessionXP()
     if S.session and UnitXP and UnitXPMax and UnitLevel then
-        S.session:CaptureXP(UnitLevel("player"), UnitXP("player"), UnitXPMax("player"))
+        S.session:CaptureXP(addon.Client.Level(), addon.Client.XP(), addon.Client.XPMax())
         S.session:Save(SessionTime(), WallClock())
     end
 end
@@ -164,8 +164,8 @@ local function GoalText()
     if not goal then return nil end
     local data = S.session and S.session.data
     local average = data and data.completed > data.unknownRewards and data.questXP / (data.completed - data.unknownRewards) or nil
-    local progress = UnitLevel and UnitXP and UnitXPMax and addon.DailyGoal.Progress(goal, UnitLevel("player"),
-        UnitXP("player"), UnitXPMax("player"), average)
+    local progress = UnitLevel and UnitXP and UnitXPMax and addon.DailyGoal.Progress(goal, addon.Client.Level(),
+        addon.Client.XP(), addon.Client.XPMax(), average)
     return addon.DailyGoal.Describe(goal, progress), progress
 end
 F.GoalText = GoalText
@@ -244,7 +244,7 @@ end
 
 function addon.DescribeQuest(quest, measurement, noRewards)
     local text = addon.Recommendation.Describe(quest, measurement,
-        UnitLevel and UnitLevel("player"), S.routeChains and S.routeChains[quest.id])
+        addon.Client.Level(), S.routeChains and S.routeChains[quest.id])
     if S.settings and S.settings.showQuestXP and not addon.QuestLog.GetTurnInXP(quest) then
         text = text .. "\n" .. L.UnknownXP
     end
@@ -292,7 +292,7 @@ local function BuildDiagnostics()
     local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version")
     local report = addon.Recommendation.BuildReport({
         version = version, questie = addon.ReadQuestieStatus(C_AddOns),
-        playerLevel = UnitLevel and UnitLevel("player"), mapID = S.playerZoneID,
+        playerLevel = addon.Client.Level(), mapID = S.playerZoneID,
         manual = S.manualQuestID ~= nil, objectiveLock = S.objectiveLock ~= nil, held = S.heldQuest ~= nil,
         activeID = active and active.id, quests = S.shownQuests or S.eligibleQuests,
         measurements = S.questMeasurements, reason = shown.reason, route = shown.routeDetails, journeys = S.questJourneys,
@@ -315,7 +315,7 @@ function addon.OpenProblemReport()
     local markers = addon.GetMapMarkerStatus()
     local report = addon.ProblemReport.Build({version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version"),
         quest = quest, marker = measurement and measurement.marker, yards = measurement and measurement.yards,
-        level = UnitLevel and UnitLevel("player"), manual = S.manualQuestID ~= nil,
+        level = addon.Client.Level(), manual = S.manualQuestID ~= nil,
         decision = S.navigationSnapshot and S.navigationSnapshot.decision, questieLoaded = loaded, questieReady = not not integration.IsReady(),
         markerCount = markers.count, tourStops = S.workspace and #S.workspace.plan.stops, errors = addon.ErrorLog.Summary()})
     addon.ShowTextWindow("problemReport", report, L.ProblemReportTitle, L.ProblemReportPrivacy)
@@ -947,7 +947,7 @@ local function UpdateDirection()
     if recovery and recovery.active then
         local m = recovery.ghost and recovery.target and addon.TemporaryDetour.Measure(C_Map, recovery.target)
         if recovery.target and not m then recovery.target.world = nil end
-        local facing = GetPlayerFacing and GetPlayerFacing()
+        local facing = addon.Client.Facing()
         local right, forward = addon.QuestLocation.GetRelativeDirection(m, facing)
         S.tracker:RenderRecovery(recovery, m, right, forward)
         S.tracker:RenderRowDirections(nil)
@@ -975,7 +975,7 @@ local function UpdateDirection()
     local facing
     local inInstance = IsInInstance and IsInInstance()
     if not inInstance and not flight.active and GetPlayerFacing then
-        facing = GetPlayerFacing()
+        facing = addon.Client.Facing()
     end
     local right, forward = addon.QuestLocation.GetRelativeDirection(S.temporaryDetour and S.detourMeasurement or S.activeDirection, facing)
     local active = S.shownQuests and S.shownQuests[1]
@@ -1074,7 +1074,7 @@ local function UpdateDistances(force)
         local performanceStart = addon.Performance:Begin()
         local snapshot = addon.NavigationController.Compute({
             mapAPI = C_Map, mapType = Enum and Enum.UIMapType, questAPI = C_QuestLog,
-            playerLevel = UnitLevel and UnitLevel("player"), questieReady = integration.IsReady(),
+            playerLevel = addon.Client.Level(), questieReady = integration.IsReady(),
             distanceOrder = S.distanceOrder,
             flying = flight.active or S.combatQuestID ~= nil, manual = S.manualQuestID ~= nil or addon.ExcursionPlan.Current(S.insights.excursion) ~= nil, routeChains = S.routeChains,
             onTaxi = flight.active, detour = S.temporaryDetour ~= nil,
@@ -1256,7 +1256,7 @@ RefreshNearbyOffers = function(localMaps, targetMaps, mapType)
     S.insights.offersAt = SessionTime()
     local offers
     if S.settings.showQuestieOffers and S.tracker:IsVisible() and integration.IsReady() and UnitLevel then
-        local level = UnitLevel("player")
+        local level = addon.Client.Level()
         local active = S.shownQuests and GetQuestDestination(S.shownQuests[1].id)
         local offerAnchors = {}
         local plan = S.insights.excursion
@@ -1280,7 +1280,7 @@ RefreshNearbyOffers = function(localMaps, targetMaps, mapType)
     local planStart = addon.Performance:Begin()
     local pickupPlan = addon.PickupPlanning.Build(C_Map, offers, S.eligibleQuests, S.questMeasurements or {},
         S.shownQuests and S.shownQuests[1], S.navigationSnapshot and S.navigationSnapshot.capacity or S.questCapacity,
-        S.navigationSnapshot and S.navigationSnapshot.playerLevel or (UnitLevel and UnitLevel("player")), S.navigationSnapshot and S.navigationSnapshot.feedback,
+        S.navigationSnapshot and S.navigationSnapshot.playerLevel or (addon.Client.Level()), S.navigationSnapshot and S.navigationSnapshot.feedback,
         S.navigationSnapshot and S.navigationSnapshot.chains, mapType, nil, S.navigationSnapshot and S.navigationSnapshot.finishers)
     if offers then
         local fresh
@@ -1391,9 +1391,8 @@ function F.OfferRescanDue()
     if now - last < 5 then return false end
     if now - last >= 30 then return true end
     local mapID = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    local position = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+    local position = mapID and addon.Client.MapPosition(mapID)
     local x, y = position and position.x, position and position.y
-    if position and position.GetXY then x, y = position:GetXY() end
     local previous = S.insights.offersPosition
     if not (x and y) then return true end
     local moved = not previous or previous.mapID ~= mapID or math.abs(previous.x - x) + math.abs(previous.y - y) > .01
@@ -1405,10 +1404,9 @@ end
 function F.RecordHearth()
     local character = ForeverQuestNavigatorCharacterDB
     local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    local position = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+    local position = mapID and addon.Client.MapPosition(mapID)
     if not (character and position) then return end
     local x, y = position.x, position.y
-    if position.GetXY then x, y = position:GetXY() end
     character.hearth = {mapID = mapID, x = x, y = y, name = GetBindLocation and GetBindLocation() or nil}
 end
 
@@ -1590,7 +1588,7 @@ BuildTargetMarkEntries = function()
             npcName = integration.NpcName, memory = S.insights.sharedMemory, L = L})
     end
     -- Danger: elite mobs or mobs three or more levels above the player; told once per quest.
-    local level = UnitLevel and UnitLevel("player")
+    local level = addon.Client.Level()
     local warned = {}
     for _, entry in ipairs(entries) do
         local info = entry.npcID and type(level) == "number" and integration.NpcInfo(entry.npcID)
@@ -1712,7 +1710,7 @@ local function Refresh()
         C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted)
     if S.workspace then S.workspace:Sync(quests, S.skippedQuestIDs) end
     if not S.insights.lastLevel or S.insights.lastLevel <= 0 then
-        local level = UnitLevel and UnitLevel("player")
+        local level = addon.Client.Level()
         if type(level) == "number" and level > 0 then S.insights.lastLevel = level end
     end
     S.questCapacity = addon.QuestCapacity.FromCount(used, C_QuestLog, MAX_QUESTLOG_QUESTS)
@@ -1832,7 +1830,7 @@ local function Refresh()
         for id in pairs(S.skippedQuestIDs or {}) do skipped[#skipped + 1] = id end
         table.sort(skipped)
         local chainKey = integration.StateKey(S.eligibleQuests, C_QuestLog, integration.MapKey(targetMaps) .. ":"
-            .. tostring(UnitLevel and UnitLevel("player")) .. ":" .. table.concat(skipped, ",") .. ":" .. (S.insights.questDataVersion or 0))
+            .. tostring(addon.Client.Level()) .. ":" .. table.concat(skipped, ",") .. ":" .. (S.insights.questDataVersion or 0))
         local cachedChains = S.insights.chainCache
         if cachedChains and cachedChains.key == chainKey and SessionTime() - cachedChains.at < 60 then
             S.routeChains = cachedChains.chains
@@ -1846,7 +1844,7 @@ local function Refresh()
     S.measurableQuestIDs = #measured > 0 and measured or nil
     if not S.measurableQuestIDs then S.objectiveLock = nil end
     if not S.measurableQuestIDs or not TrackingVisible() then
-        local level = UnitLevel and UnitLevel("player")
+        local level = addon.Client.Level()
         local ranked = addon.QuestPrioritizer.RankByDistance(S.eligibleQuests, {}, nil, level)
         step = perf:Begin()
         RenderQuestList(ranked, nil, nil, nil, level, addon.QuestLog.GetXPToNextLevel())
@@ -2155,7 +2153,7 @@ local function ShowTargetReport(questID, isOffer)
             tostring(point.objectiveIndex or "unknown"), tostring(point.accessPoint == true))
     end
     local playerMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    local position = playerMap and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(playerMap, "player")
+    local position = playerMap and addon.Client.MapPosition(playerMap)
     local player = position and { mapID = playerMap, x = position.x, y = position.y }
     local text = table.concat({ "FQN target position feedback", "reportedQuest=" .. tostring(questID),
         "kind=" .. (isOffer and "quest offer" or "accepted quest"),
@@ -2263,7 +2261,7 @@ end
 
 -- Input for the "Next up" page (addon.NextUp.Build): ranked quests first, then the rest of the log.
 function F.NextUpInput()
-    local quests, level = {}, UnitLevel and UnitLevel("player")
+    local quests, level = {}, addon.Client.Level()
     for _, quest in ipairs(S.navigationSnapshot and S.navigationSnapshot.ranked or {}) do quests[#quests + 1] = quest end
     for _, quest in ipairs(S.eligibleQuests or {}) do quests[#quests + 1] = quest end
     -- The rest of the log too (instance and special quests), so counts match the navigator footer.
@@ -2300,8 +2298,8 @@ function F.NextUpInput()
             return destination and destination.target
         end,
         player = function(mapID)
-            local position = C_Map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
-            local x, y = position and position.GetXY and position:GetXY()
+            local position = addon.Client.MapPosition(mapID)
+            local x, y = position and position.x, position and position.y
             if x and y then return {x = x, y = y} end
         end,
         item = function(entry)
@@ -2427,7 +2425,7 @@ end
 
 local function RunSelfTest()
     local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    local position = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+    local position = mapID and addon.Client.MapPosition(mapID)
     local quests = addon.QuestLog.Read(C_QuestLog)
     local text = addon.SelfTest.Run(getfenv and getfenv(1) or _G, {version = AddonVersion(),
         build = GetBuildInfo and select(1, GetBuildInfo()), locale = GetLocale and GetLocale(),
@@ -2469,7 +2467,7 @@ local function AddonLoaded(name)
             pcall(C_ChatInfo.RegisterAddonMessagePrefix, addon.GroupSync.PREFIX)
         end
         addon.SetLanguage(S.settings.language)
-        S.insights.lastLevel = UnitLevel and UnitLevel("player")
+        S.insights.lastLevel = addon.Client.Level()
         addon.UI.Theme.Apply(S.settings.highContrast, S.settings.theme, S.settings.reducedColors)
         addon.UI.Theme.SetColorblind(S.settings.colorblindColors)
         addon.UI.Theme.SetAccent(S.settings.accentColor)

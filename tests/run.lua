@@ -1580,6 +1580,42 @@ test("Arrival time, bag and hearth hints, leftover items, today's forecast, mate
     local _ = frames
 end)
 
+test("Secret client values: every player number may be secret without errors", function()
+    local frames, createFrame, createFont = mockUI()
+    -- A secret value behaves like the client's: comparing or computing with it fails.
+    local secretMeta = {__lt = function() error("compare secret") end, __le = function() error("compare secret") end,
+        __add = function() error("arith secret") end, __sub = function() error("arith secret") end,
+        __mul = function() error("arith secret") end, __div = function() error("arith secret") end,
+        __unm = function() error("arith secret") end}
+    local function Secret() return setmetatable({}, secretMeta) end
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end,
+        issecretvalue = function(value) return getmetatable(value) == secretMeta end,
+        UnitLevel = Secret, UnitXP = Secret, UnitXPMax = Secret, GetPlayerFacing = Secret,
+        GetUnitSpeed = function() return Secret(), Secret() end,
+        C_Map = {GetPlayerMapPosition = function() return {x = Secret(), y = Secret()} end,
+            GetBestMapForUnit = function() return 1429 end} }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local Client = ui.Client
+    equal(Client.Level(), nil) equal(Client.XP(), nil) equal(Client.XPMax(), nil) equal(Client.Facing(), nil)
+    equal(Client.Speed(), nil) equal(Client.RunSpeed(), nil) equal(Client.MapPosition(1429), nil)
+    env.C_Map.GetPlayerMapPosition = function() return Secret() end
+    equal(Client.MapPosition(1429), nil)
+    -- Readers built on top of them stay quiet instead of failing.
+    equal(ui.QuestLog.GetXPToNextLevel(), nil)
+    local bar = ui.UI.Kit.LevelBar(createFrame("Frame"), 100)
+    bar:Update() equal(bar:IsShown(), false)
+    ui.TravelTime.Describe(500, {})
+    equal(ui.Comfort.Seconds(600, 300, Client.Speed()), 120)
+    equal(ui.Comfort.Today({xpPerHour = 6000, seconds = 1800}, nil, Client.Level(), Client.XP(), Client.XPMax(), 300), nil)
+    -- Plain values come through unchanged.
+    env.UnitLevel, env.UnitXP = function() return 20 end, function() return 150 end
+    env.GetUnitSpeed = function() return 7, 7 end
+    env.C_Map.GetPlayerMapPosition = function() return {x = .25, y = .5} end
+    equal(Client.Level(), 20) equal(Client.XP(), 150) equal(Client.Speed(), 7) equal(Client.MapPosition(1429).y, .5)
+    local _ = frames
+end)
+
 test("Milestones, XP buckets, quest kinds, dungeon entrances, coach marks, colours and integrations", function()
     local frames, createFrame, createFont = mockUI()
     local notices = {}

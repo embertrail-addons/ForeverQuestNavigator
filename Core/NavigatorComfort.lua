@@ -11,9 +11,7 @@ function addon.NavigatorComfort.Install(S, F)
     -- Seconds to walk `yards` with the learned pace (mount speed while mounted).
     function F.ArrivalSeconds(yards)
         if S.settings and S.settings.showArrivalTime == false then return end
-        local current
-        if GetUnitSpeed then local ok, speed = pcall(GetUnitSpeed, "player") current = ok and Comfort.Number(speed) and speed or nil end
-        return Comfort.Seconds(yards, S.valueModel and S.valueModel.speed, current)
+        return Comfort.Seconds(yards, S.valueModel and S.valueModel.speed, addon.Client.Speed())
     end
     addon.ArrivalSeconds = F.ArrivalSeconds
 
@@ -33,7 +31,7 @@ function addon.NavigatorComfort.Install(S, F)
     function F.MatesNote(quest)
         if not (quest and IsInGroup and IsInGroup() and UnitName and UnitExists) then return end
         local playerMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-        local own = playerMap and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(playerMap, "player")
+        local own = playerMap and addon.Client.MapPosition(playerMap)
         -- Plain map-size distance: moving positions must not fill the marker world cache.
         local width, height
         if own and C_Map.GetMapWorldSize then width, height = C_Map.GetMapWorldSize(playerMap) end
@@ -52,10 +50,10 @@ function addon.NavigatorComfort.Install(S, F)
                 if fine and type(value) == "boolean" and not (issecretvalue and issecretvalue(value)) then return value end
             end,
             distance = function(unit)
-                local position = sized and C_Map.GetPlayerMapPosition(playerMap, unit)
-                if not position or (issecretvalue and issecretvalue(position)) then return end
+                local position = sized and addon.Client.MapPosition(playerMap, unit)
+                if not position then return end
                 local x, y = position.x, position.y
-                if not (Number(x) and Number(y)) or (x == 0 and y == 0) then return end
+                if x == 0 and y == 0 then return end
                 return math.sqrt(((x - own.x) * width) ^ 2 + ((y - own.y) * height) ^ 2)
             end,
         }, quest.id, 3)
@@ -71,7 +69,7 @@ function addon.NavigatorComfort.Install(S, F)
         local average = known > 0 and data.questXP / known or nil
         local character = ForeverQuestNavigatorCharacterDB
         local forecast = Comfort.Today(session:Summary(F.SessionTime()), character and character.sessionHistory,
-            UnitLevel("player"), UnitXP("player"), UnitXPMax("player"), average)
+            addon.Client.Level(), addon.Client.XP(), addon.Client.XPMax(), average)
         return Comfort.DescribeToday(forecast)
     end
     addon.TodayForecastText = F.TodayText

@@ -152,9 +152,9 @@ local function FormatQuestTitle(quest, colored, playerLevel, omitState)
     local level = addon.QuestPrioritizer.GetLevel(quest)
     local result = level and ("[%d] %s"):format(level, title) or title
     local settings = addon.SettingsController and addon.SettingsController.settings
-    local difficulty = addon.QuestPrioritizer.GetDifficulty(quest, playerLevel or (UnitLevel and UnitLevel("player")))
+    local difficulty = addon.QuestPrioritizer.GetDifficulty(quest, playerLevel or (addon.Client.Level()))
     if colored and level then
-        local difficulty = addon.QuestPrioritizer.GetDifficulty(quest, playerLevel or (UnitLevel and UnitLevel("player")))
+        local difficulty = addon.QuestPrioritizer.GetDifficulty(quest, playerLevel or (addon.Client.Level()))
         local r, g, b = addon.UI.Theme.Color("difficulty_" .. (difficulty or "gray"))
         result = ("|cff%02x%02x%02x[%d]|r %s"):format(math.floor(r * 255), math.floor(g * 255), math.floor(b * 255), level, title)
     end
@@ -171,7 +171,7 @@ local function EnableTitleTooltip(row)
     addon.UI.BindTooltip(row, function(self)
         local quest = self.checkbox and self.checkbox.quest
         local detail = quest and (quest.demoDetails or addon.DescribeQuest and addon.DescribeQuest(quest, self.measurement)
-            or addon.Recommendation.Describe(quest, self.measurement, UnitLevel and UnitLevel("player")))
+            or addon.Recommendation.Describe(quest, self.measurement, addon.Client.Level()))
         if quest then local _, state = addon.QuestState.Read(quest) detail = state .. "\n" .. (detail or "") end
         if self.compact then
             if self.routeDetails and self.routeDetails:GetText() then detail = (detail or "") .. "\n" .. self.routeDetails:GetText() end
@@ -270,7 +270,7 @@ function addon.UI.FormatCardTitle(quest, playerLevel)
     local title = quest.title
     if not title or title == "" then title = L.QuestNumber:format(quest.id) end
     local level = addon.QuestPrioritizer.GetLevel(quest)
-    local difficulty = addon.QuestPrioritizer.GetDifficulty(quest, playerLevel or (UnitLevel and UnitLevel("player")))
+    local difficulty = addon.QuestPrioritizer.GetDifficulty(quest, playerLevel or (addon.Client.Level()))
     local text = title
     if level then text = (addon.UI.Theme.Text("difficulty_" .. (difficulty or "gray"), tostring(level)) or tostring(level)) .. "  " .. title end
     if quest.elite or quest.group then text = text .. " |cffffc447+|r" end

@@ -127,7 +127,7 @@ function addon.NavigatorPlanning.Install(S, F)
         local function Context()
             local log = {}
             for _, quest in ipairs(addon.QuestLog.Read(C_QuestLog) or {}) do log[quest.id] = true end
-            return addon.ZoneAtlas.QuestieSource(C_QuestLog), UnitLevel and UnitLevel("player"), log
+            return addon.ZoneAtlas.QuestieSource(C_QuestLog), addon.Client.Level(), log
         end
         S.atlasRunner = addon.ZoneAtlas.Runner(Context, function(zones, previous)
             for _, zone in ipairs(addon.ZoneAtlas.Finished(previous, zones)) do
@@ -139,7 +139,7 @@ function addon.NavigatorPlanning.Install(S, F)
                 end
             end
             -- Nearly done: point to the next zone of the level plan.
-            local level = UnitLevel and UnitLevel("player")
+            local level = addon.Client.Level()
             for _, zone in ipairs(addon.ZoneAtlas.NearlyDone(previous, zones)) do
                 for _, step in ipairs(addon.ZoneAtlas.LevelPlan(zones, level, level and level + 5, 4)) do
                     if step.zone.id ~= zone.id then
@@ -165,7 +165,7 @@ function addon.NavigatorPlanning.Install(S, F)
         if not runner:Busy() and runner.zones == nil then runner:Invalidate() end
         local source = addon.ZoneAtlas.QuestieSource(C_QuestLog)
         S.chainsPage = addon.ShowChains(function()
-            return {zones = runner.zones, unavailable = not addon.QuestieIntegration.IsReady(), level = UnitLevel and UnitLevel("player")}
+            return {zones = runner.zones, unavailable = not addon.QuestieIntegration.IsReady(), level = addon.Client.Level()}
         end, {zone = function(zone) F.ShowZones(zone.id) end,
             title = function(id) return source and source.field(id, "name") or nil end})
         return S.chainsPage
@@ -180,10 +180,10 @@ function addon.NavigatorPlanning.Install(S, F)
         end
         S.atlasPage = addon.ShowAtlas(function()
             return {zones = runner.zones, unavailable = not addon.QuestieIntegration.IsReady(),
-                level = UnitLevel and UnitLevel("player"), maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60,
+                level = addon.Client.Level(), maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60,
                 player = function(mapID)
-                    local position = mapID and C_Map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
-                    local px, py = position and position.GetXY and position:GetXY()
+                    local position = mapID and addon.Client.MapPosition(mapID)
+                    local px, py = position and position.x, position and position.y
                     if px and py then return {x = px, y = py} end
                 end}
         end, {
@@ -274,7 +274,7 @@ function addon.NavigatorPlanning.Install(S, F)
             area = nil
             for _, candidate in ipairs(planning and planning.areas or {}) do if candidate.entries[1].quest.id == key then area = candidate break end end
         end
-        local options = {api = C_Map, level = UnitLevel and UnitLevel("player"), hidden = S.insights.hiddenOffers,
+        local options = {api = C_Map, level = addon.Client.Level(), hidden = S.insights.hiddenOffers,
             feedback = S.navigationSnapshot and S.navigationSnapshot.feedback,
             excluded = excluded or override and S.insights.excursion and S.insights.excursion.excludedOffers,
             fromPlayer = function(point) local m = addon.TemporaryDetour.Measure(C_Map, point) return m and m.yards end}
@@ -455,7 +455,7 @@ function addon.NavigatorPlanning.Install(S, F)
                 local ok, count = pcall(GetMerchantNumItems)
                 if not ok or type(count) ~= "number" or count < 1 then return end
                 local id = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-                local pos = id and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(id, "player")
+                local pos = id and addon.Client.MapPosition(id)
                 if not pos or (issecretvalue and issecretvalue(pos)) then return end
                 local point = {mapID = id, x = pos.x, y = pos.y}
                 if not addon.TravelSupport.ValidPoint(point) then return end
@@ -647,7 +647,7 @@ function addon.NavigatorPlanning.Install(S, F)
             current = function()
                 if S.temporaryDetour then return S.temporaryDetour end
                 local id = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-                local position = id and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(id, "player")
+                local position = id and addon.Client.MapPosition(id)
                 if position and not (issecretvalue and issecretvalue(position)) then
                     return addon.TemporaryDetour.New(id, position.x, position.y)
                 end

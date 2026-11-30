@@ -140,7 +140,7 @@ end
 
 local function NearestGiver(zone, mapID)
     if not Layer.givers then return end
-    local position = C_Map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+    local position = addon.Client.MapPosition(mapID)
     local best, bestDistance
     for _, giver in ipairs(Layer.givers(zone) or {}) do
         local distance = position and ((giver.x - position.x) ^ 2 + (giver.y - position.y) ^ 2) or 0
@@ -155,7 +155,7 @@ function Layer.Refresh()
     local mapID = shown and map.GetMapID and map:GetMapID()
     local zones = Layer.zones and Layer.zones()
     local filter = Layer.Filter(Layer.settings)
-    local level = UnitLevel and UnitLevel("player")
+    local level = addon.Client.Level()
     -- Nothing changed since the last pass (same map, zoom, data, filter, route): keep the badges.
     local canvas = shown and map.GetCanvas and map:GetCanvas()
     local signature = tostring(mapID) .. ":" .. tostring(zones) .. ":" .. filter .. ":" .. tostring(level) .. ":"

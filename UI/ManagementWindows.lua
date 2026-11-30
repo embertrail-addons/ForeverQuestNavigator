@@ -112,7 +112,7 @@ function addon.ShowSessionDashboard(getSession, now, suggest, goal)
         dashboard.history = Button(dashboard, L.HistoryTitle, 160, function() addon.Commands.Dispatch("session history") end)
         dashboard.history:SetPoint("LEFT", dashboard.copy, "RIGHT", 8, 0)
         dashboard.setGoal = Button(dashboard, L.SessionSetGoal, 180, function()
-            local level = UnitLevel and UnitLevel("player")
+            local level = addon.Client.Level()
             if level then addon.Commands.Dispatch("goal " .. (level + 1)) dashboard:Refresh() end
         end)
         dashboard.setGoal:SetPoint("LEFT", dashboard.history, "RIGHT", 8, 0)

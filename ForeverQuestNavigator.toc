@@ -24,6 +24,7 @@ Locales\itIT.lua
 Locales\ptBR.lua
 Locales\ruRU.lua
 Core\Performance.lua
+Core\Client.lua
 Core\ReleaseNotes.lua
 Core\QuestLog.lua
 Core\QuestPreparation.lua

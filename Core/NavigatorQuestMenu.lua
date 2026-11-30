@@ -150,7 +150,7 @@ function addon.NavigatorQuestMenu.Install(S, F)
                 if chosen.readyToTurnIn or target and target.objectiveIndex then more:CreateButton(L.AdventureCorrectHere, function()
                     if addon.DemoMode.IsActive() or IsInInstance and IsInInstance() then return end
                     local mapID = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-                    local pos = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+                    local pos = mapID and addon.Client.MapPosition(mapID)
                     if pos and not (issecretvalue and issecretvalue(pos)) and addon.AdventureSupport.Correct(S.targetCorrections, chosen,
                         {mapID = mapID, x = pos.x, y = pos.y}, target and target.objectiveIndex) then
                         F.ScheduleRefresh()
@@ -165,7 +165,7 @@ function addon.NavigatorQuestMenu.Install(S, F)
                 access:CreateButton(steps and #steps > 1 and L.ReplaceAccessHere or L.SaveAccessHere, function()
                     if IsInInstance and IsInInstance() then print(L.AccessUnavailable) return end
                     local mapID = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-                    local point = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+                    local point = mapID and addon.Client.MapPosition(mapID)
                     Save(point and {mapID = mapID, x = point.x, y = point.y}, L.SavedAccess)
                 end)
                 if saved then
@@ -173,7 +173,7 @@ function addon.NavigatorQuestMenu.Install(S, F)
                         local before = addon.UndoHistory.Copy(S.savedAccessPoints[questID][key])
                         if IsInInstance and IsInInstance() then print(L.AccessUnavailable) return end
                         local mapID = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-                        local position = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+                        local position = mapID and addon.Client.MapPosition(mapID)
                         local point = position and {mapID = mapID, x = position.x, y = position.y}
                         if not point or not addon.QuestLocation.IsOutdoorMap(C_Map, Enum and Enum.UIMapType, mapID, S.questTargetMaps)
                             or not addon.TravelSupport.AppendAccess(S.savedAccessPoints, questID, target, point, C_Map) then

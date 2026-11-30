@@ -302,7 +302,7 @@ local function BuildChains(mapAPI, api, quests, markers, killMarkers, skipped, m
     local phasing = QuestieLoader:ImportModule("Phasing")
     local _, _, race = UnitRace("player")
     local _, _, class = UnitClass("player")
-    local player = { level = UnitLevel("player"), race = race, class = class }
+    local player = { level = addon.Client.Level(), race = race, class = class }
     local chains = {}
     for _, quest in ipairs(quests) do
         local marker = markers[quest.id] and markers[quest.id][1]

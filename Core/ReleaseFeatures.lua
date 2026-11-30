@@ -23,12 +23,7 @@ end
 function Time.Describe(yards, settings)
     if settings.showTravelTime == false then return end
     local mounted = IsMounted and IsMounted()
-    local speed
-    if GetUnitSpeed then
-        local _, runSpeed = GetUnitSpeed("player")
-        -- The client may hand out the speed as a secret value; never compare those.
-        if type(runSpeed) == "number" and not (issecretvalue and issecretvalue(runSpeed)) then speed = runSpeed end
-    end
+    local speed = addon.Client.RunSpeed()
     local seconds = Time.Estimate(yards, "auto", mounted, speed)
     if not seconds then return end
     return addon.L.TravelTimeEstimate:format(math.floor(seconds / 60), seconds % 60)

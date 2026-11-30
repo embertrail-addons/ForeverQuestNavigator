@@ -282,8 +282,8 @@ function Kit.LevelBar(parent, width)
     bar.fill = Paint(bar:CreateTexture(nil, "ARTWORK"), "accent", 1)
     bar.fill:SetPoint("BOTTOMLEFT", 0, 2) bar.fill:SetHeight(3)
     function bar:Update()
-        local level = UnitLevel and UnitLevel("player")
-        local xp, maximum = UnitXP and UnitXP("player"), UnitXPMax and UnitXPMax("player")
+        local level = addon.Client.Level()
+        local xp, maximum = addon.Client.XP(), addon.Client.XPMax()
         local known = type(level) == "number" and type(xp) == "number" and type(maximum) == "number" and maximum > 0
         self:SetShown(known == true)
         if not known then return end

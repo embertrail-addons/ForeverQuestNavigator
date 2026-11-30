@@ -95,7 +95,7 @@ function addon.NavigatorCommands.Install(S, F)
             local today = Goal.Today(GetServerTime and GetServerTime())
             if text == "" then print("FQN | " .. (F.GoalText() or addon.L.GoalNone)) return end
             if text == "off" or text == "aus" then Goal.Clear(character) print("FQN | " .. addon.L.GoalCleared) return end
-            if Goal.Set(character, text, today, UnitLevel and UnitLevel("player")) then print("FQN | " .. (F.GoalText() or ""))
+            if Goal.Set(character, text, today, addon.Client.Level()) then print("FQN | " .. (F.GoalText() or ""))
             else print("FQN | " .. addon.L.GoalInvalid) end
         end, {args = true})
         Add("fixture", "debug", "CmdFixture", function() F.ShowFixture() end, {advanced = true})

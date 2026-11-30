@@ -4,7 +4,7 @@ addon.PlanningRuntime = {}
 function addon.PlanningRuntime.New(character, settings, actions)
     local function Position()
         local id = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-        local pos = id and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(id, "player")
+        local pos = id and addon.Client.MapPosition(id)
         if not pos or (issecretvalue and issecretvalue(pos))
             or not addon.TemporaryDetour.IsOutdoor(C_Map, Enum and Enum.UIMapType, id) then return end
         local info = C_Map.GetMapInfo(id)
