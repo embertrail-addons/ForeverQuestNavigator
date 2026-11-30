@@ -1506,6 +1506,10 @@ test("Arrival time, bag and hearth hints, leftover items, today's forecast, mate
     equal(Comfort.Seconds(600, 300, 0), 120)
     equal(Comfort.Seconds(600, 300, 14), 600 / 14, "riding beats the learned walking pace")
     equal(Comfort.Seconds(600, nil, nil), nil)
+    -- Secret values from the client are ignored, never compared (comparing them taints FQN).
+    env.issecretvalue = function(value) return value == 14 end
+    equal(Comfort.Seconds(600, 300, 14), 120) equal(Comfort.Seconds(14, 300), nil) equal(Comfort.Number(14), false)
+    env.issecretvalue = nil
     equal(Comfort.FormatSeconds(45), nil) equal(Comfort.FormatSeconds(125), L.EtaMinutes:format(2))
     -- Bags: only before an open collect objective with 2 or fewer free slots.
     local goals = {{type = "monster", finished = false}, {type = "item", finished = false}}

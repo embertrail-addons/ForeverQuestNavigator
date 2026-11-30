@@ -5,7 +5,13 @@ local _, addon = ...
 local Comfort = {}
 addon.Comfort = Comfort
 
-local function Number(value) return type(value) == "number" and value == value and value > -math.huge and value < math.huge end
+-- Secret values (restricted by the client) are never compared: that would fail and taint FQN.
+local function Secret(value) return issecretvalue ~= nil and issecretvalue(value) == true end
+local function Number(value)
+    if type(value) ~= "number" or Secret(value) then return false end
+    return value == value and value > -math.huge and value < math.huge
+end
+Comfort.Number = Number
 
 -- Arrival time in seconds for `yards`. learned: yards per minute learned for this
 -- character (QuestValue model); current: GetUnitSpeed (yards per second) right now.
