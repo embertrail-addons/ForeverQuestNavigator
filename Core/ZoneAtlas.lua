@@ -165,10 +165,16 @@ end
 
 -- Rough difficulty of a zone for the player, for the row dot.
 function Atlas.Difficulty(zone, level)
-    if not (zone.minLevel and level) then return "gray" end
-    if level < zone.minLevel - 2 then return "red" end
-    if level < zone.minLevel then return "orange" end
-    if level > (zone.maxLevel or zone.minLevel) + 3 then return "gray" end
+    local minimum, maximum = zone.minLevel, zone.maxLevel
+    -- No quest levels from Questie (new zones): the zone's own level range.
+    if not minimum and addon.ZoneFacts then
+        local facts = addon.ZoneFacts.Zone(zone)
+        if facts then minimum, maximum = facts.min, facts.max end
+    end
+    if not (minimum and level) then return "gray" end
+    if level < minimum - 2 then return "red" end
+    if level < minimum then return "orange" end
+    if level > (maximum or minimum) + 3 then return "gray" end
     return "green"
 end
 

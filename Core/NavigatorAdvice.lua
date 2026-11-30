@@ -72,9 +72,13 @@ function addon.NavigatorAdvice.Install(S, F)
         for _, zone in ipairs(zones) do
             if not zone.dungeon and (zone.fitting > 0 or (here and zone.id == here.id)) then zone.pickups = F.ZonePickups(zone, source, level) end
         end
+        local faction = UnitFactionGroup and UnitFactionGroup("player")
         local result = Advice.Compare(zones, {level = level, grouped = grouped, current = here and here.id,
-            continent = here and here.continent, logXP = LogXP(zones, level)})
+            continent = here and here.continent, logXP = LogXP(zones, level),
+            hostile = function(zone) return addon.ZoneFacts.Hostile(zone, faction) end})
         result.here = here
+        -- Zones that fit your level but where Questie knows no quests (e.g. new Forever zones).
+        result.uncovered = addon.ZoneFacts.Uncovered(zones, level, faction)
         if result.best then
             local givers = {}
             local take = {}
@@ -125,6 +129,26 @@ function addon.NavigatorAdvice.Install(S, F)
         addon.Notice(L.AdviceCard:format(there, here or "", L.AdviceWhere))
     end
 
+    -- Dungeons whose recommended level fits you now, with the atlas names where known.
+    function F.FittingDungeons(level)
+        local zones = S.atlasRunner and S.atlasRunner.zones or {}
+        local function Name(area)
+            for _, zone in ipairs(zones) do if zone.id == area then return zone.name end end
+        end
+        return addon.ZoneFacts.DungeonsFor(level or addon.Client.Level(), UnitFactionGroup and UnitFactionGroup("player"), Name), Name
+    end
+    -- Level-up: dungeons that newly fit get one card (setting "Suggest better zones").
+    function F.DungeonLevelCard()
+        local level = addon.Client.Level()
+        if not level then return end
+        local previous = S.comfort.dungeonLevel
+        S.comfort.dungeonLevel = level
+        if not previous or level <= previous or S.settings.zoneAdvice == false then return end
+        local _, Name = F.FittingDungeons(level)
+        local fresh = addon.ZoneFacts.NewDungeons(previous, level, UnitFactionGroup and UnitFactionGroup("player"), Name)
+        if #fresh > 0 then addon.Notice(L.DungeonNewFit:format(addon.ZoneFacts.DescribeDungeons(fresh))) end
+    end
+
     -- /fqn where: the whole comparison as text.
     function F.ShowAdvice()
         local result = F.ZoneAdvice()
@@ -138,6 +162,13 @@ function addon.NavigatorAdvice.Install(S, F)
             if there then lines[#lines + 1] = there end
             if result.switch and result.readyHere > 0 then lines[#lines + 1] = L.AdviceFinishHere:format(result.readyHere) end
             if result.switch and result.firstStop then lines[#lines + 1] = L.AdviceFirstStop:format(result.firstStop.count) end
+            if #(result.uncovered or {}) > 0 then
+                local names = {}
+                for index, entry in ipairs(result.uncovered) do
+                    if index <= 4 then names[index] = ("%s (%d-%d)"):format(entry.name, entry.min, entry.max) end
+                end
+                lines[#lines + 1] = L.AdviceUncovered:format(table.concat(names, ", "))
+            end
             lines[#lines + 1] = ""
             for index, value in ipairs(result.ranked) do
                 if index > 6 then break end

@@ -87,3 +87,6 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Zone detail: quests sorted with chips take / if room / group / later / skip; "Guide me" leads to the densest group of quest givers.
 - [ ] Next up, a nearby offer: "Accept? take – good XP" (or the reason to skip).
 - [ ] /fqn where shows the comparison; the setting "Suggest better zones" turns card and footer line off.
+- [ ] Zones page, a zone: subtitle shows "zone 40-50"; a starting zone of the other faction says so.
+- [ ] Riverglades (Flusslande) shows its range 35-45 and a difficulty colour; /fqn where lists fitting zones without Questie quests.
+- [ ] /fqn dungeons starts with "Fits your level now: ..."; a level-up that brings new dungeons shows one card.

@@ -87,7 +87,8 @@ end
 function Advice.Compare(zones, ctx)
     local ranked, current = {}, nil
     for _, zone in ipairs(zones or {}) do
-        if not zone.dungeon and (zone.id == ctx.current or (zone.fitting or 0) > 0 or (ctx.logXP and ctx.logXP[zone.id])) then
+        local hostile = ctx.hostile ~= nil and ctx.hostile(zone)
+        if not zone.dungeon and not hostile and (zone.id == ctx.current or (zone.fitting or 0) > 0 or (ctx.logXP and ctx.logXP[zone.id])) then
             local value = Advice.ZoneValue(zone, ctx)
             if zone.id == ctx.current then current = value end
             if value.quests > 0 then ranked[#ranked + 1] = value end

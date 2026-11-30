@@ -155,7 +155,12 @@ local function Create()
         if not zone then return end
         detail.title:SetText(zone.name)
         local range = Range(zone)
-        detail.subtitle:SetText((zone.continent or "") .. (range ~= "" and (" · " .. L.NextUpLevel .. " " .. range) or ""))
+        -- The zone's own level range and, for starting zones of the other faction, a warning.
+        local facts = addon.ZoneFacts and addon.ZoneFacts.Zone(zone)
+        local faction = self.input and self.input.faction
+        local extra = facts and (" · " .. L.ZoneFactsRange:format(facts.min, facts.max)) or ""
+        if addon.ZoneFacts and addon.ZoneFacts.Hostile(zone, faction) then extra = extra .. " · " .. addon.UI.Theme.Text("warning", L.ZoneHostile) end
+        detail.subtitle:SetText((zone.continent or "") .. (range ~= "" and (" · " .. L.NextUpLevel .. " " .. range) or "") .. extra)
         local y = TOP + 38
         local player = self.input and self.input.player and self.input.player(zone.mapID)
         local mapHeight = zone.mapID and self.map:Draw(zone.mapID, nil, player)

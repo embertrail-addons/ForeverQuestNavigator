@@ -184,6 +184,7 @@ function addon.NavigatorPlanning.Install(S, F)
         S.atlasPage = addon.ShowAtlas(function()
             return {zones = runner.zones, unavailable = not addon.QuestieIntegration.IsReady(),
                 advice = F.ZoneAdvice and S.settings.zoneAdvice ~= false and F.ZoneAdvice() or nil,
+                faction = UnitFactionGroup and UnitFactionGroup("player"),
                 pickups = F.PickupAdvice,
                 level = addon.Client.Level(), maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60,
                 player = function(mapID)

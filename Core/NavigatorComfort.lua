@@ -275,6 +275,7 @@ function addon.NavigatorComfort.Install(S, F)
         elseif not resting then S.comfort.innHinted = nil end
         F.TimerHints()
         F.EventQuestHints()
+        if F.DungeonLevelCard then F.DungeonLevelCard() end
         -- Quest log just became full: name the quests you could most easily give up.
         local full = S.questCapacity and S.questCapacity.full == true
         if full and not S.comfort.logWasFull and S.settings.cleanupHint ~= false then
@@ -330,6 +331,12 @@ function addon.NavigatorComfort.Install(S, F)
     end
     function F.ShowDungeonPrep()
         local lines = Comfort.DescribeDungeonPrep(F.DungeonPrep())
+        -- Dungeons that fit your level now (recommended levels), first.
+        local fitting = F.FittingDungeons and F.FittingDungeons()
+        if fitting and #fitting > 0 then
+            table.insert(lines, 1, L.DungeonFitLine:format(addon.ZoneFacts.DescribeDungeons(fitting)))
+            if #lines > 1 then table.insert(lines, 2, "") end
+        end
         addon.ShowTextWindow("dungeonprep", #lines > 0 and table.concat(lines, "\n") or L.DungeonPrepNone, L.DungeonPrepTitle, L.DungeonPrepHelp)
     end
 

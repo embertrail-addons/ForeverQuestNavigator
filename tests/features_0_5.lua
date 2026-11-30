@@ -174,4 +174,45 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(stop.count, 3) equal(stop.mapID, 1)
         equal(Advice.FirstStop({}), nil)
     end)
+
+    test("Zone facts: level ranges, faction, new Forever zones by name and dungeons for your level", function()
+        local ui, env = Load()
+        local Facts, Advice = ui.ZoneFacts, ui.ZoneAdvice
+        -- Known zones by area ID; new Forever zones by English or German name.
+        equal(Facts.Zone({id = 440}).min, 40) equal(Facts.Zone({id = 440}).faction, nil)
+        equal(Facts.Zone({id = 11}).faction, "Alliance")
+        equal(Facts.Zone({id = 99999, name = "Flusslande"}).min, 35)
+        equal(Facts.Zone({id = 99999, name = "Riverglades"}).max, 45)
+        equal(Facts.Zone({id = 99999, name = "Nowhere"}), nil)
+        -- Hostile: starting and early zones of the other faction only.
+        equal(Facts.Hostile({id = 11}, "Horde"), true) equal(Facts.Hostile({id = 11}, "Alliance"), false)
+        equal(Facts.Hostile({id = 440}, "Horde"), false)
+        -- Zones that fit but have no quests in Questie's data.
+        local zones = {{id = 440, name = "Tanaris", fitting = 9, available = {{}}}, {id = 357, name = "Feralas", fitting = 0, available = {}},
+            {id = 7001, name = "Flusslande", fitting = 0, available = {}}}
+        local uncovered = Facts.Uncovered(zones, 42, "Alliance")
+        local names = {}
+        for _, entry in ipairs(uncovered) do names[#names + 1] = entry.name end
+        assert(table.concat(names, ","):find("Flusslande", 1, true)) assert(table.concat(names, ","):find("Feralas", 1, true))
+        assert(not table.concat(names, ","):find("Tanaris", 1, true), "zones with quests are covered")
+        -- The advice leaves out the other faction's zones.
+        local wetlands = {id = 11, name = "Wetlands", continent = "EK", fitting = 9, pickups = {}}
+        for index = 1, 9 do wetlands.pickups[index] = {id = index, level = 25, xp = 2000} end
+        local result = Advice.Compare({wetlands}, {level = 25, hostile = function(zone) return Facts.Hostile(zone, "Horde") end})
+        equal(result.best, nil)
+        equal(Advice.Compare({wetlands}, {level = 25}).best.zone.name, "Wetlands")
+        -- Dungeons for your level, faction-specific levels, German names of new dungeons.
+        local fitting = Facts.DungeonsFor(44, "Alliance")
+        local list = Facts.DescribeDungeons(fitting)
+        assert(list:find("Zul'Farrak (44)", 1, true)) assert(list:find("Uldaman (42)", 1, true))
+        assert(Facts.DescribeDungeons(Facts.DungeonsFor(44, "Horde")):find("Zul'Farrak (45)", 1, true))
+        equal(#Facts.NewDungeons(43, 45, "Alliance"), 0, "Zul'Farrak and Sunken Temple fit already at 43")
+        equal(Facts.DescribeDungeons(Facts.NewDungeons(45, 46, "Alliance")), "Alcaz Prison (48), Maraudon (48)")
+        env.GetLocale = function() return "deDE" end
+        assert(Facts.DescribeDungeons(Facts.DungeonsFor(46, "Alliance")):find("Gefängnis von Alcaz", 1, true))
+        env.GetLocale = function() return "enUS" end
+        -- Difficulty falls back to the zone range when Questie has no quest levels.
+        equal(ui.ZoneAtlas.Difficulty({id = 7001, name = "Flusslande"}, 40), "green")
+        equal(ui.ZoneAtlas.Difficulty({id = 7001, name = "Flusslande"}, 30), "red")
+    end)
 end

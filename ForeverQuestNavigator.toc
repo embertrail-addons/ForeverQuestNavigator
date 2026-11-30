@@ -89,6 +89,7 @@ Core\TrackerPresentation.lua
 Core\NextUp.lua
 Core\ZoneAtlas.lua
 Core\ZoneAdvice.lua
+Core\ZoneFacts.lua
 Core\QuestShare.lua
 Core\Milestones.lua
 Core\Integrations.lua
