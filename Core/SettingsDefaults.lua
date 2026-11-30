@@ -38,7 +38,7 @@ function Defaults.Normalize(settings, limits, isNew)
         "showRewardComparison", "showTravelTime", "adaptiveLayout", "showLevelHints", "useQuestieKillLocations",
         "showQuestieOffers", "showDirectionArrow", "showScreenArrow", "showQuestXP", "difficultyWords",
         "rememberNavigation", "showRouteLine", "iconLabels", "allGoals", "nameplateMarks", "quietInstances", "questSounds", "groupSync", "toastNotices",
-        "compactWhileMounted", "showArrivalTime", "bagWarning", "leftoverItems", "hearthHint"}) do
+        "compactWhileMounted", "showArrivalTime", "bagWarning", "leftoverItems", "hearthHint", "suppliesHint", "cleanupHint"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",

@@ -135,4 +135,51 @@ return function(test, addon, equal)
         local shared = Average(200, function() addon.TargetMarks.SharedCounts(relations, quests) end)
         assert(shared < 3, ("Shared mob counts took %.2f ms"):format(shared))
     end)
+    test("New hot paths stay within time budgets: zone atlas, map badges, cleanup, dungeon preparation", function()
+        -- A zone with 200 quests, 60 zones on a continent, a full log and a group of four.
+        local fields = {}
+        local ids = {}
+        for id = 1, 200 do
+            ids[id] = true
+            fields[id] = {questLevel = 10 + id % 30, requiredLevel = 8 + id % 30, name = "Quest " .. id}
+        end
+        local source = {quests = function() return ids end, field = function(id, name) return fields[id] and fields[id][name] end,
+            doable = function(id) return id % 3 ~= 0 end, completed = function(id) return id % 5 == 0 end,
+            dungeon = function() return false end, uiMap = function(area) return 1400 + area end}
+        local log = {[7] = true, [11] = true}
+        local zone
+        local build = Average(20, function() zone = addon.ZoneAtlas.Zone(source, 1, "Big zone", 0, 20, log) end)
+        assert(zone.total == 200) assert(build < 25, ("Building one zone took %.2f ms"):format(build))
+        local zones = {}
+        for index = 1, 60 do
+            zones[index] = {id = index, name = "Zone " .. index, fitting = index % 9, inLog = index % 4, mapID = 1400 + index,
+                minLevel = index % 50, maxLevel = index % 50 + 8, available = {}, dungeon = index % 10 == 0,
+                ids = {[index] = true, [index + 1] = true}, logList = {{id = index}}}
+        end
+        local route = {[1410] = true, [1420] = true}
+        local pick = Average(200, function() addon.AtlasMapLayer.Pick(zones, "fit", 25, route) end)
+        assert(pick < 2, ("Map badge selection took %.2f ms"):format(pick))
+        local plan = Average(100, function() addon.ZoneAtlas.LevelPlan(zones, 20, 30, 6) end)
+        assert(plan < 3, ("Level plan took %.2f ms"):format(plan))
+        local quests, measurements = FullLog()
+        local cleanup = Average(200, function()
+            addon.Comfort.Cleanup(quests, function(quest)
+                local measured = measurements[quest.id]
+                return {difficulty = quest.level < 30 and "gray" or "green", yards = measured and measured.yards, xp = quest.xp}
+            end, 5)
+        end)
+        assert(cleanup < 2, ("Cleanup suggestions took %.2f ms"):format(cleanup))
+        local members = {}
+        for index = 1, 4 do
+            local set = {}
+            for id = 1, 40 do set[id * index] = true end
+            members["Member" .. index] = set
+        end
+        local dungeons = {}
+        for _, candidate in ipairs(zones) do if candidate.dungeon then dungeons[#dungeons + 1] = candidate end end
+        local prep = Average(200, function() addon.Comfort.DungeonPrep(dungeons, members) end)
+        assert(prep < 2, ("Dungeon preparation took %.2f ms"):format(prep))
+        -- Visible in the CI log, so slow trends show up before a budget fails.
+        print(("PERF zone=%.2fms badges=%.3fms plan=%.3fms cleanup=%.3fms dungeons=%.3fms"):format(build, pick, plan, cleanup, prep))
+    end)
 end

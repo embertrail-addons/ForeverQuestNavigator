@@ -238,6 +238,12 @@ function addon.SettingsController.Register(context)
     local hearthHint = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_HEARTH_HINT", "hearthHint", settings,
         Settings.VarType.Boolean, L.HearthHintSetting, true)
     Checkbox(category, hearthHint, L.HearthHintHelp)
+    local supplies = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_SUPPLIES_HINT", "suppliesHint", settings,
+        Settings.VarType.Boolean, L.SuppliesHint, true)
+    Checkbox(category, supplies, L.SuppliesHintHelp)
+    local cleanup = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_CLEANUP_HINT", "cleanupHint", settings,
+        Settings.VarType.Boolean, L.CleanupHint, true)
+    Checkbox(category, cleanup, L.CleanupHintHelp)
     local minimapStatus = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_MINIMAP_STATUS", "minimapStatus", settings,
         Settings.VarType.Boolean, L.MinimapStatus, false)
     minimapStatus:SetValueChangedCallback(function(_, value) if not value and addon.MinimapStatus then addon.MinimapStatus.Set(nil) end ScheduleRefresh() end)

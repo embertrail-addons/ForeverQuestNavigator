@@ -1616,6 +1616,73 @@ test("Secret client values: every player number may be secret without errors", f
     local _ = frames
 end)
 
+test("Feature check, supplies, timers, event quests, death advice, cleanup, dungeons, group search, alts and week", function()
+    local frames, createFrame, createFont = mockUI()
+    local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+        GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end }, { __index = _G })
+    local ui = loadAddon(env, false)
+    local L, Comfort = ui.L, ui.Comfort
+    -- Feature check: counts and hints for open points.
+    local text, open = ui.SelfTest.Features({version = "0.4.1", questie = true, zones = 42, mapLayer = true,
+        smartKey = "F", speed = 410, level = true, xp = true, facing = true, position = true, errors = 0, groupSync = true})
+    equal(open, 0) assert(text:find(L.CheckSummary:format("0.4.1", 8, 0), 1, true))
+    text, open = ui.SelfTest.Features({version = "0.4.1", errors = 3})
+    equal(open, 8) assert(text:find(L.CheckSmartKeyHint, 1, true)) assert(text:find(L.CheckErrorsHint, 1, true))
+    -- Errors are counted per version (with repeats).
+    ui.ErrorLog.Attach({})
+    ui.ErrorLog.Record("refresh", "boom", nil, "0.4.0") ui.ErrorLog.Record("refresh", "boom", nil, "0.4.0")
+    ui.ErrorLog.Record("tick", "other", nil, "0.3.0")
+    equal(ui.ErrorLog.CountFor("0.4.0"), 2) equal(ui.ErrorLog.CountFor("0.4.1"), 0)
+    -- Supplies: food always, drink for mana users, ammunition for hunters.
+    equal(Comfort.Supplies({food = 2, drink = 1}, {drink = true}), L.SuppliesLow:format(L.SupplyFood:format(2) .. ", " .. L.SupplyDrink:format(1)))
+    equal(Comfort.Supplies({food = 20, drink = 1}, {}), nil, "warriors need no drink")
+    equal(Comfort.Supplies({food = 20, ammo = 150}, {ammo = true}), L.SuppliesLow:format(L.SupplyAmmo:format(150)))
+    equal(Comfort.Supplies({food = 20, drink = 20, ammo = 800}, {drink = true, ammo = true}), nil)
+    -- Timed quests.
+    equal(Comfort.Clock(754), "12:34") equal(Comfort.Clock(5), "0:05")
+    equal(Comfort.TimerStage(900), 0) equal(Comfort.TimerStage(240), 1) equal(Comfort.TimerStage(30), 2)
+    -- Event / escort quests from Questie's special flags (bit 2).
+    equal(Comfort.IsEventQuest(2), true) equal(Comfort.IsEventQuest(3), true) equal(Comfort.IsEventQuest(1), false)
+    equal(not Comfort.IsEventQuest(nil), true)
+    -- Death: only a long corpse run gets advice; below level 10 without resurrection sickness.
+    equal(Comfort.DeathAdvice(300, 40, 30), nil)
+    equal(Comfort.DeathAdvice(1500, 180, 30), L.DeathAdvice:format(3))
+    equal(Comfort.DeathAdvice(1500, 180, 8), L.DeathAdviceLow:format(3))
+    -- Cleanup: grey and far first; ready and pinned quests are never suggested.
+    local quests = {{id = 1, title = "Old"}, {id = 2, title = "Far"}, {id = 3, title = "Ready", readyToTurnIn = true}, {id = 4, title = "Pinned"}, {id = 5, title = "Good"}}
+    local facts = {[1] = {difficulty = "gray", yards = 300, xp = 90}, [2] = {difficulty = "green", yards = 5000, xp = 150},
+        [3] = {difficulty = "gray"}, [4] = {difficulty = "gray", pinned = true}, [5] = {difficulty = "green", yards = 200, xp = 900}}
+    local list = Comfort.Cleanup(quests, function(quest) return facts[quest.id] end)
+    equal(#list, 2) equal(list[1].quest.id, 1) equal(list[2].quest.id, 2)
+    equal(Comfort.DescribeCleanup(list)[1], "Old (" .. L.CleanupGray .. ", " .. L.CleanupLowXP .. ")")
+    -- Dungeon preparation: you, synced or checked members, pickups.
+    local dungeons = {{name = "The Deadmines", ids = {[10] = true, [11] = true, [12] = true}, logList = {{id = 10}},
+        available = {{id = 12, title = "Red Silk"}}}, {name = "Wailing Caverns", ids = {[20] = true}, logList = {}, available = {}}}
+    local prep = Comfort.DungeonPrep(dungeons, {Anna = {[10] = true, [11] = true}, Ben = {[99] = true}})
+    equal(#prep, 1) equal(prep[1].mine, 1) equal(prep[1].members[1].name, "Anna") equal(prep[1].members[1].count, 2)
+    local lines = Comfort.DescribeDungeonPrep(prep)
+    equal(lines[1], "The Deadmines: " .. L.DungeonPrepYou:format(1) .. " · Anna 2")
+    equal(lines[2], "   " .. L.DungeonPrepPickups:format(1, "Red Silk"))
+    -- Group search text for the chat box.
+    equal(Comfort.GroupSearchText({id = 7, level = 30, title = "The Crone"}, 1, 3), L.GroupSearchProgress:format("[30] The Crone", 1, 3))
+    equal(Comfort.GroupSearchText({id = 7, level = 30, title = "The Crone"}), L.GroupSearchPlain:format("[30] The Crone"))
+    -- Alts: current character first, then by level; age for the others.
+    local now = 100 * 86400
+    local alts = Comfort.DescribeCharacters({["A-R"] = {name = "Alt", class = "Mage", level = 20, updated = now - 3 * 86400},
+        ["M-R"] = {name = "Main", class = "Warrior", level = 40, zone = "Desolace", quests = 18, hearth = "Nijel's Point", goal = 41, updated = now}}, now, "A-R")
+    equal(alts[1], "Alt (Mage) · " .. L.AltLevel:format(20))
+    equal(alts[2], "Main (Warrior) · " .. L.AltLevel:format(40) .. " · Desolace · " .. L.AltQuests:format(18) .. " · "
+        .. L.AltHearth:format("Nijel's Point") .. " · " .. L.AltGoal:format(41) .. " · " .. L.AltToday)
+    -- Week: daily turn-ins of the last seven days and sessions that ended in them.
+    local week = Comfort.Week({{ended = now - 86400, seconds = 7200, xp = 30000, levels = 2, zone = "Desolace"},
+        {ended = now - 20 * 86400, seconds = 9000, xp = 1, levels = 1, zone = "Old"}}, {[100] = 12, [99] = 3, [90] = 50}, 100)
+    equal(week.quests, 15) equal(week.seconds, 7200) equal(week.levels, 2) equal(#week.daily, 7) equal(week.daily[7].quests, 12)
+    local described = Comfort.DescribeWeek(week)
+    assert(described:find(L.WeekTotals:format(15, 2, 0, 2, 30000), 1, true)) assert(described:find(L.WeekZones:format("Desolace"), 1, true))
+    assert(not described:find("[^|]|[^|]"), "single | would be a WoW escape")
+    local _ = frames
+end)
+
 test("Milestones, XP buckets, quest kinds, dungeon entrances, coach marks, colours and integrations", function()
     local frames, createFrame, createFont = mockUI()
     local notices = {}
@@ -1923,6 +1990,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                     bagWarning = "FOREVERQUESTNAVIGATOR_BAG_WARNING", leftoverItems = "FOREVERQUESTNAVIGATOR_LEFTOVER_ITEMS",
                     hearthHint = "FOREVERQUESTNAVIGATOR_HEARTH_HINT", minimapStatus = "FOREVERQUESTNAVIGATOR_MINIMAP_STATUS",
                     accentColor = "FOREVERQUESTNAVIGATOR_ACCENT",
+                    suppliesHint = "FOREVERQUESTNAVIGATOR_SUPPLIES_HINT", cleanupHint = "FOREVERQUESTNAVIGATOR_CLEANUP_HINT",
                 })[key])
                 local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                     fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
@@ -1983,6 +2051,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                     bagWarning = "Warn about full bags", leftoverItems = "Name leftover quest items",
                     hearthHint = "Hearthstone hint at inns", minimapStatus = "Status under the minimap",
                     accentColor = "Accent colour",
+                    suppliesHint = "Supplies check when leaving town", cleanupHint = "Cleanup tip when the quest log is full",
                 })[key])
                 local expectedDefault = true
                 if key == "repeatablePolicy" then expectedDefault = "show" end

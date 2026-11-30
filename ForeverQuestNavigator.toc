@@ -157,5 +157,7 @@ Core\EventController.lua
 Core\NavigatorCommands.lua
 Core\NavigatorQuestMenu.lua
 Core\NavigatorPlanning.lua
+Core\NavigatorHints.lua
+Core\NavigatorHub.lua
 Core\NavigatorComfort.lua
 Core\Bootstrap.lua

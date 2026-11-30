@@ -57,3 +57,15 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Setting "Status under the minimap": small card with target, distance and arrival time, also with the navigator closed.
 - [ ] Setting "Accent colour": Frost/Nature/Arcane/Ember recolour bars and highlights; "From the design" restores.
 - [ ] Continent map: badges are small; left-click on a badge opens the zone map, right-click shows the zone in FQN.
+
+## 0.4.1 additions
+- [ ] /fqn check lists FQN's features with OK or a tip; no Lua error.
+- [ ] Leaving a city or inn with few food/drink (mana class) or ammunition (hunter): supplies card once.
+- [ ] Timed quest: "Time left: m:ss" in the navigator; warning cards at 5 and 1 minute.
+- [ ] Accepting an escort or event quest: one hint card.
+- [ ] Releasing far from the corpse: one card about the spirit healer.
+- [ ] Quest log becomes full: card with the quests easiest to give up; /fqn cleanup shows the list.
+- [ ] In a group with shared dungeon quests: one card; /fqn dungeons shows who needs what and pickups.
+- [ ] Quest menu of an elite/group quest: "Group search text" opens the chat box with the text (not sent).
+- [ ] /fqn alts lists your characters after logging in with each; /fqn week shows the last seven days.
+- [ ] With /console scriptErrors 1: no Lua error while riding, in instances or in groups.
