@@ -454,6 +454,7 @@ addon.RegisterLocale("frFR", "Français", {
     HubHelpBody = "En jeu\nVotre quête active et ses objectifs restent dans le suivi. Cliquez sur une quête pour ouvrir la carte ; clic droit pour les actions.\n\nPlanification\nTrouvez des quêtes, créez une tournée ou comparez les suggestions automatiques. Un plan ne démarre que sur demande.\n\nRéglages\nLa première page montre l'essentiel. Recherchez parmi toutes les options ou ouvrez les réglages avancés.\n\nProblèmes\nCopiez un rapport minimal, ajoutez les étapes pour reproduire et partagez-le vous-même. /fqn levels ouvre les changements de niveau récents.",
     HubHelpTitle = "Aide et assistance",
     HubHistory = "Activité",
+    ZoneCity = "capitale",
     MapUnavailable = "La carte du monde n'a pas d'image pour cet endroit.",
     HubAdvice = "Où ensuite",
     AdvicePlanTitle = "Comment faire",

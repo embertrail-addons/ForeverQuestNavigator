@@ -14,6 +14,7 @@ local page
 -- otherwise turn Mulgore into "2-60". Else the span of its quest levels.
 local function Range(zone)
     local facts = addon.ZoneFacts and not zone.dungeon and addon.ZoneFacts.Zone(zone)
+    if facts and facts.city then return addon.L.ZoneCity end
     local minimum, maximum = zone.minLevel, zone.maxLevel
     if facts then minimum, maximum = facts.min, facts.max end
     if not minimum then return "" end
@@ -175,7 +176,8 @@ local function Create()
         local faction = self.input and self.input.faction
         local extra = ""
         if addon.ZoneFacts and addon.ZoneFacts.Hostile(zone, faction) then extra = extra .. " · " .. addon.UI.Theme.Text("warning", L.ZoneHostile) end
-        detail.subtitle:SetText((zone.continent or "") .. (range ~= "" and (" · " .. L.NextUpLevel .. " " .. range) or "") .. extra)
+        local rangeText = range == L.ZoneCity and range or (L.NextUpLevel .. " " .. range)
+        detail.subtitle:SetText((zone.continent or "") .. (range ~= "" and (" · " .. rangeText) or "") .. extra)
         local y = TOP + 38
         local player = self.input and self.input.player and self.input.player(zone.mapID)
         local mapHeight = zone.mapID and self.map:Draw(zone.mapID, nil, player)
@@ -342,7 +344,8 @@ local function Create()
             local dungeonGroup = zone and zone.dungeon and self:DungeonGroup(zone)
             local groupText = dungeonGroup and #dungeonGroup.members > 0 and ("  " .. addon.UI.Theme.Text("xp", L.DungeonGroupShort:format(#dungeonGroup.members))) or ""
             slot.row:Set(zone and {id = zone.id, zone = zone, difficulty = Atlas.Difficulty(zone, level),
-                level = zone.minLevel,
+                -- Dungeons: recommended level; zones: where the zone starts (not its lowest quest).
+                level = zone.dungeon and recommended or (Facts and Facts.StartLevel(zone) or zone.minLevel),
                 title = zone.name .. "  " .. addon.UI.Theme.Text("muted", zone.dungeon and "" or Range(zone)) .. groupText,
                 chip = zone.dungeon and recommended and L.DungeonLevelChip:format(recommended)
                     or zone.id == recommendedZone and L.AdviceChip or available > 0 and L.AtlasAvailableChip:format(available) or nil,

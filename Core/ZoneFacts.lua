@@ -22,6 +22,10 @@ Facts.zones = {
     [490] = {48, 55, N}, [1377] = {55, 60, N}, [41] = {50, 60, N}, [618] = {55, 60, N}, [28] = {51, 58, N},
     [139] = {53, 60, N}, [361] = {48, 55, N}, [46] = {50, 58, N},
 }
+-- Capital cities (area ID -> faction): no leveling range; their quests span all levels
+-- (class, profession, follow-ups), which made the quest span read like "12-60".
+Facts.cities = {[1637] = H, [1638] = H, [1497] = H, [1519] = A, [1537] = A, [1657] = A}
+
 -- Forever zones without a known area ID: {name, min, max, names = other client names}.
 -- Riverglades is "Flusslande" on German clients (quests from level 33, sub-zones 36-44).
 Facts.extra = {
@@ -60,9 +64,20 @@ function Facts.Zone(zone)
     if not zone then return end
     local known = Facts.zones[zone.id]
     if known then return {min = known[1], max = known[2], faction = known[3]} end
+    local city = Facts.cities[zone.id]
+    if city then return {city = true, faction = city} end
     for _, extra in ipairs(Facts.extra) do
         if Matches(extra, zone.name) then return {min = extra.min, max = extra.max} end
     end
+end
+
+-- First level of a zone for list rows: its own range where known, else the lowest
+-- quest level; nil for capital cities.
+function Facts.StartLevel(zone)
+    local facts = Facts.Zone(zone)
+    if facts and facts.city then return nil end
+    if facts and facts.min then return facts.min end
+    return zone and zone.minLevel
 end
 
 -- The zone belongs to the other faction (only starting and early zones do).

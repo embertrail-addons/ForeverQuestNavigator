@@ -184,6 +184,12 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(Facts.Zone({id = 99999, name = "Flusslande"}).min, 35)
         equal(Facts.Zone({id = 99999, name = "Riverglades"}).max, 45)
         equal(Facts.Zone({id = 99999, name = "Nowhere"}), nil)
+        -- Capitals have no leveling range; rows start at the zone's own range, not its lowest quest.
+        equal(Facts.Zone({id = 1637}).city, true) equal(Facts.Zone({id = 1637}).faction, "Horde")
+        equal(Facts.StartLevel({id = 1637, minLevel = 12}), nil)
+        equal(Facts.StartLevel({id = 440, minLevel = 38}), 40)
+        equal(Facts.StartLevel({id = 4242, minLevel = 17}), 17)
+        equal(Facts.Hostile({id = 1519}, "Horde"), true)
         -- Hostile: starting and early zones of the other faction only.
         equal(Facts.Hostile({id = 11}, "Horde"), true) equal(Facts.Hostile({id = 11}, "Alliance"), false)
         equal(Facts.Hostile({id = 440}, "Horde"), false)
