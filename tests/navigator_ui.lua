@@ -638,6 +638,12 @@ return function(test, equal, near, mockUI, loadAddon)
         -- Riding: only arrow, target and distance; the board comes back after dismounting.
         tracker:SetMountedView(true) equal(tracker.nextBoard:IsShown(), false)
         tracker:SetMountedView(false) assert(tracker.nextBoard:IsShown())
+        -- Switching the view by hand while riding shows it right away, for the rest of the ride.
+        tracker:SetMountedView(true) equal(tracker.nextBoard:IsShown(), false)
+        tracker:SetNavigatorView("goal") tracker:SetNavigatorView("all") assert(tracker.nextBoard:IsShown())
+        tracker:SetMountedView(true) assert(tracker.nextBoard:IsShown(), "still the chosen view on this ride")
+        tracker:SetMountedView(false) tracker:SetMountedView(true) equal(tracker.nextBoard:IsShown(), false)
+        tracker:SetMountedView(false)
         -- Instances: quiet like combat, faded, and no separate screen arrow.
         tracker:SetInstanceView(true) equal(tracker.nextBoard:IsShown(), false)
         equal(tracker.alpha, .45) equal(tracker.navigation:IsShown(), false)

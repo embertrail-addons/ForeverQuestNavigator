@@ -147,6 +147,7 @@ function addon.CreateQuestTracker(settings, actions, version)
     local flightMode, flightStatus = false, nil
     local combatMode = false
     local mountedMode = false
+    local mountedDismissed = false
     local instanceMode = false
     local function IsQuiet() return flightMode or combatMode or instanceMode or mountedMode end
     local function IsNarrow() return settings.adaptiveLayout ~= false and frame:GetWidth() / ((settings.fontPercent or 100) / 100) < 340 end
@@ -1530,6 +1531,8 @@ function addon.CreateQuestTracker(settings, actions, version)
     -- Riding: only arrow, target and distance; details come back after dismounting.
     function frame:SetMountedView(mounted)
         mounted = mounted == true
+        if not mounted then mountedDismissed = false end
+        if mountedDismissed then mounted = false end
         if mountedMode == mounted then return end
         mountedMode = mounted
         if lastRender then self:Render(unpack(lastRender, 1, 17)) end
@@ -1729,6 +1732,12 @@ function addon.CreateQuestTracker(settings, actions, version)
         end
         settings.navigatorView, settings.collapsed, expandedGoals = view, view == "goal", false
         finishedExpanded = false
+        -- Switching by hand while riding shows the chosen view right away (until dismounting).
+        if mountedMode then
+            mountedMode, mountedDismissed = false, true
+            if lastRender then self:Render(unpack(lastRender, 1, 17)) end
+            self:RenderNearbyOffers(lastOffers, lastOfferXP)
+        end
         UpdateCollapseButton() UpdateHeight()
     end
     frame.UpdateNavigatorLayout = UpdateHeight
@@ -1740,6 +1749,7 @@ function addon.CreateQuestTracker(settings, actions, version)
     header:SetScript("OnMouseUp", function(self, button)
         if button ~= "RightButton" or not (MenuUtil and MenuUtil.CreateContextMenu) then return end
         local function ViewChoices(menu)
+            if menu.CreateTitle then menu:CreateTitle(L.NavigatorView) end
             for _, value in ipairs({"goal", "all"}) do
                 local key = value
                 menu:CreateRadio(L["NavigatorView_" .. key], function() return (settings.navigatorView or "all") == key end,
@@ -1747,8 +1757,10 @@ function addon.CreateQuestTracker(settings, actions, version)
             end
         end
         if activeCheckbox.quest and actions.openQuestMenu then
-            actions.openQuestMenu(self, activeCheckbox.quest.id, false, function(menu, Submenu)
-                ViewChoices(Submenu(menu, L.NavigatorView))
+            -- Focus / Overview at the top of the quest menu, as before 0.4.0.
+            actions.openQuestMenu(self, activeCheckbox.quest.id, false, function(menu)
+                ViewChoices(menu)
+                if menu.CreateDivider then menu:CreateDivider() end
             end)
             return
         end

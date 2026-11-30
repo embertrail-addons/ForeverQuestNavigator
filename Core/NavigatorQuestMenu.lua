@@ -55,6 +55,8 @@ function addon.NavigatorQuestMenu.Install(S, F)
         MenuUtil.CreateContextMenu(owner, function(_, menu)
             menu:CreateTitle(L.QuestActionsMenu)
             menu:SetScrollMode(260)
+            -- Entries of the place the menu was opened from come first (e.g. the navigator view).
+            if extra then extra(menu, Submenu) end
             menu:CreateButton(L.OpenQuestMap, function() if isOffer then F.OpenOfferMap(questID) else F.OpenQuestMap(questID) end end)
             -- TomTom arrow, when TomTom is installed.
             if addon.Integrations and addon.Integrations.HasTomTom() and target then
@@ -203,7 +205,6 @@ function addon.NavigatorQuestMenu.Install(S, F)
             end
             local diagnostic = Submenu(more, L.SettingsDiagnostics)
             diagnostic:CreateButton(L.PositionReport, function() F.ShowTargetReport(questID, isOffer) end)
-            if extra then extra(menu, Submenu) end
         end)
     end
 end
