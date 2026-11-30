@@ -38,6 +38,13 @@ function Atlas.QuestieSource(questAPI)
             end,
             npc = function(id, name) return questDB.QueryNPCSingle and questDB.QueryNPCSingle(id, name) end,
             item = function(id, name) return questDB.QueryItemSingle and questDB.QueryItemSingle(id, name) end,
+            -- Questie's XP estimate for a quest (also for quests not in the log).
+            xp = function(id)
+                local module = QuestieLoader:ImportModule("QuestXP")
+                if not (module and module.GetQuestLogRewardXP) then return nil end
+                local fine, value = pcall(module.GetQuestLogRewardXP, module, id, false)
+                return fine and value or nil
+            end,
             uiMap = function(areaID) return zoneDB and zoneDB.GetUiMapIdByAreaId and zoneDB:GetUiMapIdByAreaId(areaID) end,
             continent = function(category)
                 local name = l10n and l10n.continentLookup and l10n.continentLookup[category]

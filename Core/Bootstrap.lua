@@ -1877,6 +1877,7 @@ for name, fn in pairs({
 addon.RefreshPipeline.Install(S, F)
 addon.NavigatorHints.Install(S, F)
 addon.NavigatorHub.Install(S, F)
+addon.NavigatorAdvice.Install(S, F)
 addon.NavigatorComfort.Install(S, F)
 
 local function RegisterSettings()

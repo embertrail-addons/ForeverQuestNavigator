@@ -88,6 +88,7 @@ Core\PlanningRuntime.lua
 Core\TrackerPresentation.lua
 Core\NextUp.lua
 Core\ZoneAtlas.lua
+Core\ZoneAdvice.lua
 Core\QuestShare.lua
 Core\Milestones.lua
 Core\Integrations.lua
@@ -162,6 +163,7 @@ Core\NavigatorQuestMenu.lua
 Core\NavigatorPlanning.lua
 Core\NavigatorHints.lua
 Core\NavigatorHub.lua
+Core\NavigatorAdvice.lua
 Core\RefreshPipeline.lua
 Core\NavigatorComfort.lua
 Core\Bootstrap.lua

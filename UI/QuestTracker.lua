@@ -1506,11 +1506,18 @@ function addon.CreateQuestTracker(settings, actions, version)
         navigation:UpdateLayout()
         if actions.refreshMeasurements then actions.refreshMeasurements() end
     end
+    -- Zone advice ("Tanaris pays off more") at the end of the progress line.
+    function frame:SetAdvice(text)
+        if self.adviceText == text then return end
+        self.adviceText = text
+        if progressData then self:SetProgress(progressData) end
+    end
     function frame:SetProgress(value)
         progressData = value
         local text = (value.open == 1 and L.QuestProgressOne or L.QuestProgress):format(value.open, value.turnIns)
         -- Zone goal after the log numbers.
         if value.goal then text = text .. "  ·  " .. addon.UI.Theme.Text("accent", value.goal) end
+        if self.adviceText then text = text .. "  ·  " .. addon.UI.Theme.Text("xp", self.adviceText) end
         progressLine:SetText(text)
         UpdateHeight()
     end

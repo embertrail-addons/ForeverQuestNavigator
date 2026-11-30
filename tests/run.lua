@@ -1382,6 +1382,17 @@ test("Zone atlas: availability, chains, level plan, finished zones, givers and t
     page.source = function() return {unavailable = true} end page:Refresh()
     equal(page.status.text, L.AtlasNeedsQuestie) equal(page.detail.title:IsShown(), false)
     page.source = function() return {} end page:Refresh() equal(page.status.text, L.AtlasBuilding)
+    -- Zone advice: recommendation on top, a chip on the zone, verdicts at its quests.
+    page.filters[1].scripts.OnClick(page.filters[1])
+    local westfall
+    for _, zone in ipairs(runner.zones) do if zone.name == "Westfall" then westfall = zone end end
+    local advice = {switch = true, best = {zone = westfall, take = 3, xp = 4000}}
+    page.source = function() return {zones = runner.zones, level = 13, maxLevel = 60, advice = advice,
+        pickups = function() return ui.ZoneAdvice.PickupList({{id = 1, level = 13, xp = 900}, {id = 2, level = 4}}, {level = 13}) end} end
+    page:Refresh()
+    assert(page.plan.label.text:find(L.AdviceRecommended, 1, true)) assert(page.plan.label.text:find("Westfall", 1, true))
+    equal(page.slots[2].row.chip.label.text, L.AdviceChip)
+    equal(page.questRows[1].chip.label.text, L.Pickup_take) equal(page.questRows[2].chip.label.text, L.Pickup_skip)
 
     -- Adjustments: changes, feedback and access points in one list.
     local undone, removed
@@ -1661,6 +1672,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                     hearthHint = "FOREVERQUESTNAVIGATOR_HEARTH_HINT", minimapStatus = "FOREVERQUESTNAVIGATOR_MINIMAP_STATUS",
                     accentColor = "FOREVERQUESTNAVIGATOR_ACCENT",
                     suppliesHint = "FOREVERQUESTNAVIGATOR_SUPPLIES_HINT", cleanupHint = "FOREVERQUESTNAVIGATOR_CLEANUP_HINT",
+                    zoneAdvice = "FOREVERQUESTNAVIGATOR_ZONE_ADVICE",
                 })[key])
                 local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                     fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
@@ -1722,6 +1734,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                     hearthHint = "Hearthstone hint at inns", minimapStatus = "Status under the minimap",
                     accentColor = "Accent colour",
                     suppliesHint = "Supplies check when leaving town", cleanupHint = "Cleanup tip when the quest log is full",
+                    zoneAdvice = "Suggest better zones",
                 })[key])
                 local expectedDefault = true
                 if key == "repeatablePolicy" then expectedDefault = "show" end

@@ -207,6 +207,7 @@ function Pipeline.Install(S, F)
         {name = "distances", run = function() F.UpdateDistanceTicker() end},
         {name = "offers", run = function(ctx) F.RefreshNearbyOffers(ctx.localMaps, ctx.targetMaps, ctx.mapType) end},
         {name = "tail", run = function()
+            if S.tracker.SetAdvice and F.AdviceShort then S.tracker:SetAdvice(F.AdviceShort()) end
             addon.RefreshQuestNotepad()
             if S.settings.groupSync then addon.GroupSync.MarkDirty() F.SyncGroup() end
         end},

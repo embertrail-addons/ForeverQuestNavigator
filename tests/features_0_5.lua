@@ -124,4 +124,54 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(Comfort.ZoneGoal({id = 40}, zones).reached, true)
         equal(Comfort.ZoneGoal({id = 41}, zones), nil) equal(Comfort.ZoneGoal(nil, zones), nil)
     end)
+
+    test("Zone advice: pickup verdicts, zone value and when switching pays off (Stranglethorn-style example)", function()
+        local ui = Load()
+        local L, Advice = ui.L, ui.ZoneAdvice
+        -- XP shrinks for quests far below you; estimates without Questie data.
+        equal(Advice.LevelFactor(40, 44), 1) equal(Advice.LevelFactor(37, 44), .6) equal(Advice.LevelFactor(30, 44), .1)
+        equal(Advice.EstimateXP(40, 44), 2600)
+        -- Verdicts.
+        local ctx = {level = 44}
+        equal((Advice.Pickup({id = 1, level = 44, xp = 3000}, ctx)), "take")
+        local verdict, score, reason = Advice.Pickup({id = 2, level = 44, xp = 3000, chain = true}, ctx)
+        equal(verdict, "take") equal(score, 3450) equal(reason, "chain")
+        equal((Advice.Pickup({id = 3, level = 48}, ctx)), "later")
+        equal((Advice.Pickup({id = 4, level = 35}, ctx)), "skip")
+        equal((Advice.Pickup({id = 5, level = 44, tag = "dungeon"}, ctx)), "skip")
+        equal((Advice.Pickup({id = 6, level = 44, tag = "group"}, ctx)), "group")
+        equal((Advice.Pickup({id = 6, level = 44, tag = "group"}, {level = 44, grouped = true})), "take")
+        -- Only as many "take" as there are free log slots; the rest is "if room".
+        local list = Advice.PickupList({{id = 1, level = 44, xp = 3000}, {id = 2, level = 44, xp = 2000}, {id = 3, level = 44, xp = 1000},
+            {id = 4, level = 35}}, {level = 44, free = 2})
+        equal(list[1].quest.id, 1) equal(list[2].verdict, "take") equal(list[3].verdict, "room") equal(list[4].verdict, "skip")
+        equal(Advice.VerdictText("room"), L.Pickup_room)
+        -- Stranglethorn: 4 green leftovers. Tanaris: 14 fitting quests and two log quests there.
+        local function Quests(count, level, xp)
+            local quests = {}
+            for index = 1, count do quests[index] = {id = level * 100 + index, level = level, xp = xp} end
+            return quests
+        end
+        local here = {id = 33, name = "Stranglethorn", continent = "EK", fitting = 4, pickups = Quests(4, 38, 1200)}
+        local tanaris = {id = 440, name = "Tanaris", continent = "Kalimdor", fitting = 14, pickups = Quests(14, 45, 3200)}
+        local hinterlands = {id = 47, name = "Hinterlands", continent = "EK", fitting = 3, pickups = Quests(3, 44, 3000)}
+        local result = Advice.Compare({here, tanaris, hinterlands}, {level = 44, current = 33, continent = "EK",
+            logXP = {[440] = {xp = 6000, quests = 2}}})
+        equal(result.current.quests, 4) equal(result.best.zone.name, "Tanaris") equal(result.best.take, 14)
+        equal(result.best.xp, 14 * 3200 + 6000) equal(result.switch, true)
+        equal(result.best.minutes, 16 * 6 + 15, "two log quests, 14 pickups, other continent")
+        local there, hereText = Advice.Describe(result)
+        equal(there, L.AdviceThere:format("Tanaris", 14, 50800)) equal(hereText, L.AdviceHere:format("Stranglethorn", 4, 4800))
+        -- A good zone here: no switch.
+        here.pickups = Quests(12, 44, 3000)
+        equal(Advice.Compare({here, tanaris}, {level = 44, current = 33, continent = "EK"}).switch, false)
+        -- Too few quests elsewhere: no switch either.
+        here.pickups = Quests(2, 38, 1200)
+        equal(Advice.Compare({here, hinterlands}, {level = 44, current = 33, continent = "EK"}).switch, false)
+        -- First stop: the densest group of quest givers.
+        local stop = Advice.FirstStop({{title = "A", mapID = 1, x = .5, y = .5}, {title = "B", mapID = 1, x = .52, y = .51},
+            {title = "C", mapID = 1, x = .53, y = .49}, {title = "D", mapID = 1, x = .1, y = .9}})
+        equal(stop.count, 3) equal(stop.mapID, 1)
+        equal(Advice.FirstStop({}), nil)
+    end)
 end

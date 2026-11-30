@@ -1,0 +1,136 @@
+local _, addon = ...
+-- Where to quest next and which quests to accept. Pure functions on the zone atlas:
+--   Pickup(quest, ctx)        verdict for one available quest (take / group / later / skip)
+--   PickupList(quests, ctx)   verdicts for a zone's quests, "take" limited to free log slots
+--   ZoneValue(zone, ctx)      XP of worthwhile quests there and XP per hour incl. travel
+--   Compare(zones, ctx)       this zone against the best other one; switch = true when
+--                             staying clearly gives much less
+--   FirstStop(givers)         densest group of quest givers (where to start)
+local Advice = {MINUTES_PER_QUEST = 6, TRAVEL_SAME = 6, TRAVEL_OTHER = 15, SWITCH_RATIO = .35, MIN_QUESTS = 6}
+addon.ZoneAdvice = Advice
+
+local function Number(value) return type(value) == "number" and value == value and value > -math.huge and value < math.huge end
+
+-- Classic quest XP shrinks once the quest is 6+ levels below you.
+function Advice.LevelFactor(questLevel, playerLevel)
+    if not (Number(questLevel) and Number(playerLevel)) then return 1 end
+    local below = playerLevel - questLevel
+    if below <= 5 then return 1 end
+    return ({[6] = .8, [7] = .6, [8] = .4, [9] = .2})[below] or .1
+end
+
+-- Rough XP when Questie has no estimate (about 65 XP per quest level).
+function Advice.EstimateXP(questLevel, playerLevel)
+    if not Number(questLevel) then return 0 end
+    return math.floor(math.max(1, questLevel) * 65 * Advice.LevelFactor(questLevel, playerLevel))
+end
+
+-- quest = {id, level, xp (from Questie, may be nil), tag ("group"/"dungeon"/nil), chain (true when a
+-- follow-up exists)}; ctx = {level, grouped}. Returns verdict, score, reason.
+function Advice.Pickup(quest, ctx)
+    local level = ctx and ctx.level
+    if quest.tag == "dungeon" then return "skip", 0, "dungeon" end
+    local xp = Number(quest.xp) and quest.xp or Advice.EstimateXP(quest.level, level)
+    if Number(quest.level) and Number(level) then
+        if quest.level >= level + 4 then return "later", 0, "hard" end
+        if level - quest.level >= 8 then return "skip", 0, "gray" end
+    end
+    if quest.tag == "group" and not (ctx and ctx.grouped) then return "group", xp, "group" end
+    local score = math.floor(xp * (quest.chain and 1.15 or 1) + .5)
+    return "take", score, quest.chain and "chain" or "xp"
+end
+
+-- Verdicts for a list of quests, best first. "take" beyond the free log slots becomes "room".
+function Advice.PickupList(quests, ctx)
+    local list = {}
+    for _, quest in ipairs(quests or {}) do
+        local verdict, score, reason = Advice.Pickup(quest, ctx)
+        list[#list + 1] = {quest = quest, verdict = verdict, score = score, reason = reason}
+    end
+    local order = {take = 1, group = 2, later = 3, skip = 4}
+    table.sort(list, function(a, b)
+        if a.verdict ~= b.verdict then return order[a.verdict] < order[b.verdict] end
+        if a.score ~= b.score then return a.score > b.score end
+        return (a.quest.id or 0) < (b.quest.id or 0)
+    end)
+    local free = ctx and ctx.free
+    if Number(free) then
+        local taken = 0
+        for _, entry in ipairs(list) do
+            if entry.verdict == "take" then
+                taken = taken + 1
+                if taken > free then entry.verdict = "room" end
+            end
+        end
+    end
+    return list
+end
+
+-- zone = atlas zone with .pickups (quest list for Pickup) ; ctx = {level, grouped, current (zone id),
+-- continent (of the player), logXP = {[zoneID] = {xp, quests}}}. Returns {zone, xp, quests,
+-- minutes, perHour, take}.
+function Advice.ZoneValue(zone, ctx)
+    local xp, quests, take = 0, 0, 0
+    for _, entry in ipairs(Advice.PickupList(zone.pickups, {level = ctx.level, grouped = ctx.grouped})) do
+        if entry.verdict == "take" then xp, quests, take = xp + entry.score, quests + 1, take + 1 end
+    end
+    local log = ctx.logXP and ctx.logXP[zone.id]
+    if log then xp, quests = xp + (log.xp or 0), quests + (log.quests or 0) end
+    local travel = 0
+    if zone.id ~= ctx.current then travel = (ctx.continent and zone.continent ~= ctx.continent) and Advice.TRAVEL_OTHER or Advice.TRAVEL_SAME end
+    local minutes = quests * Advice.MINUTES_PER_QUEST + travel
+    return {zone = zone, xp = math.floor(xp), quests = quests, take = take, minutes = minutes,
+        perHour = minutes > 0 and math.floor(xp * 60 / minutes) or 0}
+end
+
+-- Returns {current = value or nil, best = value or nil, switch = bool, ranked = {...}}.
+function Advice.Compare(zones, ctx)
+    local ranked, current = {}, nil
+    for _, zone in ipairs(zones or {}) do
+        if not zone.dungeon and (zone.id == ctx.current or (zone.fitting or 0) > 0 or (ctx.logXP and ctx.logXP[zone.id])) then
+            local value = Advice.ZoneValue(zone, ctx)
+            if zone.id == ctx.current then current = value end
+            if value.quests > 0 then ranked[#ranked + 1] = value end
+        end
+    end
+    table.sort(ranked, function(a, b)
+        if a.perHour ~= b.perHour then return a.perHour > b.perHour end
+        return a.zone.name < b.zone.name
+    end)
+    local best
+    for _, value in ipairs(ranked) do if value.zone.id ~= ctx.current then best = value break end end
+    local switch = best ~= nil and best.quests >= Advice.MIN_QUESTS
+        and (current == nil or current.xp < best.xp * Advice.SWITCH_RATIO)
+    return {current = current, best = best, switch = switch, ranked = ranked}
+end
+
+-- givers = {{questID, title, mapID, x, y}}: the giver with the most others within `radius`
+-- (map units, default .06). Returns {mapID, x, y, count, titles} or nil.
+function Advice.FirstStop(givers, radius)
+    radius = radius or .06
+    local best
+    for _, giver in ipairs(givers or {}) do
+        local near = {}
+        for _, other in ipairs(givers) do
+            if other.mapID == giver.mapID and (other.x - giver.x) ^ 2 + (other.y - giver.y) ^ 2 <= radius * radius then
+                near[#near + 1] = other.title
+            end
+        end
+        if not best or #near > best.count then
+            best = {mapID = giver.mapID, x = giver.x, y = giver.y, count = #near, titles = near}
+        end
+    end
+    return best
+end
+
+-- Short texts.
+function Advice.Describe(result)
+    local L = addon.L
+    if not (result and result.best) then return end
+    local best, current = result.best, result.current
+    local here = current and L.AdviceHere:format(current.zone.name, current.quests, current.xp) or nil
+    local there = L.AdviceThere:format(best.zone.name, best.take, best.xp)
+    return there, here
+end
+
+function Advice.VerdictText(verdict) return addon.L["Pickup_" .. verdict] end

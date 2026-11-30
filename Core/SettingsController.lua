@@ -241,6 +241,10 @@ function addon.SettingsController.Register(context)
     local supplies = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_SUPPLIES_HINT", "suppliesHint", settings,
         Settings.VarType.Boolean, L.SuppliesHint, true)
     Checkbox(category, supplies, L.SuppliesHintHelp)
+    local zoneAdvice = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_ZONE_ADVICE", "zoneAdvice", settings,
+        Settings.VarType.Boolean, L.ZoneAdviceSetting, true)
+    zoneAdvice:SetValueChangedCallback(ScheduleRefresh)
+    Checkbox(category, zoneAdvice, L.ZoneAdviceSettingHelp)
     local cleanup = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_CLEANUP_HINT", "cleanupHint", settings,
         Settings.VarType.Boolean, L.CleanupHint, true)
     Checkbox(category, cleanup, L.CleanupHintHelp)

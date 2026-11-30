@@ -179,7 +179,15 @@ return function(test, addon, equal)
         for _, candidate in ipairs(zones) do if candidate.dungeon then dungeons[#dungeons + 1] = candidate end end
         local prep = Average(200, function() addon.Comfort.DungeonPrep(dungeons, members) end)
         assert(prep < 2, ("Dungeon preparation took %.2f ms"):format(prep))
+        -- Zone advice over 60 zones with 15 pickups each.
+        for index, candidate in ipairs(zones) do
+            candidate.pickups = {}
+            for quest = 1, 15 do candidate.pickups[quest] = {id = index * 100 + quest, level = 20 + quest % 8, xp = 900 + quest * 40, chain = quest % 4 == 0} end
+            candidate.continent = index % 2 == 0 and "EK" or "Kalimdor"
+        end
+        local compare = Average(50, function() addon.ZoneAdvice.Compare(zones, {level = 25, current = 1, continent = "EK"}) end)
+        assert(compare < 15, ("Zone advice took %.2f ms"):format(compare))
         -- Visible in the CI log, so slow trends show up before a budget fails.
-        print(("PERF zone=%.2fms badges=%.3fms plan=%.3fms cleanup=%.3fms dungeons=%.3fms"):format(build, pick, plan, cleanup, prep))
+        print(("PERF zone=%.2fms badges=%.3fms plan=%.3fms cleanup=%.3fms dungeons=%.3fms advice=%.2fms"):format(build, pick, plan, cleanup, prep, compare))
     end)
 end

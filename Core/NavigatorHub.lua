@@ -71,6 +71,14 @@ function addon.NavigatorHub.Install(S, F)
             end,
             help = function(entry)
                 local id = entry.id
+                -- Offers: should you accept it? (verdict and reason)
+                if entry.kind == "offer" then
+                    local offer = entry.offer or {}
+                    local verdict, _, reason = addon.ZoneAdvice.Pickup({id = id, level = offer.level, xp = offer.xp,
+                        tag = offer.special and "dungeon" or offer.group and "group" or nil},
+                        {level = addon.Client.Level(), grouped = IsInGroup ~= nil and IsInGroup() == true})
+                    return L.PickupLine:format(addon.ZoneAdvice.VerdictText(verdict), L["PickupReason_" .. reason])
+                end
                 if helpCache[id] == nil then
                     local ok, text = pcall(addon.ZoneAtlas.QuestHelp, addon.ZoneAtlas.QuestieSource(C_QuestLog), id)
                     helpCache[id] = ok and text or false

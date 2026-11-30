@@ -272,7 +272,7 @@ local function Create()
         local sharedText = table.concat(sharedLines, "\n")
         detail.shared:SetText(sharedText)
         if sharedText ~= "" then y = y + detail.shared:GetStringHeight() + 6 end
-        local helpText = entry.kind == "quest" and input.help and input.help(entry) or nil
+        local helpText = input.help and input.help(entry) or nil
         detail.help:ClearAllPoints() detail.help:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
         detail.help:SetText(helpText or "")
         if helpText then y = y + detail.help:GetStringHeight() + 6 end

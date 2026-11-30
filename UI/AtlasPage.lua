@@ -29,6 +29,8 @@ function addon.CreateAtlasDriver(runner, wanted)
     return driver
 end
 
+local VERDICT_ROLES = {take = "success", room = "muted", group = "warning", later = "warning", skip = "muted"}
+
 local function Create()
     local frame = addon.UI.CreateWindow(WIDTH, HEIGHT, L.AtlasTitle)
     frame.hubPage = "zones"
@@ -176,10 +178,16 @@ local function Create()
         detail.questsSection:ClearAllPoints() detail.questsSection:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
         detail.questsSection:Set(L.AtlasQuests, #zone.available)
         y = y + Kit.SECTION_HEIGHT + 2
+        -- With verdicts: worthwhile quests first, each with "take", "if room", "group", "later" or "skip".
+        local verdicts = self.source and self.input and self.input.pickups and self.input.pickups(zone) or nil
         for index, row in ipairs(self.questRows) do
-            local quest = zone.available[index]
+            local entry = verdicts and verdicts[index]
+            local quest = entry and entry.quest or (not verdicts and zone.available[index]) or nil
+            local fits = quest and quest.level and level and quest.level >= level - 4 and quest.level <= level + 3
             row:Set(quest and {id = quest.id, level = quest.level, title = quest.title or L.QuestNumber:format(quest.id),
-                difficulty = quest.fits and "green" or (quest.level and level and quest.level > level and "orange" or "gray")})
+                difficulty = fits and "green" or (quest.level and level and quest.level > level and "orange" or "gray"),
+                chip = entry and addon.ZoneAdvice.VerdictText(entry.verdict) or nil,
+                chipRole = entry and VERDICT_ROLES[entry.verdict] or nil})
             if quest then row:ClearAllPoints() row:SetPoint("TOPLEFT", DETAIL_LEFT, -y) y = y + 18 end
         end
         if #zone.available == 0 then y = y + 4 end
@@ -235,8 +243,15 @@ local function Create()
         -- Level plan.
         local target = level and math.min(level + 5, input.maxLevel or 60)
         local steps = Atlas.LevelPlan(zones, level, target, 4)
-        self.plan:SetShown(#steps > 0 and self.filter ~= "dungeons")
-        if #steps > 0 then
+        local advice = input.advice
+        local recommended = advice and advice.switch and advice.best and advice.best.zone.id or nil
+        self.plan:SetShown((#steps > 0 or recommended ~= nil) and self.filter ~= "dungeons")
+        if recommended then
+            -- Another zone clearly pays off more: say so instead of the level plan.
+            local there, here = addon.ZoneAdvice.Describe(advice)
+            self.plan.label:SetText(addon.UI.Theme.Text("accent", L.AdviceRecommended) .. " " .. there .. (here and ("\n" .. here) or ""))
+            self.plan.first = recommended
+        elseif #steps > 0 then
             local parts = {}
             for index, step in ipairs(steps) do parts[index] = step.zone.name .. " (" .. step.count .. ")" end
             self.plan.label:SetText(L.AtlasPlan:format(target) .. "\n" .. table.concat(parts, " → "))
@@ -269,8 +284,8 @@ local function Create()
             slot.row:Set(zone and {id = zone.id, zone = zone, difficulty = Atlas.Difficulty(zone, level),
                 level = zone.minLevel,
                 title = zone.name .. "  " .. addon.UI.Theme.Text("muted", Range(zone)),
-                chip = available > 0 and L.AtlasAvailableChip:format(available) or nil,
-                chipRole = zone.fitting > 0 and "success" or "muted",
+                chip = zone.id == recommended and L.AdviceChip or available > 0 and L.AtlasAvailableChip:format(available) or nil,
+                chipRole = zone.id == recommended and "accent" or zone.fitting > 0 and "success" or "muted",
                 fraction = zone.total > 0 and zone.completed / zone.total or nil,
                 selected = selected ~= nil and zone.id == selected.id})
         end

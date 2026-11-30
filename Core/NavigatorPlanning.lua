@@ -131,6 +131,8 @@ function addon.NavigatorPlanning.Install(S, F)
         end
         S.atlasRunner = addon.ZoneAtlas.Runner(Context, function(zones, previous)
             if F.CheckZoneGoal then F.CheckZoneGoal() end
+            -- Rebuilt after turn-ins and level-ups: a good moment to suggest another zone.
+            if F.AdviceCard then F.AdviceCard() end
             for _, zone in ipairs(addon.ZoneAtlas.Finished(previous, zones)) do
                 addon.Notice(L.AtlasZoneFinished:format(zone.name), "success")
                 local character = ForeverQuestNavigatorCharacterDB
@@ -181,6 +183,8 @@ function addon.NavigatorPlanning.Install(S, F)
         end
         S.atlasPage = addon.ShowAtlas(function()
             return {zones = runner.zones, unavailable = not addon.QuestieIntegration.IsReady(),
+                advice = F.ZoneAdvice and S.settings.zoneAdvice ~= false and F.ZoneAdvice() or nil,
+                pickups = F.PickupAdvice,
                 level = addon.Client.Level(), maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60,
                 player = function(mapID)
                     local position = mapID and addon.Client.MapPosition(mapID)
@@ -190,6 +194,13 @@ function addon.NavigatorPlanning.Install(S, F)
         end, {
             goal = function(zone) F.ToggleZoneGoal(zone) end, isGoal = function(zone) return F.IsZoneGoal(zone) end,
             guide = function(zone)
+                -- The recommended zone: guide to its densest group of worthwhile quest givers.
+                local advice = F.ZoneAdvice and F.ZoneAdvice()
+                local stop = advice and advice.best and advice.best.zone.id == zone.id and advice.firstStop
+                if stop then
+                    F.GuideToPoint(stop.mapID, stop.x, stop.y, L.AdviceFirstStop:format(stop.count))
+                    return
+                end
                 local best, bestYards
                 for _, giver in ipairs(Givers(zone)) do
                     local measured = addon.TemporaryDetour.Measure(C_Map, giver)

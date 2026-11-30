@@ -79,3 +79,11 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Inn: one card about collecting rested XP when logging out there.
 - [ ] Zones → a zone → "Set as zone goal": progress in the navigator footer; a card when the zone is done. /fqn zonegoal and /fqn rep work.
 - [ ] Smart key, auto-fade and world map badges still react as before (now on the shared clock); /fqn perf lists tick:* entries.
+
+## Zone advice and which quests to accept
+- [ ] In a zone with only a few green quests left while another zone has many fitting ones: one card "Zone tip: ..." after a turn-in or level-up.
+- [ ] Navigator footer: "<zone> pays off more" while switching clearly pays off.
+- [ ] Main window → Zones: "Recommended:" on top with that zone and the numbers here; the zone row has a "Recommended" chip.
+- [ ] Zone detail: quests sorted with chips take / if room / group / later / skip; "Guide me" leads to the densest group of quest givers.
+- [ ] Next up, a nearby offer: "Accept? take – good XP" (or the reason to skip).
+- [ ] /fqn where shows the comparison; the setting "Suggest better zones" turns card and footer line off.

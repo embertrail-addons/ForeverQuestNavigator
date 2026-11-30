@@ -48,7 +48,7 @@ Schema.insights = {
     "updateVersion"
 }
 -- S.comfort.* (comfort hints).
-Schema.comfort = {"innHinted",
+Schema.comfort = {"innHinted", "adviceShown",
     "bagWarned", "characterAt", "comfortAt", "deathHinted", "dungeonPrepNoticed", "hearthZones",
     "knownQuestIDs", "leftoverDue", "leftoverSeen", "logWasFull", "timerStage", "wasResting"
 }
