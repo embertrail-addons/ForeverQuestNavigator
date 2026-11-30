@@ -2,7 +2,9 @@
 
 FQN helps you choose and navigate outdoor quests in World of Warcraft Forever. It compares known distance, level suitability, possible XP and supported follow-ups, including targets across zone borders.
 
-**Current release: 0.5.0.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+**Current release: 0.5.1.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+
+0.5.1 fixes empty boxes instead of arrows in texts and shows zones with their own level range (Mulgore 1-10, capitals as capital city). [0.5.1 changes](release/curseforge-changelog-0.5.1.md).
 
 0.5.0 suggests where to quest next (Zones → Where next) and which quests to accept, sorts dungeons by how they fit your level with your group's quests, knows WoW Forever's zone level ranges and new zones like Riverglades, adds a Next up dashboard with quest help, a notices page, zone goals and many comfort hints, and fixes Lua errors in instances and on the world map. [0.5.0 changes](release/curseforge-changelog-0.5.0.md).
 
