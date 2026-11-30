@@ -2,7 +2,9 @@
 
 FQN helps you choose and navigate outdoor quests in World of Warcraft Forever. It compares known distance, level suitability, possible XP and supported follow-ups, including targets across zone borders.
 
-**Current release: 0.4.0.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+**Current release: 0.5.0.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+
+0.5.0 suggests where to quest next (Zones → Where next) and which quests to accept, sorts dungeons by how they fit your level with your group's quests, knows WoW Forever's zone level ranges and new zones like Riverglades, adds a Next up dashboard with quest help, a notices page, zone goals and many comfort hints, and fixes Lua errors in instances and on the world map. [0.5.0 changes](release/curseforge-changelog-0.5.0.md).
 
 0.4.0 adds zone badges on the world map (difficulty colour, route arrow; left-click opens the zone), an arrival time, a compact view while riding, quest item cooldowns on the icon, a "Next action" key binding, quest chains and dungeon entrances, colour-blind colours and larger controls, and hints for full bags, leftover quest items, the hearthstone and today's forecast. It also fixes a blocked action when searching the game's Options. [0.4.0 changes](release/curseforge-changelog-0.4.0.md).
 

@@ -4,7 +4,7 @@
 
 Forever Quest Navigator (FQN) is a quest companion for **World of Warcraft: Forever 1.60.1**. It looks at all your accepted quests across zone borders, recommends what to do next and guides you there with an arrow, distances and map markers. You stay in control: FQN never accepts, completes or turns in quests for you.
 
-**New in 0.4.0:** zone badges on the world map, arrival times, a compact view while riding, a "Next action" key, quest chains and dungeon entrances. The full list for each version is in the changelog of its file (Files tab).
+**New in 0.5.0:** where to quest next and which quests to accept, dungeons that fit your level, a Next up dashboard with quest help, and fixes for Lua errors in instances. The full list for each version is in the changelog of its file (Files tab).
 
 ## At a glance
 
@@ -27,6 +27,7 @@ Forever Quest Navigator (FQN) is a quest companion for **World of Warcraft: Fore
 
 *   **Next up:** what you can do now (ready to turn in, in your log, nearby offers), with a small zone map, rewards (upgrades framed green), your note and the reason for each quest.
 *   **Zones:** every zone from Questie with the quests you can take now, done / total, quests unlocking soon, a level plan ("Your way to level 36: …"), quest chains, dungeons with their entrance and "Guide me to the nearest quest giver".
+*   **Where next:** compares your zone with the others by XP per hour, says when moving on pays off and plans it (turn in here, travel, first stop with "Guide me there"). Every quest of a zone gets a verdict: take, if room, group, later or skip. Dungeons are sorted by how they fit your level, with your group's quests.
 *   **Route:** your own tour of up to 20 quests, suggested outings that combine pickups, objectives and turn-ins, and temporary detours.
 *   **History:** session overview with XP per hour, milestones, a daily level goal, a forecast of what is still realistic today, and your recent adjustments with undo.
 *   **Settings** start with eight essentials; search and "show all" reach everything else. **Help** collects commands and what's new.
