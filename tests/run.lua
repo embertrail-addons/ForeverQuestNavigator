@@ -1378,6 +1378,25 @@ test("Zone atlas: availability, chains, level plan, finished zones, givers and t
     equal(page.filter, "all") equal(page.slots[2].row.label.text:find("Elwynn", 1, true) ~= nil, true)
     page.filters[4].scripts.OnClick(page.filters[4])
     equal(page.detail.title.text, "The Deadmines") equal(page.plan:IsShown(), false)
+    -- Dungeons: sections by fit, the recommended level as chip and tile, group members with quests.
+    equal(page.slots[1].section.label.text, L.DungeonsLater .. "  ·  1")
+    equal(page.slots[2].row.chip.label.text, L.DungeonLevelChip:format(16))
+    equal(page.tiles[1].caption.text, L.DungeonRecommended) equal(page.tiles[1].value.text, "16")
+    equal(page.detail.groupLine:IsShown(), false)
+    local dungeonSource = page.source
+    page.source = function()
+        local input = dungeonSource()
+        local mines
+        for _, zone in ipairs(input.zones) do if zone.dungeon then mines = zone end end
+        input.dungeonGroup = function() return {{zone = mines, members = {{name = "Anna", count = 2}}}} end
+        input.level = 15
+        return input
+    end
+    page:Refresh()
+    equal(page.slots[1].section.label.text, L.DungeonsNow .. "  ·  1")
+    assert(page.slots[2].row.label.text:find(L.DungeonGroupShort:format(1), 1, true))
+    equal(page.tiles[3].value.text, "1") equal(page.detail.groupLine.text, L.DungeonGroupLine:format("Anna 2"))
+    page.source = dungeonSource
     -- While building (or without Questie) the page says so.
     page.source = function() return {unavailable = true} end page:Refresh()
     equal(page.status.text, L.AtlasNeedsQuestie) equal(page.detail.title:IsShown(), false)

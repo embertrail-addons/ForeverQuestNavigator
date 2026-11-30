@@ -163,6 +163,12 @@ function addon.NavigatorPlanning.Install(S, F)
         return S.atlasRunner
     end
 
+    -- Zones page with the dungeon list (fits now, later, below), e.g. from /fqn dungeons.
+    function F.ShowDungeons(selectID)
+        F.ShowZones(selectID)
+        if S.atlasPage then S.atlasPage.filter, S.atlasPage.offset = "dungeons", 0 S.atlasPage:Refresh() end
+    end
+
     function F.ShowChains()
         local runner = F.AtlasRunner()
         if not runner:Busy() and runner.zones == nil then runner:Invalidate() end
@@ -185,6 +191,7 @@ function addon.NavigatorPlanning.Install(S, F)
             return {zones = runner.zones, unavailable = not addon.QuestieIntegration.IsReady(),
                 advice = F.ZoneAdvice and S.settings.zoneAdvice ~= false and F.ZoneAdvice() or nil,
                 faction = UnitFactionGroup and UnitFactionGroup("player"),
+                dungeonGroup = F.DungeonPrep,
                 pickups = F.PickupAdvice,
                 level = addon.Client.Level(), maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60,
                 player = function(mapID)

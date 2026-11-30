@@ -122,6 +122,24 @@ function Facts.DungeonsFor(level, faction, names)
     return list
 end
 
+-- Recommended level of an atlas dungeon zone (by area ID, else English or German name), or nil.
+function Facts.Dungeon(zone, faction)
+    if not zone then return end
+    for _, dungeon in ipairs(Facts.dungeons) do
+        if (dungeon.area and dungeon.area == zone.id) or dungeon.name == zone.name or (dungeon.de and dungeon.de == zone.name) then
+            return DungeonLevel(dungeon, faction)
+        end
+    end
+end
+
+-- Where a dungeon stands for you: "now" (fits), "later" (above), "past" (below) or nil.
+function Facts.DungeonFit(recommended, level)
+    if not (Number(recommended) and Number(level)) then return nil end
+    if recommended > level + 2 then return "later" end
+    if recommended < level - 3 then return "past" end
+    return "now"
+end
+
 -- Dungeons that newly fit at `level` compared with `previous`.
 function Facts.NewDungeons(previous, level, faction, names)
     local before = {}

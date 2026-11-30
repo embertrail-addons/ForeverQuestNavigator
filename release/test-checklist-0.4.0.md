@@ -89,4 +89,4 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] /fqn where shows the comparison; the setting "Suggest better zones" turns card and footer line off.
 - [ ] Zones page, a zone: subtitle shows "zone 40-50"; a starting zone of the other faction says so.
 - [ ] Riverglades (Flusslande) shows its range 35-45 and a difficulty colour; /fqn where lists fitting zones without Questie quests.
-- [ ] /fqn dungeons starts with "Fits your level now: ..."; a level-up that brings new dungeons shows one card.
+- [ ] /fqn dungeons opens Zones → Dungeons: sections "Fits your level now / Later / Already below you", a level chip per dungeon, "group: n" when mates have quests for it; detail tiles (recommended level, in log, group members, still to pick up) and "Group: Anna 2". A level-up that brings new dungeons shows one card.

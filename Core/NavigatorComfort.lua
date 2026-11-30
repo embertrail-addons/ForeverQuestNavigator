@@ -329,16 +329,6 @@ function addon.NavigatorComfort.Install(S, F)
         end
         return Comfort.DungeonPrep(dungeons, members)
     end
-    function F.ShowDungeonPrep()
-        local lines = Comfort.DescribeDungeonPrep(F.DungeonPrep())
-        -- Dungeons that fit your level now (recommended levels), first.
-        local fitting = F.FittingDungeons and F.FittingDungeons()
-        if fitting and #fitting > 0 then
-            table.insert(lines, 1, L.DungeonFitLine:format(addon.ZoneFacts.DescribeDungeons(fitting)))
-            if #lines > 1 then table.insert(lines, 2, "") end
-        end
-        addon.ShowTextWindow("dungeonprep", #lines > 0 and table.concat(lines, "\n") or L.DungeonPrepNone, L.DungeonPrepTitle, L.DungeonPrepHelp)
-    end
 
     -- Alt overview: this character's key facts in the account store (settings.characters).
     local function CharacterKey()

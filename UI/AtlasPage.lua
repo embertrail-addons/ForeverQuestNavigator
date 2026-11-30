@@ -121,6 +121,10 @@ local function Create()
     detail.logLine = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
     detail.logLine:SetWidth(DETAIL_WIDTH) detail.logLine:SetJustifyH("LEFT") detail.logLine:SetMaxLines(3)
     addon.UI.Theme.Bind(detail.logLine, "xp", nil, "text")
+    -- Dungeons: who in your group has quests for it.
+    detail.groupLine = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
+    detail.groupLine:SetWidth(DETAIL_WIDTH) detail.groupLine:SetJustifyH("LEFT") detail.groupLine:SetMaxLines(2)
+    detail.groupLine:SetTextColor(.4, .8, 1)
     detail.chainsSection = Kit.Section(frame) detail.chainsSection:SetWidth(DETAIL_WIDTH) detail.chainsSection:Set(L.AtlasChains)
     detail.chains = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
     detail.chains:SetWidth(DETAIL_WIDTH) detail.chains:SetJustifyH("LEFT") detail.chains:SetMaxLines(3)
@@ -146,6 +150,12 @@ local function Create()
     detail.goalButton:SetPoint("BOTTOMLEFT", DETAIL_LEFT + half + 6, 16)
     frame.detail = detail
 
+    -- Dungeon preparation entry (members with quests) for one dungeon zone, or nil.
+    function frame:DungeonGroup(zone)
+        -- Asked once per refresh (it checks every group member's quests).
+        if not self.groupCache then self.groupCache = self.input and self.input.dungeonGroup and self.input.dungeonGroup() or {} end
+        for _, entry in ipairs(self.groupCache) do if entry.zone.id == zone.id then return entry end end
+    end
     function frame:ShowZone(zone, level)
         self.shownZone, self.shownLevel = zone, level
         for _, region in pairs(self.detail) do region:SetShown(zone ~= nil) end
@@ -174,6 +184,17 @@ local function Create()
             {L.AtlasDone, zone.completed .. " / " .. zone.total},
             {L.AtlasSoon, tostring(zone.soon)},
         }
+        local group = zone.dungeon and self:DungeonGroup(zone) or nil
+        if zone.dungeon then
+            -- Dungeons: recommended level, your quests, group members with quests, what you can still pick up.
+            local recommended = addon.ZoneFacts and addon.ZoneFacts.Dungeon(zone, self.input and self.input.faction)
+            values = {
+                {L.DungeonRecommended, recommended and tostring(recommended) or nil},
+                {L.NextUpInLog, tostring(zone.inLog)},
+                {L.DungeonGroupTile, group and tostring(#group.members) or "0"},
+                {L.DungeonPickupsTile, tostring(#zone.available)},
+            }
+        end
         for index, tile in ipairs(self.tiles) do
             tile:Set(values[index][1], values[index][2])
             tile:ClearAllPoints()
@@ -184,7 +205,7 @@ local function Create()
         detail.questsSection:Set(L.AtlasQuests, #zone.available)
         y = y + Kit.SECTION_HEIGHT + 2
         -- With verdicts: worthwhile quests first, each with "take", "if room", "group", "later" or "skip".
-        local verdicts = self.source and self.input and self.input.pickups and self.input.pickups(zone) or nil
+        local verdicts = not zone.dungeon and self.source and self.input and self.input.pickups and self.input.pickups(zone) or nil
         for index, row in ipairs(self.questRows) do
             local entry = verdicts and verdicts[index]
             local quest = entry and entry.quest or (not verdicts and zone.available[index]) or nil
@@ -204,6 +225,14 @@ local function Create()
             detail.logLine:ClearAllPoints() detail.logLine:SetPoint("TOPLEFT", DETAIL_LEFT, -(y + 2))
             detail.logLine:SetText(L.AtlasDungeonLog:format(table.concat(carried, ", ")))
             y = y + detail.logLine:GetStringHeight() + 6
+        end
+        local mates = {}
+        for _, member in ipairs(group and group.members or {}) do mates[#mates + 1] = ("%s %d"):format(member.name, member.count) end
+        detail.groupLine:SetShown(#mates > 0)
+        if #mates > 0 then
+            detail.groupLine:ClearAllPoints() detail.groupLine:SetPoint("TOPLEFT", DETAIL_LEFT, -(y + 2))
+            detail.groupLine:SetText(L.DungeonGroupLine:format(table.concat(mates, " · ")))
+            y = y + detail.groupLine:GetStringHeight() + 6
         end
         local chains = zone.chains or {}
         detail.chainsSection:SetShown(#chains > 0) detail.chains:SetShown(#chains > 0)
@@ -230,7 +259,7 @@ local function Create()
     function frame:Refresh()
         if not self.source then return end
         local input = self.source()
-        self.input = input
+        self.input, self.groupCache = input, nil
         for _, button in ipairs(self.filters) do button.selection:SetShown(button.key == self.filter) end
         local zones = input.zones
         if not zones then
@@ -249,26 +278,43 @@ local function Create()
         local target = level and math.min(level + 5, input.maxLevel or 60)
         local steps = Atlas.LevelPlan(zones, level, target, 4)
         local advice = input.advice
-        local recommended = advice and advice.switch and advice.best and advice.best.zone.id or nil
-        self.plan:SetShown((#steps > 0 or recommended ~= nil) and self.filter ~= "dungeons")
-        if recommended then
+        local recommendedZone = advice and advice.switch and advice.best and advice.best.zone.id or nil
+        self.plan:SetShown((#steps > 0 or recommendedZone ~= nil) and self.filter ~= "dungeons")
+        if recommendedZone then
             -- Another zone clearly pays off more: say so instead of the level plan.
             local there, here = addon.ZoneAdvice.Describe(advice)
             self.plan.label:SetText(addon.UI.Theme.Text("accent", L.AdviceRecommended) .. " " .. there .. (here and ("\n" .. here) or ""))
-            self.plan.first = recommended
+            self.plan.first = recommendedZone
         elseif #steps > 0 then
             local parts = {}
             for index, step in ipairs(steps) do parts[index] = step.zone.name .. " (" .. step.count .. ")" end
             self.plan.label:SetText(L.AtlasPlan:format(target) .. "\n" .. table.concat(parts, " → "))
             self.plan.first = steps[1].zone.id
         end
-        -- Sections per continent, in the filter's order.
+        -- Sections per continent, in the filter's order; dungeons by how they fit your level.
         local sections, byContinent = {}, {}
+        local Facts, faction = addon.ZoneFacts, input.faction
+        local function Recommended(zone) return Facts and Facts.Dungeon(zone, faction) or zone.minLevel end
+        if self.filter == "dungeons" then
+            table.sort(shown, function(a, b)
+                local ra, rb = Recommended(a) or 99, Recommended(b) or 99
+                if ra ~= rb then return ra < rb end
+                return a.name < b.name
+            end)
+        end
         for _, zone in ipairs(shown) do
-            local key = zone.dungeon and L.AtlasFilter_dungeons or zone.continent or ""
+            local key = zone.continent or ""
+            if zone.dungeon then
+                local fit = Facts and Facts.DungeonFit(Recommended(zone), level)
+                key = fit == "now" and L.DungeonsNow or fit == "past" and L.DungeonsPast or L.DungeonsLater
+            end
             local section = byContinent[key]
             if not section then section = {title = key, entries = {}} byContinent[key] = section sections[#sections + 1] = section end
             section.entries[#section.entries + 1] = zone
+        end
+        if self.filter == "dungeons" then
+            local order = {[L.DungeonsNow] = 1, [L.DungeonsLater] = 2, [L.DungeonsPast] = 3}
+            table.sort(sections, function(a, b) return (order[a.title] or 4) < (order[b.title] or 4) end)
         end
         local lines, selected = {}, nil
         for _, section in ipairs(sections) do
@@ -286,11 +332,17 @@ local function Create()
             if line and line.section then slot.section:Set(line.section.title, #line.section.entries) end
             local zone = line and line.zone
             local available = zone and #zone.available or 0
+            local recommended = zone and zone.dungeon and Recommended(zone) or nil
+            local fit = recommended and Facts and Facts.DungeonFit(recommended, level)
+            local dungeonGroup = zone and zone.dungeon and self:DungeonGroup(zone)
+            local groupText = dungeonGroup and #dungeonGroup.members > 0 and ("  " .. addon.UI.Theme.Text("xp", L.DungeonGroupShort:format(#dungeonGroup.members))) or ""
             slot.row:Set(zone and {id = zone.id, zone = zone, difficulty = Atlas.Difficulty(zone, level),
                 level = zone.minLevel,
-                title = zone.name .. "  " .. addon.UI.Theme.Text("muted", Range(zone)),
-                chip = zone.id == recommended and L.AdviceChip or available > 0 and L.AtlasAvailableChip:format(available) or nil,
-                chipRole = zone.id == recommended and "accent" or zone.fitting > 0 and "success" or "muted",
+                title = zone.name .. "  " .. addon.UI.Theme.Text("muted", zone.dungeon and "" or Range(zone)) .. groupText,
+                chip = zone.dungeon and recommended and L.DungeonLevelChip:format(recommended)
+                    or zone.id == recommendedZone and L.AdviceChip or available > 0 and L.AtlasAvailableChip:format(available) or nil,
+                chipRole = zone.dungeon and (fit == "now" and "accent" or "muted")
+                    or zone.id == recommendedZone and "accent" or zone.fitting > 0 and "success" or "muted",
                 fraction = zone.total > 0 and zone.completed / zone.total or nil,
                 selected = selected ~= nil and zone.id == selected.id})
         end
