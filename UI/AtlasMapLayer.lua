@@ -84,6 +84,14 @@ local function ShowZoneTooltip(self)
     GameTooltip:SetText(zone.name)
     GameTooltip:AddLine(L.AtlasMapTooltip:format(zone.fitting, #zone.available, zone.completed, zone.total), 1, 1, 1, true)
     if zone.inLog > 0 then GameTooltip:AddLine(L.AtlasMapInLog:format(zone.inLog), 1, 1, 1, true) end
+    -- The first fitting quests by name.
+    local shown = 0
+    for _, quest in ipairs(zone.available or {}) do
+        if not quest.fits or shown >= 5 then break end
+        shown = shown + 1
+        GameTooltip:AddLine(("[%s] %s"):format(tostring(quest.level or "?"), quest.title or "?"), .85, .85, .85)
+    end
+    if shown < zone.fitting then GameTooltip:AddLine(L.AtlasMapMore:format(zone.fitting - shown), .6, .6, .6) end
     if self.route then GameTooltip:AddLine(L.AtlasMapOnRoute, 1, .82, .34, true) end
     if self.giver then GameTooltip:AddLine(L.AtlasNearestGiver:format(self.giver), .4, .8, 1, true) end
     GameTooltip:AddLine(self.isBadge and L.AtlasBadgeClick or L.AtlasMapClick, .7, .7, .7, true)

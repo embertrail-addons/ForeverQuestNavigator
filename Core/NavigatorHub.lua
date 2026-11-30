@@ -5,6 +5,8 @@ local L = addon.L
 addon.NavigatorHub = {}
 
 function addon.NavigatorHub.Install(S, F)
+    -- "How to do it" texts per quest (Questie data does not change while playing).
+    local helpCache = {}
     -- Input for the "Next up" page (addon.NextUp.Build): ranked quests first, then the rest of the log.
     function F.NextUpInput()
         local quests, level = {}, addon.Client.Level()
@@ -67,6 +69,21 @@ function addon.NavigatorHub.Install(S, F)
             hearth = function()
                 if S.insights.hearthText and F.SessionTime() - (S.insights.hearthAt or 0) < 600 then return S.insights.hearthText end
             end,
+            help = function(entry)
+                local id = entry.id
+                if helpCache[id] == nil then
+                    local ok, text = pcall(addon.ZoneAtlas.QuestHelp, addon.ZoneAtlas.QuestieSource(C_QuestLog), id)
+                    helpCache[id] = ok and text or false
+                end
+                -- Danger first, then how to do it, then reputation.
+                local lines = {}
+                local danger = entry.quest and addon.Comfort.DangerText(entry.quest, addon.Client.Level())
+                if danger then lines[#lines + 1] = addon.UI.Theme.Text("warning", danger) end
+                if helpCache[id] then lines[#lines + 1] = helpCache[id] end
+                local reputation = F.ReputationLine and F.ReputationLine(id)
+                if reputation then lines[#lines + 1] = reputation end
+                return #lines > 0 and table.concat(lines, "\n") or nil
+            end,
             why = function(entry)
                 if entry.kind == "offer" then
                     return entry.offer.objectiveZone and L.PickupTargetShort:format(entry.offer.objectiveZone) or L.OfferTargetUnknown
@@ -99,7 +116,7 @@ function addon.NavigatorHub.Install(S, F)
             finder = function() addon.OpenWorkspace("finder") end, tour = function() addon.OpenWorkspace("tour") end,
             details = function() if S.tracker and S.tracker.OpenDetails then S.tracker:OpenDetails() end end,
             notes = F.ShowNotepad, feedback = F.ShowFeedback, automatic = F.ShowPlanning, zones = function() F.ShowZones() end,
-            chains = function() F.ShowChains() end,
+            chains = function() F.ShowChains() end, notices = function() addon.ShowNotices() end,
             access = F.ShowAccessManager, detour = function() addon.OpenDetourTools() end,
             session = F.ShowSession, history = function() addon.ShowUndoHistory(addon.Undo) end,
             changes = function()

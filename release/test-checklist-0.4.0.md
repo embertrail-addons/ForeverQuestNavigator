@@ -69,3 +69,13 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Quest menu of an elite/group quest: "Group search text" opens the chat box with the text (not sent).
 - [ ] /fqn alts lists your characters after logging in with each; /fqn week shows the last seven days.
 - [ ] With /console scriptErrors 1: no Lua error while riding, in instances or in groups.
+
+## 0.5 additions
+- [ ] Main window → History → Notices: every card of the session; the History entry shows the unread count until opened.
+- [ ] Next up: five tiles on top (level with rested share, today, turn-ins, group, week).
+- [ ] Next up detail: "Goal / Kill / ... drops from ..." lines, a careful line for elite or much higher quests, reputation.
+- [ ] Settings page: three style cards on top; a click applies the look (undo in History), the active one shows ">".
+- [ ] World map badge tooltip lists up to five fitting quests.
+- [ ] Inn: one card about collecting rested XP when logging out there.
+- [ ] Zones → a zone → "Set as zone goal": progress in the navigator footer; a card when the zone is done. /fqn zonegoal and /fqn rep work.
+- [ ] Smart key, auto-fade and world map badges still react as before (now on the shared clock); /fqn perf lists tick:* entries.

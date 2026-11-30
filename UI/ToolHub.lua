@@ -28,7 +28,8 @@ function Hub.Configure(actions, options)
             Definition("outing", L.HubOutingPage, L.ExcursionTitle, true), Definition("adventure", L.HubAdventure, L.AdventureTitle, true),
             Definition("detour", L.HubDetour, L.TemporaryDetour, true)}},
         {key = "history", label = L.HubHistory, pages = {
-            Definition("session", L.HubSession, L.SessionTitle, true), Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
+            Definition("notices", L.HubNotices, L.NoticesTitle), Definition("session", L.HubSession, L.SessionTitle, true),
+            Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
         {key = "settings", label = L.Settings, pages = {
             Definition("settings", L.HubOptions, L.QuickSettings), Definition("profiles", L.HubAppearance, L.AppearanceProfiles)}},
         {key = "help", label = L.HubHelp, pages = {Definition("help", L.HubOverview, L.HubHelpTitle)}},
@@ -116,6 +117,13 @@ end
 function Hub.Search(query)
     Hub.searchQuery = query
     if query and #query >= 2 then Hub.Open("search") end
+end
+-- Count shown on a sidebar group (nil or 0 hides it).
+function Hub.SetBadge(groupKey, count)
+    Hub.badges = Hub.badges or {}
+    Hub.badges[groupKey] = count and count > 0 and tostring(count) or ""
+    local button = Hub.root and Hub.root.navigation and Hub.root.navigation[groupKey]
+    if button and button.badge then button.badge:SetText(Hub.badges[groupKey]) end
 end
 function Hub.PaintNavigation()
     if not Hub.root or not Hub.pages[Hub.key] then return end
@@ -229,6 +237,13 @@ local function EnsureRoot()
         button.selection:SetPoint("TOPLEFT") button.selection:SetPoint("BOTTOMLEFT") button.selection:SetWidth(2)
         addon.UI.Theme.Bind(button.selection, "accent", 1)
         addon.UI.Kit.NavItem(button, ICONS[key])
+        -- Small count at the right end (e.g. unread notices on History).
+        if addon.UI.CreateLabel then
+            button.badge = addon.UI.CreateLabel(button, "GameFontHighlightSmall")
+            button.badge:SetPoint("RIGHT", -8, 0)
+            addon.UI.Theme.Bind(button.badge, "accent", nil, "text")
+            button.badge:SetText(Hub.badges and Hub.badges[key] or "")
+        end
         root.navigation[key] = button
         end
     end

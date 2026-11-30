@@ -1,7 +1,9 @@
 local _, addon = ...
 local L = addon.L
 local window
-local ROWS, ROW_HEIGHT, ROW_GAP, ROWS_TOP = 8, 38, 4, 112
+-- STYLES: three style cards (minimal / standard / detailed) above search and rows.
+local STYLES = 54
+local ROWS, ROW_HEIGHT, ROW_GAP, ROWS_TOP = 8, 38, 4, 112 + STYLES
 local function Fold(text)
     return (text:gsub("[A-Z]", function(letter) return string.char(letter:byte() + 32) end)
         :gsub("Ä", "ä"):gsub("Ö", "ö"):gsub("Ü", "ü"):gsub("ẞ", "ß"))
@@ -34,8 +36,26 @@ function addon.ShowQuickSettings(catalog, settings, advancedAction)
     if not window then
         window = addon.UI.CreateUtilityPanel(570, ROWS_TOP + ROWS * (ROW_HEIGHT + ROW_GAP) + 64, L.QuickSettings)
         addon.UI.QuickSettingsWindow = window
+        -- Style cards: a whole look in one click (with undo); details stay below.
+        window.styles = {}
+        local cardWidth = (534 - 2 * 8) / 3
+        for index, id in ipairs(addon.AppearanceProfiles.order) do
+            local card = addon.UI.CreateUtilityButton(window, L["Profile_" .. id], cardWidth, function()
+                addon.AppearanceProfiles.Apply(id, window.settings, window.catalog, addon.Undo)
+                if addon.RefreshAppearancePreview then addon.RefreshAppearancePreview() end
+                window:Refresh()
+            end)
+            card:SetPoint("TOPLEFT", 18 + (index - 1) * (cardWidth + 8), -46)
+            card.styleID = id
+            card.help = addon.UI.CreateLabel(window, "GameFontDisableSmall")
+            card.help:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 2, -3) card.help:SetWidth(cardWidth - 4)
+            card.help:SetJustifyH("LEFT") card.help:SetMaxLines(1)
+            card.help:SetText(L["StyleHelp_" .. id])
+            addon.UI.BindTooltip(card, function() return L["Profile_" .. id], L["StyleHelp_" .. id] end)
+            window.styles[index] = card
+        end
         window.search = CreateFrame("EditBox", nil, window, "InputBoxTemplate")
-        window.search:SetSize(340, 24) window.search:SetPoint("TOPLEFT", 23, -52)
+        window.search:SetSize(340, 24) window.search:SetPoint("TOPLEFT", 23, -52 - STYLES)
         window.search:SetAutoFocus(false) window.search:SetMaxLetters(80)
         window.search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
         addon.UI.BindTooltip(window.search, function() return L.SearchSettings, L.SearchSettingsHelp end)
@@ -46,14 +66,14 @@ function addon.ShowQuickSettings(catalog, settings, advancedAction)
         window.placeholder:SetPoint("LEFT", 6, 0) window.placeholder:SetText(L.SearchSettings)
         window.search:SetText("")
         window.clearQuery = addon.UI.CreateUtilityButton(window, "×", 18, function() window.search:SetText("") window.offset = 0 window:Refresh() end)
-        window.clearQuery:SetPoint("TOPLEFT", 365, -52)
+        window.clearQuery:SetPoint("TOPLEFT", 365, -52 - STYLES)
         addon.UI.BindTooltip(window.clearQuery, function() return L.ClearSearch end)
         window.advanced = addon.UI.CreateUtilityButton(window, L.AdvancedSettings, 165, function()
             window.showAdvanced = not window.showAdvanced window.offset = 0 window:Refresh()
         end)
-        window.advanced:SetPoint("TOPRIGHT", -18, -52)
+        window.advanced:SetPoint("TOPRIGHT", -18, -52 - STYLES)
         window.searchHint = addon.UI.CreateLabel(window, "GameFontDisableSmall")
-        window.searchHint:SetPoint("TOPLEFT", 18, -85) window.searchHint:SetPoint("TOPRIGHT", -18, -85)
+        window.searchHint:SetPoint("TOPLEFT", 18, -85 - STYLES) window.searchHint:SetPoint("TOPRIGHT", -18, -85 - STYLES)
         window.searchHint:SetMaxLines(1) window.searchHint:SetText(L.SettingsEssentialHelp)
         window.searchHint:Hide()
         window.scope = addon.UI.CreateUtilityButton(window, L.SettingsScope_all, 250, function()
@@ -66,11 +86,11 @@ function addon.ShowQuickSettings(catalog, settings, advancedAction)
                 end
             end)
         end)
-        window.scope:SetPoint("TOPLEFT", 18, -80)
+        window.scope:SetPoint("TOPLEFT", 18, -80 - STYLES)
         window.examples = addon.UI.CreateUtilityButton(window, L.SettingsExamples, 276, function()
             addon.ShowAppearancePreview(window.settings, window.catalog)
         end)
-        window.examples:SetPoint("TOPRIGHT", -18, -80)
+        window.examples:SetPoint("TOPRIGHT", -18, -80 - STYLES)
         window.rows = {}
         for index = 1, ROWS do
             local row = addon.UI.CreateUtilityButton(window, "", 534, function() end)
@@ -127,10 +147,10 @@ function addon.ShowQuickSettings(catalog, settings, advancedAction)
         window.native = addon.UI.CreateUtilityButton(window, L.AllSettings, 250, function() window:Hide() window.advancedAction() end)
         window.native:SetPoint("BOTTOMLEFT", 18, 14)
         window.empty = addon.UI.CreateLabel(window, "GameFontHighlightSmall")
-        window.empty:SetPoint("TOPLEFT", 24, -130) window.empty:SetPoint("TOPRIGHT", -24, -130)
+        window.empty:SetPoint("TOPLEFT", 24, -130 - STYLES) window.empty:SetPoint("TOPRIGHT", -24, -130 - STYLES)
         window.empty:SetJustifyH("CENTER") window.empty:SetText(L.NoSettingsMatch)
         window.clear = addon.UI.CreateUtilityButton(window, L.ClearSearch, 220, function() window.search:SetText("") window.offset = 0 window:Refresh() end)
-        window.clear:SetPoint("TOP", 0, -175)
+        window.clear:SetPoint("TOP", 0, -175 - STYLES)
         function window:Choose(entry)
             if not entry or not entry.choices then return end
             if not (MenuUtil and MenuUtil.CreateContextMenu) then self:Change(entry, 1) return end
@@ -153,6 +173,11 @@ function addon.ShowQuickSettings(catalog, settings, advancedAction)
         end
         function window:Refresh()
             local entries = addon.FilterSettings(self.catalog, self.search:GetText(), self.showAdvanced, self.filterScope)
+            -- The style whose values are all set shows as the active one.
+            for _, card in ipairs(self.styles or {}) do
+                local active = #addon.AppearanceProfiles.Changes(card.styleID, self.settings, self.catalog) == 0
+                card:SetText((active and "> " or "") .. L["Profile_" .. card.styleID])
+            end
             self.scope:SetText(L.SettingsScopeLabel:format(L["SettingsScope_" .. (self.filterScope or "all")]))
             self.offset = math.max(0, math.min(self.offset or 0, #entries - ROWS))
             self.advanced:SetText(self.showAdvanced and L.SettingsShowEssential or L.SettingsShowAll)

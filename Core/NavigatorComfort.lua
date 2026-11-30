@@ -77,6 +77,104 @@ function addon.NavigatorComfort.Install(S, F)
         return text
     end
 
+    -- Reputation rewards of a quest from Questie and faction names from the client.
+    local function RepRewards(questID)
+        local source = addon.ZoneAtlas.QuestieSource(C_QuestLog)
+        local ok, rewards = pcall(function() return source and source.field(questID, "reputationReward") end)
+        return ok and type(rewards) == "table" and rewards or nil
+    end
+    local function FactionName(id) return addon.Client.Text(GetFactionInfoByID, id) end
+    function F.ReputationLine(questID)
+        local list = Comfort.Reputation({{id = questID}}, RepRewards, FactionName)
+        local parts = {}
+        for _, entry in ipairs(list) do parts[#parts + 1] = ("+%d %s"):format(entry.value, entry.name) end
+        return #parts > 0 and L.ReputationQuest:format(table.concat(parts, ", ")) or nil
+    end
+    function F.ShowReputation()
+        local lines = Comfort.DescribeReputation(Comfort.Reputation(S.eligibleQuests, RepRewards, FactionName))
+        addon.ShowTextWindow("reputation", #lines > 0 and table.concat(lines, "\n") or L.ReputationNone, L.ReputationTitle, L.ReputationHelp)
+    end
+
+    -- Zone goal: finish one zone (per character), progress in the navigator footer.
+    function F.ZoneGoalProgress()
+        local character = ForeverQuestNavigatorCharacterDB
+        return Comfort.ZoneGoal(character and character.zoneGoal, S.atlasRunner and S.atlasRunner.zones)
+    end
+    function F.ZoneGoalText() return Comfort.DescribeZoneGoal(F.ZoneGoalProgress()) end
+    -- Sets the goal, or clears it when it is that zone already. zone = atlas zone.
+    function F.ToggleZoneGoal(zone)
+        local character = ForeverQuestNavigatorCharacterDB
+        if not (character and zone) then return end
+        if character.zoneGoal and character.zoneGoal.id == zone.id then
+            character.zoneGoal = nil
+            addon.Notice(L.ZoneGoalCleared)
+        else
+            character.zoneGoal = {id = zone.id, name = zone.name}
+            addon.Notice(L.ZoneGoalSet:format(zone.name))
+        end
+        F.ScheduleRefresh()
+    end
+    function F.IsZoneGoal(zone)
+        local character = ForeverQuestNavigatorCharacterDB
+        return character ~= nil and character.zoneGoal ~= nil and zone ~= nil and character.zoneGoal.id == zone.id
+    end
+    -- /fqn zonegoal: the current zone; /fqn zonegoal off clears it.
+    function F.ZoneGoalCommand(text)
+        local character = ForeverQuestNavigatorCharacterDB
+        if not character then return end
+        if text and text:lower():match("^%s*off") then
+            character.zoneGoal = nil addon.Notice(L.ZoneGoalCleared) F.ScheduleRefresh() return
+        end
+        local name = GetRealZoneText and GetRealZoneText()
+        for _, zone in ipairs(S.atlasRunner and S.atlasRunner.zones or {}) do
+            if zone.name == name and not zone.dungeon then
+                if not F.IsZoneGoal(zone) then F.ToggleZoneGoal(zone) end
+                return
+            end
+        end
+        addon.Notice(L.ZoneGoalUnknown)
+    end
+    -- After each atlas build: a reached goal gets a card and is cleared.
+    function F.CheckZoneGoal()
+        local progress = F.ZoneGoalProgress()
+        if progress and progress.reached then
+            addon.Notice(L.ZoneGoalReached:format(progress.name), "success")
+            ForeverQuestNavigatorCharacterDB.zoneGoal = nil
+        end
+    end
+
+    -- Numbers for the dashboard row of "Next up": level, today, turn-ins, group, week.
+    function F.DashboardFacts()
+        local Client = addon.Client
+        local facts = {level = Client.Level(), ready = 0, shared = 0}
+        local xp, maximum = Client.XP(), Client.XPMax()
+        if xp and maximum and maximum > 0 then facts.percent = math.floor(xp / maximum * 100) end
+        local rested = Comfort.RestedShare(Client.Rested(), maximum)
+        if rested and rested > 0 then facts.rested = math.floor(rested * 100 + .5) end
+        local inLog = {}
+        for _, quest in ipairs(S.eligibleQuests or {}) do
+            inLog[quest.id] = true
+            if quest.readyToTurnIn then facts.ready = facts.ready + 1 end
+        end
+        for id in pairs(addon.GroupSync.Showing(S.settings) and addon.GroupSync.Counts() or {}) do
+            if inLog[id] then facts.shared = facts.shared + 1 end
+        end
+        local session = S.session
+        if session and facts.level and xp and maximum then
+            local data = session.data
+            local known = data.completed - data.unknownRewards
+            local character = ForeverQuestNavigatorCharacterDB
+            facts.today = Comfort.Today(session:Summary(F.SessionTime()), character and character.sessionHistory,
+                facts.level, xp, maximum, known > 0 and data.questXP / known or nil)
+        end
+        local character = ForeverQuestNavigatorCharacterDB
+        local clock = GetServerTime and GetServerTime()
+        facts.week = Comfort.Week(character and character.sessionHistory, character and character.milestones and character.milestones.days,
+            addon.Milestones.Day(clock)).quests
+        return facts
+    end
+    addon.DashboardFacts = F.DashboardFacts
+
     -- Today's forecast for the session page.
     function F.TodayText()
         local session = S.session
@@ -169,6 +267,12 @@ function addon.NavigatorComfort.Install(S, F)
             if text then addon.Notice(text, "warning") end
         end
         S.comfort.wasResting = resting
+        -- At an inn: logging out here keeps collecting rested XP (once per stay).
+        if resting and S.settings.hearthHint ~= false and not S.comfort.innHinted then
+            S.comfort.innHinted = true
+            local text = Comfort.InnHint(addon.Client.Rested(), addon.Client.XPMax())
+            if text then addon.Notice(text) end
+        elseif not resting then S.comfort.innHinted = nil end
         F.TimerHints()
         F.EventQuestHints()
         -- Quest log just became full: name the quests you could most easily give up.

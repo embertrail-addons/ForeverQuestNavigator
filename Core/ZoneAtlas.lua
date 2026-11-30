@@ -37,6 +37,7 @@ function Atlas.QuestieSource(questAPI)
                 return questAPI and questAPI.IsQuestFlaggedCompleted and questAPI.IsQuestFlaggedCompleted(id) == true
             end,
             npc = function(id, name) return questDB.QueryNPCSingle and questDB.QueryNPCSingle(id, name) end,
+            item = function(id, name) return questDB.QueryItemSingle and questDB.QueryItemSingle(id, name) end,
             uiMap = function(areaID) return zoneDB and zoneDB.GetUiMapIdByAreaId and zoneDB:GetUiMapIdByAreaId(areaID) end,
             continent = function(category)
                 local name = l10n and l10n.continentLookup and l10n.continentLookup[category]
@@ -288,6 +289,52 @@ function Atlas.Givers(source, zone, limit)
         if #givers >= (limit or 12) then break end
     end
     return givers
+end
+
+-- "How to do it" for a quest from Questie: the objective summary, mobs to kill and who
+-- drops the needed items. Returns up to three lines joined with newlines, or nil.
+local function Shorten(text, length)
+    text = tostring(text or ""):gsub("%s+", " ")
+    if #text > length then text = text:sub(1, length - 3):gsub("%s*%S*$", "") .. "..." end
+    return text
+end
+local function Ids(list)
+    local ids = {}
+    for _, entry in ipairs(type(list) == "table" and list or {}) do
+        local id = type(entry) == "table" and entry[1] or entry
+        if type(id) == "number" then ids[#ids + 1] = id end
+    end
+    return ids
+end
+function Atlas.QuestHelp(source, questID)
+    if not (source and source.field and questID) then return end
+    local L = addon.L
+    local lines = {}
+    local summary = source.field(questID, "objectivesText")
+    local first = type(summary) == "table" and summary[1] or type(summary) == "string" and summary or nil
+    if type(first) == "string" and first ~= "" then lines[#lines + 1] = L.QuestHelpGoal:format(Shorten(first, 110)) end
+    local objectives = source.field(questID, "objectives")
+    objectives = type(objectives) == "table" and objectives or {}
+    local names = {}
+    for _, npcID in ipairs(Ids(objectives[1])) do
+        local name = source.npc and source.npc(npcID, "name")
+        if type(name) == "string" and #names < 3 then names[#names + 1] = name end
+    end
+    if #names > 0 then lines[#lines + 1] = L.QuestHelpKill:format(table.concat(names, ", ")) end
+    for _, itemID in ipairs(Ids(objectives[3])) do
+        if #lines >= 3 then break end
+        local itemName = source.item and source.item(itemID, "name")
+        local droppers = {}
+        for _, npcID in ipairs(Ids(source.item and source.item(itemID, "npcDrops"))) do
+            local name = source.npc and source.npc(npcID, "name")
+            if type(name) == "string" and #droppers < 2 then droppers[#droppers + 1] = name end
+        end
+        if type(itemName) == "string" and #droppers > 0 then
+            lines[#lines + 1] = L.QuestHelpDrop:format(itemName, table.concat(droppers, ", "))
+        end
+    end
+    if #lines == 0 then return end
+    return table.concat(lines, "\n")
 end
 
 -- Runner: rebuilds on demand in small steps. context() returns source, level, log.

@@ -68,8 +68,26 @@ end
 addon.UI.Toasts = cards
 
 -- One entry point for FQN's event notices.
+-- Every notice of this session, newest first (also when shown in chat), for the
+-- notices page; unread ones are counted on the sidebar.
+local Log = {entries = {}, unread = 0, MAX = 40}
+addon.NoticeLog = Log
+function Log.Add(text, role, clock)
+    table.insert(Log.entries, 1, {text = text, role = role, at = clock, unread = true})
+    while #Log.entries > Log.MAX do table.remove(Log.entries) end
+    Log.unread = 0
+    for _, entry in ipairs(Log.entries) do if entry.unread then Log.unread = Log.unread + 1 end end
+    if Log.changed then Log.changed(Log.unread) end
+end
+function Log.MarkRead()
+    for _, entry in ipairs(Log.entries) do entry.unread = false end
+    Log.unread = 0
+    if Log.changed then Log.changed(0) end
+end
+
 function addon.Notice(text, role)
     if not text or text == "" then return end
+    Log.Add(text, role, GetServerTime and GetServerTime() or nil)
     local settings = addon.SettingsController and addon.SettingsController.settings
     if settings and settings.toastNotices == false or not (Kit and UIParent and CreateFrame) then
         print("FQN | " .. text)

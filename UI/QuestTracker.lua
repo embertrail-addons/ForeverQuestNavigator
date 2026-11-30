@@ -1508,7 +1508,10 @@ function addon.CreateQuestTracker(settings, actions, version)
     end
     function frame:SetProgress(value)
         progressData = value
-        progressLine:SetText((value.open == 1 and L.QuestProgressOne or L.QuestProgress):format(value.open, value.turnIns))
+        local text = (value.open == 1 and L.QuestProgressOne or L.QuestProgress):format(value.open, value.turnIns)
+        -- Zone goal after the log numbers.
+        if value.goal then text = text .. "  ·  " .. addon.UI.Theme.Text("accent", value.goal) end
+        progressLine:SetText(text)
         UpdateHeight()
     end
     function frame:SetFlightView(flying, status)

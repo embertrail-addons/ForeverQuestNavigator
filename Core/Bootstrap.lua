@@ -568,6 +568,8 @@ local function ContextNote(quest, routeNote, routeQuest, tourID, playerLevel)
     local mates = addon.GroupSync.Showing(S.settings) and addon.GroupSync.Describe(quest.id)
     if mates then routeNote = (routeNote and (routeNote .. " · ") or "") .. L.GroupSyncMates:format(mates) end
     local nearby = F.MatesNote and F.MatesNote(quest)
+    local danger = addon.Comfort.DangerText(quest, playerLevel or addon.Client.Level())
+    if danger then routeNote = (routeNote and (routeNote .. " · ") or "") .. danger summaryImportant = true end
     local timer = F.TimerNote and F.TimerNote(quest)
     if timer then routeNote = (routeNote and (routeNote .. " · ") or "") .. timer summaryImportant = true end
     if nearby then routeNote = (routeNote and (routeNote .. " · ") or "") .. nearby end

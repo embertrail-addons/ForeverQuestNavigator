@@ -1414,6 +1414,7 @@ test("Zone atlas: availability, chains, level plan, finished zones, givers and t
 end)
 
 assert(loadfile("tests/features_0_4.lua"))()(test, equal, near, mockUI, loadAddon, noOp)
+assert(loadfile("tests/features_0_5.lua"))()(test, equal, near, mockUI, loadAddon)
 
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()

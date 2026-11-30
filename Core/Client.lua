@@ -26,6 +26,8 @@ function Client.Level() return Read(UnitLevel, "player") end
 function Client.XP() return Read(UnitXP, "player") end
 function Client.XPMax() return Read(UnitXPMax, "player") end
 function Client.Facing() return Read(GetPlayerFacing) end
+-- Rested XP (GetXPExhaustion), or nil when none or unreadable.
+function Client.Rested() return Read(GetXPExhaustion) end
 
 -- Current speed in yards per second (GetUnitSpeed's first value), or nil.
 function Client.Speed()

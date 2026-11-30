@@ -1,0 +1,127 @@
+-- Tests for the scheduler, the refresh pipeline, the notices page, the dashboard, quest
+-- help, rested XP, danger, reputation and zone goals.
+return function(test, equal, near, mockUI, loadAddon)
+    local function Load()
+        local frames, createFrame, createFont = mockUI()
+        local env = setmetatable({ CreateFrame = createFrame, CreateFont = createFont, UIParent = {},
+            GetLocale = function() return "enUS" end, InCombatLockdown = function() return false end }, { __index = _G })
+        return loadAddon(env, false), env, frames
+    end
+
+    test("Scheduler runs due jobs by priority, honours when() and isolates errors", function()
+        local ui, env = Load()
+        local S, order = ui.Scheduler, {}
+        S.jobs = {}
+        S.Every("low", 1, function() order[#order + 1] = "low" end)
+        S.Every("high", 1, function() order[#order + 1] = "high" end, {priority = 5})
+        local open = false
+        S.Every("map", .5, function() order[#order + 1] = "map" end, {when = function() return open end})
+        equal(S.Step(.4), 0)
+        equal(S.Step(.6), 2) equal(order[1], "high") equal(order[2], "low")
+        open = true equal(S.Step(.1), 1) equal(order[3], "map")
+        -- Replacing a job keeps one entry; cancelling removes it.
+        S.Every("low", 2, function() end) equal(#S.jobs, 3)
+        equal(S.Cancel("low"), true) equal(#S.jobs, 2)
+        -- An error in one job does not stop the others (in game the error handler shows it).
+        ui.ErrorLog.Attach({})
+        local shown = 0
+        env.geterrorhandler = function() return function() shown = shown + 1 end end
+        S.Every("broken", .1, function() error("boom") end, {priority = 9})
+        open = false
+        equal(S.Step(1), 2) equal(shown, 1)
+        equal(ui.ErrorLog.store.entries[1].where, "tick:broken")
+        env.geterrorhandler = nil
+    end)
+
+    test("Refresh pipeline runs named stages in order, stops early and measures each", function()
+        local ui = Load()
+        local ran, measured = {}, {}
+        local perf = {Begin = function() return 1 end, Finish = function(_, name) measured[#measured + 1] = name end}
+        local stages = {
+            {name = "read", run = function(ctx) ran[#ran + 1] = "read" ctx.quests = 3 end},
+            {name = "poi", run = function(ctx) ran[#ran + 1] = "poi" return ctx.quests == 3 end},
+            {name = "render", run = function() ran[#ran + 1] = "render" end},
+        }
+        equal(ui.RefreshPipeline.Run(stages, {}, perf), "poi")
+        equal(#ran, 2) equal(measured[1], "refresh:read") equal(measured[2], "refresh:poi")
+        equal(ui.RefreshPipeline.Run({stages[1], stages[3]}, {}, nil), nil)
+    end)
+
+    test("Notices are logged newest first with an unread count; sections split new and earlier", function()
+        local ui = Load()
+        local L, Log = ui.L, ui.NoticeLog
+        Log.entries, Log.unread = {}, 0
+        local counts = {}
+        Log.changed = function(count) counts[#counts + 1] = count end
+        ui.SettingsController.settings = {toastNotices = false}
+        ui.Notice("First", "warning") ui.Notice("Second")
+        equal(#Log.entries, 2) equal(Log.entries[1].text, "Second") equal(Log.unread, 2) equal(counts[2], 2)
+        local sections = ui.NoticeSections(Log.entries, function() return "12:00" end)
+        equal(#sections, 1) equal(sections[1].title, L.NoticesNew) equal(sections[1].entries[2].chipRole, "warning")
+        Log.MarkRead() equal(Log.unread, 0) equal(counts[#counts], 0)
+        ui.Notice("Third")
+        sections = ui.NoticeSections(Log.entries)
+        equal(#sections, 2) equal(sections[2].title, L.NoticesEarlier) equal(#sections[2].entries, 2)
+        for index = 1, 50 do Log.Add("n" .. index) end
+        equal(#Log.entries, Log.MAX)
+    end)
+
+    test("Dashboard tiles show level, rested share, today, turn-ins, group and week", function()
+        local ui = Load()
+        local L = ui.L
+        local tiles = ui.DashboardTiles({level = 32, percent = 45, rested = 12, today = {quests = 8, level = 33.1},
+            ready = 3, shared = 2, week = 54})
+        equal(#tiles, 5)
+        equal(tiles[1][1], L.DashLevelRested:format(12)) equal(tiles[1][2], L.DashLevelValue:format(32, 45))
+        equal(tiles[2][2], L.DashTodayQuests:format(8)) equal(tiles[3][2], "3")
+        equal(tiles[4][2], L.DashShared:format(2)) equal(tiles[5][2], L.DashWeekValue:format(54))
+        tiles = ui.DashboardTiles({})
+        equal(tiles[1][1], L.DashLevel) equal(tiles[1][2], nil) equal(tiles[4][2], nil)
+    end)
+
+    test("Quest help from Questie: goal, mobs to kill and who drops the items", function()
+        local ui = Load()
+        local L = ui.L
+        local quests = {[5] = {objectivesText = {"Bring 8 murloc eyes to Gryan Stoutmantle."},
+            objectives = {{{101, "Murloc"}}, nil, {{9001}}}}}
+        local npcs = {[101] = "Murloc Coastrunner", [102] = "Murloc Warrior"}
+        local items = {[9001] = {name = "Murloc Eye", npcDrops = {101, 102, 103}}}
+        local source = {field = function(id, name) return quests[id] and quests[id][name] end,
+            npc = function(id, name) return name == "name" and npcs[id] or nil end,
+            item = function(id, name) return items[id] and items[id][name] end}
+        local text = ui.ZoneAtlas.QuestHelp(source, 5)
+        equal(text, L.QuestHelpGoal:format("Bring 8 murloc eyes to Gryan Stoutmantle.") .. "\n"
+            .. L.QuestHelpKill:format("Murloc Coastrunner") .. "\n" .. L.QuestHelpDrop:format("Murloc Eye", "Murloc Coastrunner, Murloc Warrior"))
+        equal(ui.ZoneAtlas.QuestHelp(source, 6), nil)
+        equal(ui.ZoneAtlas.QuestHelp(nil, 5), nil)
+    end)
+
+    test("Rested XP, route danger, reputation and zone goals", function()
+        local ui = Load()
+        local L, Comfort = ui.L, ui.Comfort
+        -- Rested: share of a level; the inn hint only below the 150 % cap.
+        equal(Comfort.RestedShare(500, 1000), .5)
+        equal(Comfort.InnHint(500, 1000), L.InnRestedHint:format(50))
+        equal(Comfort.InnHint(1500, 1000), nil)
+        equal(Comfort.InnHint(nil, 1000), L.InnRestedHint:format(0))
+        -- Danger: elite/group quests, or three levels above you.
+        equal(Comfort.DangerText({elite = true, level = 20}, 20), L.DangerEliteNote)
+        equal(Comfort.DangerText({level = 24}, 20), L.DangerHigh:format(4))
+        equal(Comfort.DangerText({level = 22}, 20), nil)
+        equal(Comfort.DangerText({level = 30, readyToTurnIn = true}, 20), nil)
+        -- Reputation per faction, highest first.
+        local rewards = {[1] = {{72, 250}}, [2] = {{72, 100}, {47, 500}}, [3] = {{47, -50}}}
+        local list = Comfort.Reputation({{id = 1}, {id = 2}, {id = 3}}, function(id) return rewards[id] end,
+            function(id) return ({[72] = "Stormwind", [47] = "Ironforge"})[id] end)
+        equal(#list, 2) equal(list[1].name, "Ironforge") equal(list[1].value, 500) equal(list[2].value, 350) equal(list[2].quests, 2)
+        equal(Comfort.DescribeReputation(list)[2], L.ReputationLine:format("Stormwind", 350, 2))
+        -- Zone goal: progress from the atlas zone; reached when nothing is open.
+        local zones = {{id = 40, name = "Westfall", completed = 34, total = 52, inLog = 2, available = {{id = 1}, {id = 2}}}}
+        local progress = Comfort.ZoneGoal({id = 40}, zones)
+        equal(progress.open, 4) equal(progress.reached, false)
+        equal(Comfort.DescribeZoneGoal(progress), L.ZoneGoalLine:format("Westfall", 34, 52, 4))
+        zones[1].inLog, zones[1].available = 0, {}
+        equal(Comfort.ZoneGoal({id = 40}, zones).reached, true)
+        equal(Comfort.ZoneGoal({id = 41}, zones), nil) equal(Comfort.ZoneGoal(nil, zones), nil)
+    end)
+end

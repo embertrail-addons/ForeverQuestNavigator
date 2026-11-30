@@ -328,3 +328,75 @@ function Comfort.DescribeWeek(week)
     end
     return table.concat(lines, "\n")
 end
+
+-- Rested XP as a share of the current level (0..1.5), or nil.
+function Comfort.RestedShare(rested, xpMax)
+    if not (Number(rested) and Number(xpMax) and xpMax > 0) then return end
+    return math.max(0, rested / xpMax)
+end
+
+-- At an inn with rested XP below the cap (1.5 levels): logging out here keeps gaining it.
+function Comfort.InnHint(rested, xpMax)
+    local share = Comfort.RestedShare(rested or 0, xpMax)
+    if not share or share >= 1.5 then return end
+    return addon.L.InnRestedHint:format(math.floor(share * 100 + .5))
+end
+
+-- Danger of a quest for the player: "elite" (elite or group quest), "high" (3+ levels
+-- above you) or nil.
+function Comfort.Danger(quest, level)
+    if not quest or quest.readyToTurnIn then return end
+    if quest.elite or quest.group then return "elite" end
+    if Number(quest.level) and Number(level) and quest.level >= level + 3 then return "high", quest.level - level end
+end
+
+function Comfort.DangerText(quest, level)
+    local kind, levels = Comfort.Danger(quest, level)
+    if kind == "elite" then return addon.L.DangerEliteNote end
+    if kind == "high" then return addon.L.DangerHigh:format(levels) end
+end
+
+-- Reputation from quests: rewards(questID) -> {{factionID, value}}, name(factionID) -> text.
+-- Returns {{name, value, quests}} by value, highest first.
+function Comfort.Reputation(quests, rewards, name)
+    local byFaction, list = {}, {}
+    for _, quest in ipairs(quests or {}) do
+        for _, reward in ipairs(rewards(quest.id) or {}) do
+            local faction, value = type(reward) == "table" and reward[1], type(reward) == "table" and reward[2]
+            if Number(faction) and Number(value) and value > 0 then
+                local entry = byFaction[faction]
+                if not entry then
+                    entry = {id = faction, name = name(faction) or tostring(faction), value = 0, quests = 0}
+                    byFaction[faction] = entry
+                    list[#list + 1] = entry
+                end
+                entry.value, entry.quests = entry.value + value, entry.quests + 1
+            end
+        end
+    end
+    table.sort(list, function(a, b) if a.value ~= b.value then return a.value > b.value end return a.name < b.name end)
+    return list
+end
+
+function Comfort.DescribeReputation(list)
+    local lines = {}
+    for _, entry in ipairs(list or {}) do lines[#lines + 1] = addon.L.ReputationLine:format(entry.name, entry.value, entry.quests) end
+    return lines
+end
+
+-- Zone goal ("finish Westfall"): goal = {id, name}; zones = atlas zones. Returns
+-- {name, done, total, open, reached} or nil when the zone is not in the atlas yet.
+function Comfort.ZoneGoal(goal, zones)
+    if type(goal) ~= "table" or not goal.id then return end
+    for _, zone in ipairs(zones or {}) do
+        if zone.id == goal.id then
+            local open = #(zone.available or {}) + (zone.inLog or 0)
+            return {name = zone.name, done = zone.completed or 0, total = zone.total or 0, open = open, reached = open == 0}
+        end
+    end
+end
+
+function Comfort.DescribeZoneGoal(progress)
+    if not progress then return end
+    return addon.L.ZoneGoalLine:format(progress.name, progress.done, progress.total, progress.open)
+end

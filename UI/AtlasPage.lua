@@ -129,14 +129,23 @@ local function Create()
         elseif frame.actions.guide then frame.actions.guide(zone) end
     end, "primary")
     detail.guide:SetPoint("BOTTOMLEFT", DETAIL_LEFT, 44)
-    detail.mapButton = Kit.Button(frame, L.NextUpMap, DETAIL_WIDTH, function()
+    local half = (DETAIL_WIDTH - 6) / 2
+    detail.mapButton = Kit.Button(frame, L.NextUpMap, half, function()
         if frame.shownZone and frame.actions and frame.actions.map then frame.actions.map(frame.shownZone) end
     end)
     detail.mapButton:SetPoint("BOTTOMLEFT", DETAIL_LEFT, 16)
+    -- Zone goal: finish this zone, with progress in the navigator.
+    detail.goalButton = Kit.Button(frame, L.ZoneGoalButton, half, function()
+        if frame.shownZone and frame.actions and frame.actions.goal then
+            frame.actions.goal(frame.shownZone)
+            frame:ShowZone(frame.shownZone, frame.shownLevel)
+        end
+    end)
+    detail.goalButton:SetPoint("BOTTOMLEFT", DETAIL_LEFT + half + 6, 16)
     frame.detail = detail
 
     function frame:ShowZone(zone, level)
-        self.shownZone = zone
+        self.shownZone, self.shownLevel = zone, level
         for _, region in pairs(self.detail) do region:SetShown(zone ~= nil) end
         for _, tile in ipairs(self.tiles) do tile:SetShown(zone ~= nil) end
         for _, row in ipairs(self.questRows) do row:Hide() end
@@ -200,6 +209,9 @@ local function Create()
         end
         detail.guide:SetShown(#zone.available > 0 or (zone.dungeon and zone.entrance ~= nil))
         detail.guide:SetText(zone.dungeon and zone.entrance and L.AtlasEntrance or L.AtlasGuide)
+        local isGoal = self.actions and self.actions.isGoal and self.actions.isGoal(zone)
+        detail.goalButton:SetText(isGoal and L.ZoneGoalClearButton or L.ZoneGoalButton)
+        detail.goalButton:SetShown(not zone.dungeon and self.actions ~= nil and self.actions.goal ~= nil)
     end
 
     function frame:Refresh()

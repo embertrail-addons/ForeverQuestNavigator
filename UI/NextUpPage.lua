@@ -4,7 +4,9 @@ local L = addon.L
 -- accept nearby), the selected quest on the right with a small zone map, its numbers,
 -- the reason, item and reward icons and one main action. Built from the design kit.
 local Kit = addon.UI.Kit
-local WIDTH, HEIGHT, TOP = 600, 560, 44
+-- DASH: a row of tiles (level, today, turn-ins, group, week) above list and detail.
+local DASH_TOP, DASH = 44, 48
+local WIDTH, HEIGHT, TOP = 600, 560 + DASH, 44 + DASH
 local LIST_WIDTH, DETAIL_LEFT = 336, 372
 local DETAIL_WIDTH = WIDTH - DETAIL_LEFT - 16
 local MAX_REWARDS = 6
@@ -18,10 +20,39 @@ end
 
 local CreateMiniMap, CreateIcon = Kit.MiniMap, Kit.Icon
 
+-- {caption, value} for the five dashboard tiles from addon.DashboardFacts().
+function addon.DashboardTiles(facts)
+    facts = facts or {}
+    local today = facts.today
+    local todayText = today and (today.quests and L.DashTodayQuests:format(today.quests) or L.DashTodayLevel:format(today.level)) or nil
+    return {
+        {facts.rested and L.DashLevelRested:format(facts.rested) or L.DashLevel, facts.level and (facts.percent and L.DashLevelValue:format(facts.level, facts.percent) or tostring(facts.level)) or nil},
+        {L.DashToday, todayText},
+        {L.DashReady, tostring(facts.ready or 0)},
+        {L.DashGroup, (facts.shared or 0) > 0 and L.DashShared:format(facts.shared) or nil},
+        {L.DashWeek, facts.week and L.DashWeekValue:format(facts.week) or nil},
+    }
+end
+
 local function Create()
     local frame = addon.UI.CreateWindow(WIDTH, HEIGHT, L.NextUpTitle)
     frame.hubPage = "next"
     frame.offset, frame.selectedID = 0, nil
+
+    -- Dashboard: five tiles with the day at a glance.
+    frame.dashboard = {}
+    local tileWidth = (WIDTH - 32 - 4 * 6) / 5
+    for index = 1, 5 do
+        local tile = Kit.Tile(frame)
+        tile:SetWidth(tileWidth)
+        tile:SetPoint("TOPLEFT", 16 + (index - 1) * (tileWidth + 6), -DASH_TOP)
+        frame.dashboard[index] = tile
+    end
+    function frame:UpdateDashboard()
+        local facts = addon.DashboardFacts and addon.DashboardFacts() or {}
+        local tiles = self.dashboard
+        for index, values in ipairs(addon.DashboardTiles(facts)) do tiles[index]:Set(values[1], values[2]) end
+    end
 
     -- Current step of the navigator, framed in the accent colour.
     local current = CreateFrame("Button", nil, frame)
@@ -104,6 +135,9 @@ local function Create()
     local shared = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
     shared:SetWidth(DETAIL_WIDTH) shared:SetJustifyH("LEFT") shared:SetMaxLines(2)
     shared:SetTextColor(.4, .8, 1)
+    -- "How to do it" from Questie: objective summary, mobs, who drops the items.
+    local help = addon.UI.CreateLabel(frame, "GameFontDisableSmall")
+    help:SetWidth(DETAIL_WIDTH) help:SetJustifyH("LEFT") help:SetMaxLines(5)
     -- Quest item to use: icon and name.
     frame.item = CreateIcon(frame, 18)
     frame.itemLabel = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
@@ -127,7 +161,7 @@ local function Create()
     noteButton:SetPoint("BOTTOMLEFT", DETAIL_LEFT + half + 6, 16)
     local note = addon.UI.CreateLabel(frame, "GameFontDisableSmall")
     note:SetWidth(DETAIL_WIDTH) note:SetJustifyH("LEFT") note:SetMaxLines(2)
-    frame.detail = {title = title, subtitle = subtitle, why = why, reason = reason, shared = shared, guide = guide, map = map,
+    frame.detail = {help = help, title = title, subtitle = subtitle, why = why, reason = reason, shared = shared, guide = guide, map = map,
         noteButton = noteButton, note = note}
     frame.select = addon.UI.CreateLabel(frame, "GameFontDisableSmall")
     frame.select:SetPoint("TOPLEFT", DETAIL_LEFT, -TOP) frame.select:SetWidth(DETAIL_WIDTH)
@@ -238,6 +272,10 @@ local function Create()
         local sharedText = table.concat(sharedLines, "\n")
         detail.shared:SetText(sharedText)
         if sharedText ~= "" then y = y + detail.shared:GetStringHeight() + 6 end
+        local helpText = entry.kind == "quest" and input.help and input.help(entry) or nil
+        detail.help:ClearAllPoints() detail.help:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
+        detail.help:SetText(helpText or "")
+        if helpText then y = y + detail.help:GetStringHeight() + 6 end
         local noteText = input.note and input.note(entry)
         detail.note:ClearAllPoints() detail.note:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
         detail.note:SetText(noteText or "")
@@ -282,6 +320,7 @@ local function Create()
     function frame:Refresh()
         if not self.source then return end
         local started = addon.Performance and addon.Performance:Begin()
+        self:UpdateDashboard()
         self:Draw()
         if started then addon.Performance:Finish("hub:nextup", started) end
     end

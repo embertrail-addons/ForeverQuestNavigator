@@ -51,6 +51,8 @@ read_globals = {
     "GetItemCount",
     "GetItemInfo",
     "GetItemInfoInstant",
+    "GetFactionInfoByID",
+    "GetXPExhaustion",
     "ChatFrame_OpenChat",
     "GetBindingKey",
     "GetInventoryItemCount",

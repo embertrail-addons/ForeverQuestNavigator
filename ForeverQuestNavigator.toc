@@ -115,6 +115,7 @@ UI\NextUpPage.lua
 UI\SearchPage.lua
 UI\AtlasPage.lua
 UI\ChainsPage.lua
+UI\NoticesPage.lua
 UI\AtlasMapLayer.lua
 UI\AdjustmentsPage.lua
 UI\SmartKey.lua

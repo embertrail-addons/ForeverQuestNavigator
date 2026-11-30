@@ -130,6 +130,7 @@ function addon.NavigatorPlanning.Install(S, F)
             return addon.ZoneAtlas.QuestieSource(C_QuestLog), addon.Client.Level(), log
         end
         S.atlasRunner = addon.ZoneAtlas.Runner(Context, function(zones, previous)
+            if F.CheckZoneGoal then F.CheckZoneGoal() end
             for _, zone in ipairs(addon.ZoneAtlas.Finished(previous, zones)) do
                 addon.Notice(L.AtlasZoneFinished:format(zone.name), "success")
                 local character = ForeverQuestNavigatorCharacterDB
@@ -187,6 +188,7 @@ function addon.NavigatorPlanning.Install(S, F)
                     if px and py then return {x = px, y = py} end
                 end}
         end, {
+            goal = function(zone) F.ToggleZoneGoal(zone) end, isGoal = function(zone) return F.IsZoneGoal(zone) end,
             guide = function(zone)
                 local best, bestYards
                 for _, giver in ipairs(Givers(zone)) do

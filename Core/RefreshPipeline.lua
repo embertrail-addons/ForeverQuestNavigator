@@ -87,7 +87,9 @@ function Pipeline.Install(S, F)
                 S.heldQuest, S.manualQuestID, S.objectiveLock, S.outing = nil, nil, nil, nil
                 F.UpdateQuestLogButton()
             end
-            S.tracker:SetProgress(addon.TrackerState.Progress(quests, C_QuestLog, S.skippedQuestIDs))
+            local progress = addon.TrackerState.Progress(quests, C_QuestLog, S.skippedQuestIDs)
+            if progress and F.ZoneGoalText then progress.goal = F.ZoneGoalText() end
+            S.tracker:SetProgress(progress)
             if quests then
                 local present = {}
                 for _, quest in ipairs(quests) do
