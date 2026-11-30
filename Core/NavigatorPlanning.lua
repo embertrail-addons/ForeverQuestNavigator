@@ -154,6 +154,7 @@ function addon.NavigatorPlanning.Install(S, F)
         end)
         S.atlasDriver = addon.CreateAtlasDriver(S.atlasRunner, function()
             return (S.atlasPage and S.atlasPage:IsShown()) or (S.chainsPage and S.chainsPage:IsShown())
+                or (addon.UI.AdvicePage ~= nil and addon.UI.AdvicePage:IsShown())
                 or S.atlasRunner.zones ~= nil or (addon.AtlasMapLayer and addon.AtlasMapLayer.wanted)
         end)
         if addon.AtlasMapLayer then

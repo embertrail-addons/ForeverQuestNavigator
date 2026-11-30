@@ -1397,6 +1397,31 @@ test("Zone atlas: availability, chains, level plan, finished zones, givers and t
     assert(page.slots[2].row.label.text:find(L.DungeonGroupShort:format(1), 1, true))
     equal(page.tiles[3].value.text, "1") equal(page.detail.groupLine.text, L.DungeonGroupLine:format("Anna 2"))
     page.source = dungeonSource
+    -- "Where next": verdict, here against there, the plan with Guide me, and the ranking.
+    local guided, opened
+    local tanaris = {id = 440, name = "Tanaris", continent = "Kalimdor", minLevel = 40}
+    local rivers = {id = 7001, name = "Riverglades", continent = "Eastern Kingdoms", minLevel = 36}
+    local result = {switch = true, here = rivers, readyHere = 2, firstStop = {mapID = 1446, x = .5, y = .3, count = 9},
+        current = {zone = rivers, quests = 4, xp = 4800, perHour = 12000},
+        best = {zone = tanaris, quests = 16, xp = 50800, perHour = 27000},
+        ranked = {{zone = tanaris, quests = 16, xp = 50800, perHour = 27000}, {zone = rivers, quests = 4, xp = 4800, perHour = 12000}},
+        uncovered = {{name = "Feralas", min = 40, max = 50}}}
+    local advicePage = ui.ShowAdvicePage(function() return {result = result, level = 44} end,
+        {guide = function(value) guided = value.firstStop.count end, zone = function(zone) opened = zone.name end})
+    equal(advicePage.banner.label.text, L.AdviceSwitchYes)
+    equal(advicePage.tiles[1].caption.text, L.AdviceHereTile:format("Riverglades"))
+    equal(advicePage.tiles[2].value.text, L.AdviceTileValue:format(16, "50800", "27000"))
+    equal(advicePage.steps[1].text, "1.  " .. L.AdviceFinishHere:format(2))
+    equal(advicePage.steps[2].text, "2.  " .. L.AdviceStepTravelOther:format("Tanaris"))
+    equal(advicePage.steps[3].text, "3.  " .. L.AdviceFirstStop:format(9))
+    advicePage.guide:Click() equal(guided, 9)
+    equal(advicePage.rows[1].chip.label.text, L.AdviceRowChip:format("27000"))
+    advicePage.rows[2].scripts.OnClick(advicePage.rows[2]) equal(opened, "Riverglades")
+    assert(advicePage.uncovered.text:find("Feralas (40-50)", 1, true))
+    result.switch = false advicePage:Refresh()
+    equal(advicePage.banner.label.text, L.AdviceSwitchNo) equal(advicePage.guide:IsShown(), false) equal(advicePage.steps[1].text, "")
+    advicePage.source = function() return {unavailable = true} end advicePage:Refresh()
+    equal(advicePage.banner.label.text, L.AtlasNeedsQuestie) equal(advicePage.tiles[1]:IsShown(), false)
     -- While building (or without Questie) the page says so.
     page.source = function() return {unavailable = true} end page:Refresh()
     equal(page.status.text, L.AtlasNeedsQuestie) equal(page.detail.title:IsShown(), false)

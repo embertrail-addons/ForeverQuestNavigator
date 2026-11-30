@@ -149,32 +149,18 @@ function addon.NavigatorAdvice.Install(S, F)
         if #fresh > 0 then addon.Notice(L.DungeonNewFit:format(addon.ZoneFacts.DescribeDungeons(fresh))) end
     end
 
-    -- /fqn where: the whole comparison as text.
-    function F.ShowAdvice()
-        local result = F.ZoneAdvice()
-        local lines = {}
-        if not result then
-            lines[1] = L.AtlasBuilding
-        else
-            local there, here = Advice.Describe(result)
-            lines[#lines + 1] = result.switch and L.AdviceSwitchYes or L.AdviceSwitchNo
-            if here then lines[#lines + 1] = here end
-            if there then lines[#lines + 1] = there end
-            if result.switch and result.readyHere > 0 then lines[#lines + 1] = L.AdviceFinishHere:format(result.readyHere) end
-            if result.switch and result.firstStop then lines[#lines + 1] = L.AdviceFirstStop:format(result.firstStop.count) end
-            if #(result.uncovered or {}) > 0 then
-                local names = {}
-                for index, entry in ipairs(result.uncovered) do
-                    if index <= 4 then names[index] = ("%s (%d-%d)"):format(entry.name, entry.min, entry.max) end
-                end
-                lines[#lines + 1] = L.AdviceUncovered:format(table.concat(names, ", "))
-            end
-            lines[#lines + 1] = ""
-            for index, value in ipairs(result.ranked) do
-                if index > 6 then break end
-                lines[#lines + 1] = L.AdviceRow:format(value.zone.name, value.take, value.xp, value.perHour)
-            end
-        end
-        addon.ShowTextWindow("advice", table.concat(lines, "\n"), L.AdviceTitle, L.AdviceHelp)
+    -- /fqn where and the Zones section's "Where next" tab: the comparison as a page.
+    function F.ShowAdvicePage()
+        local runner = F.AtlasRunner()
+        if runner.zones == nil and not runner:Busy() then runner:Invalidate() end
+        addon.ShowAdvicePage(function()
+            return {result = F.ZoneAdvice(), level = addon.Client.Level(), unavailable = not addon.QuestieIntegration.IsReady()}
+        end, {
+            guide = function(result)
+                local stop = result.firstStop
+                if stop then F.GuideToPoint(stop.mapID, stop.x, stop.y, L.AdviceFirstStop:format(stop.count)) end
+            end,
+            zone = function(zone) F.ShowZones(zone.id) end,
+        })
     end
 end

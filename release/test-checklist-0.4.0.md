@@ -86,7 +86,7 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Main window → Zones: "Recommended:" on top with that zone and the numbers here; the zone row has a "Recommended" chip.
 - [ ] Zone detail: quests sorted with chips take / if room / group / later / skip; "Guide me" leads to the densest group of quest givers.
 - [ ] Next up, a nearby offer: "Accept? take – good XP" (or the reason to skip).
-- [ ] /fqn where shows the comparison; the setting "Suggest better zones" turns card and footer line off.
+- [ ] Zones → Where next (also /fqn where): verdict on top, here vs recommended zone as tiles, numbered steps with "Guide me there" and "Show the zone", zones ranked by XP/h with bars, zones without Questie quests at the bottom. The setting "Suggest better zones" turns card and footer line off.
 - [ ] Zones page, a zone: subtitle shows "zone 40-50"; a starting zone of the other faction says so.
 - [ ] Riverglades (Flusslande) shows its range 35-45 and a difficulty colour; /fqn where lists fitting zones without Questie quests.
 - [ ] /fqn dungeons opens Zones → Dungeons: sections "Fits your level now / Later / Already below you", a level chip per dungeon, "group: n" when mates have quests for it; detail tiles (recommended level, in log, group members, still to pick up) and "Group: Anna 2". A level-up that brings new dungeons shows one card.
