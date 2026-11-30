@@ -10,10 +10,15 @@ local DETAIL_WIDTH = WIDTH - DETAIL_LEFT - 16
 local FILTERS = {"fit", "open", "all", "dungeons"}
 local page
 
+-- Level range of a zone: its own range (zone facts) where known; one high-level quest would
+-- otherwise turn Mulgore into "2-60". Else the span of its quest levels.
 local function Range(zone)
-    if not zone.minLevel then return "" end
-    if zone.maxLevel and zone.maxLevel ~= zone.minLevel then return zone.minLevel .. "–" .. zone.maxLevel end
-    return tostring(zone.minLevel)
+    local facts = addon.ZoneFacts and not zone.dungeon and addon.ZoneFacts.Zone(zone)
+    local minimum, maximum = zone.minLevel, zone.maxLevel
+    if facts then minimum, maximum = facts.min, facts.max end
+    if not minimum then return "" end
+    if maximum and maximum ~= minimum then return minimum .. "–" .. maximum end
+    return tostring(minimum)
 end
 
 -- Background driver: steps the runner one zone per frame while something needs the data.
@@ -168,7 +173,7 @@ local function Create()
         -- The zone's own level range and, for starting zones of the other faction, a warning.
         local facts = addon.ZoneFacts and addon.ZoneFacts.Zone(zone)
         local faction = self.input and self.input.faction
-        local extra = facts and (" · " .. L.ZoneFactsRange:format(facts.min, facts.max)) or ""
+        local extra = ""
         if addon.ZoneFacts and addon.ZoneFacts.Hostile(zone, faction) then extra = extra .. " · " .. addon.UI.Theme.Text("warning", L.ZoneHostile) end
         detail.subtitle:SetText((zone.continent or "") .. (range ~= "" and (" · " .. L.NextUpLevel .. " " .. range) or "") .. extra)
         local y = TOP + 38
@@ -288,7 +293,7 @@ local function Create()
         elseif #steps > 0 then
             local parts = {}
             for index, step in ipairs(steps) do parts[index] = step.zone.name .. " (" .. step.count .. ")" end
-            self.plan.label:SetText(L.AtlasPlan:format(target) .. "\n" .. table.concat(parts, " → "))
+            self.plan.label:SetText(L.AtlasPlan:format(target) .. "\n" .. table.concat(parts, " › "))
             self.plan.first = steps[1].zone.id
         end
         -- Sections per continent, in the filter's order; dungeons by how they fit your level.
