@@ -216,15 +216,15 @@ end
 -- givers with map positions. Polls only while the map is open.
 function Layer.Start(zones, open, settings, givers)
     Layer.settings, Layer.givers = settings or Layer.settings, givers or Layer.givers
-    if Layer.driver or not CreateFrame or not WorldMapFrame then return end
+    if Layer.driver or not WorldMapFrame then return end
     Layer.zones, Layer.open = zones, open
-    Layer.driver = CreateFrame("Frame", nil, WorldMapFrame)
-    Layer.driver:SetScript("OnUpdate", function(self, elapsed)
-        self.elapsed = (self.elapsed or 0) + (elapsed or 0)
-        if self.elapsed < .5 then return end
-        self.elapsed = 0
-        Layer.Refresh()
-    end)
+    -- Polls only while the world map is open (one more check after closing hides the badges).
+    Layer.driver = addon.Scheduler.Every("atlas:map", .5, Layer.Refresh, {when = function()
+        local shown = WorldMapFrame:IsShown()
+        local run = shown or Layer.wasShown
+        Layer.wasShown = shown
+        return run
+    end})
     if addon.UpdateMapLegend then addon.UpdateMapLegend(WorldMapFrame, WorldMapFrame.FQNLegend and WorldMapFrame.FQNLegend.target) end
 end
 

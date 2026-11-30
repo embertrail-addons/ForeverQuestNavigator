@@ -25,6 +25,7 @@ Locales\ptBR.lua
 Locales\ruRU.lua
 Core\Performance.lua
 Core\Client.lua
+Core\Scheduler.lua
 Core\ReleaseNotes.lua
 Core\QuestLog.lua
 Core\QuestPreparation.lua
@@ -159,5 +160,6 @@ Core\NavigatorQuestMenu.lua
 Core\NavigatorPlanning.lua
 Core\NavigatorHints.lua
 Core\NavigatorHub.lua
+Core\RefreshPipeline.lua
 Core\NavigatorComfort.lua
 Core\Bootstrap.lua

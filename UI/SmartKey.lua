@@ -37,14 +37,7 @@ function Smart.Start(source, openMap)
         if Smart.mode == "map" and openMap then openMap() end
     end)
     Smart.button = button
-    local driver = CreateFrame("Frame")
-    driver:SetScript("OnUpdate", function(self, elapsed)
-        self.elapsed = (self.elapsed or 0) + (elapsed or 0)
-        if self.elapsed < 1 then return end
-        self.elapsed = 0
-        Smart.Update(source)
-    end)
-    Smart.driver = driver
+    Smart.driver = addon.Scheduler.Every("smartkey", 1, function() Smart.Update(source) end, {priority = 2})
     return button
 end
 
@@ -77,12 +70,8 @@ end
 -- Auto-fade: in cities and inns (resting) and on flights the navigator and the screen bar
 -- fade to a faint outline; the mouse over them brings them back at once. Setting autoFade.
 function Smart.StartFade(settings, frames)
-    if Smart.fader or not CreateFrame then return end
-    local fader = CreateFrame("Frame")
-    fader:SetScript("OnUpdate", function(self, elapsed)
-        self.elapsed = (self.elapsed or 0) + (elapsed or 0)
-        if self.elapsed < .3 then return end
-        self.elapsed = 0
+    if Smart.fader then return end
+    Smart.fader = addon.Scheduler.Every("autofade", .3, function()
         local quiet = settings.autoFade == true and ((IsResting and IsResting()) or (UnitOnTaxi and UnitOnTaxi("player"))) or false
         for _, frame in ipairs(frames()) do
             if frame and frame.SetAlpha then
@@ -90,6 +79,5 @@ function Smart.StartFade(settings, frames)
                 frame:SetAlpha(quiet and not over and .25 or 1)
             end
         end
-    end)
-    Smart.fader = fader
+    end, {priority = 1})
 end
