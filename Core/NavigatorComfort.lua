@@ -124,10 +124,10 @@ function addon.NavigatorComfort.Install(S, F)
                 end
             end
         end
-        S.insights.leftoverSeen = S.insights.leftoverSeen or {}
+        S.comfort.leftoverSeen = S.comfort.leftoverSeen or {}
         local fresh = {}
         for _, name in ipairs(Comfort.Leftovers(items, QuestTexts())) do
-            if not S.insights.leftoverSeen[name] then S.insights.leftoverSeen[name] = true fresh[#fresh + 1] = name end
+            if not S.comfort.leftoverSeen[name] then S.comfort.leftoverSeen[name] = true fresh[#fresh + 1] = name end
         end
         if #fresh > 0 then addon.Notice(L.LeftoverItems:format(table.concat(fresh, ", "))) end
         return fresh
@@ -136,61 +136,61 @@ function addon.NavigatorComfort.Install(S, F)
     -- Bag space before collect quests, hearthstone at inns. At most every 10 seconds.
     function F.ComfortHints()
         local now = F.SessionTime()
-        if (S.insights.comfortAt or 0) > now or not S.settings then return end
-        S.insights.comfortAt = now + 10
+        if (S.comfort.comfortAt or 0) > now or not S.settings then return end
+        S.comfort.comfortAt = now + 10
         -- A few seconds after a turn-in the bags are settled: name leftover quest items.
-        if S.insights.leftoverDue and S.insights.leftoverDue <= now then S.insights.leftoverDue = nil F.CheckLeftovers() end
+        if S.comfort.leftoverDue and S.comfort.leftoverDue <= now then S.comfort.leftoverDue = nil F.CheckLeftovers() end
         local quest = S.shownQuests and S.shownQuests[1]
         if S.settings.bagWarning ~= false and quest and not quest.readyToTurnIn then
             local free = addon.BagCheck.Free(F.BagAPI())
-            S.insights.bagWarned = S.insights.bagWarned or {}
+            S.comfort.bagWarned = S.comfort.bagWarned or {}
             local text = Comfort.BagWarning(C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(quest.id), free)
-            if text and not S.insights.bagWarned[quest.id] then addon.Notice(text, "warning") S.insights.bagWarned[quest.id] = true
-            elseif not text and free > 2 then S.insights.bagWarned[quest.id] = nil end
+            if text and not S.comfort.bagWarned[quest.id] then addon.Notice(text, "warning") S.comfort.bagWarned[quest.id] = true
+            elseif not text and free > 2 then S.comfort.bagWarned[quest.id] = nil end
         end
         if S.settings.hearthHint ~= false and IsResting and IsResting() and GetRealZoneText then
             local zoneName = GetRealZoneText()
-            S.insights.hearthZones = S.insights.hearthZones or {}
-            if zoneName and not S.insights.hearthZones[zoneName] then
+            S.comfort.hearthZones = S.comfort.hearthZones or {}
+            if zoneName and not S.comfort.hearthZones[zoneName] then
                 local count
                 for _, zone in ipairs(S.atlasRunner and S.atlasRunner.zones or {}) do
                     if zone.name == zoneName then count = zone.fitting + zone.inLog break end
                 end
                 local text = Comfort.HearthHint(zoneName, GetBindLocation and GetBindLocation(), true, count)
-                if count then S.insights.hearthZones[zoneName] = true end
+                if count then S.comfort.hearthZones[zoneName] = true end
                 if text then addon.Notice(text) end
             end
         end
         -- Leaving a city or inn (resting ends): check food, drink and ammunition once.
         local resting = IsResting ~= nil and IsResting() == true
-        if S.insights.wasResting and not resting and S.settings.suppliesHint ~= false
+        if S.comfort.wasResting and not resting and S.settings.suppliesHint ~= false
             and not (IsInInstance and IsInInstance()) and not (UnitOnTaxi and UnitOnTaxi("player")) then
             local text = Comfort.Supplies(F.SupplyCounts())
             if text then addon.Notice(text, "warning") end
         end
-        S.insights.wasResting = resting
+        S.comfort.wasResting = resting
         F.TimerHints()
         F.EventQuestHints()
         -- Quest log just became full: name the quests you could most easily give up.
         local full = S.questCapacity and S.questCapacity.full == true
-        if full and not S.insights.logWasFull and S.settings.cleanupHint ~= false then
+        if full and not S.comfort.logWasFull and S.settings.cleanupHint ~= false then
             local lines = Comfort.DescribeCleanup(F.CleanupList())
             if #lines > 0 then addon.Notice(L.CleanupNotice:format(table.concat(lines, ", "))) end
         end
-        S.insights.logWasFull = full
+        S.comfort.logWasFull = full
         -- Alt overview: refresh this character's line at most once a minute.
-        if (S.insights.characterAt or 0) <= now then S.insights.characterAt = now + 60 F.RecordCharacter() end
+        if (S.comfort.characterAt or 0) <= now then S.comfort.characterAt = now + 60 F.RecordCharacter() end
         -- In a group with shared dungeon quests: point at the preparation once per group.
         local grouped = IsInGroup ~= nil and IsInGroup() == true
-        if grouped and not S.insights.dungeonPrepNoticed then
+        if grouped and not S.comfort.dungeonPrepNoticed then
             for _, entry in ipairs(F.DungeonPrep()) do
                 if #entry.members > 0 then
-                    S.insights.dungeonPrepNoticed = true
+                    S.comfort.dungeonPrepNoticed = true
                     addon.Notice(L.DungeonPrepNotice:format(entry.zone.name))
                     break
                 end
             end
-        elseif not grouped then S.insights.dungeonPrepNoticed = nil end
+        elseif not grouped then S.comfort.dungeonPrepNoticed = nil end
     end
 
     -- Dungeon preparation: dungeon quests of you and your group, and what can still be picked up.
@@ -322,26 +322,26 @@ function addon.NavigatorComfort.Install(S, F)
         return clock and L.TimeLeft:format(clock) or nil
     end
     function F.TimerHints()
-        S.insights.timerStage = S.insights.timerStage or {}
+        S.comfort.timerStage = S.comfort.timerStage or {}
         for questID, seconds in pairs(F.QuestTimers()) do
             local stage = Comfort.TimerStage(seconds)
-            if stage > (S.insights.timerStage[questID] or 0) then
+            if stage > (S.comfort.timerStage[questID] or 0) then
                 local title
                 for _, quest in ipairs(S.eligibleQuests or {}) do if quest.id == questID then title = quest.title break end end
                 addon.Notice(L.TimerWarning:format(title or L.QuestNumber:format(questID), Comfort.Clock(seconds)), "warning")
             end
-            S.insights.timerStage[questID] = stage
+            S.comfort.timerStage[questID] = stage
         end
     end
 
     -- Escort and event quests: one hint when such a quest is newly in the log.
     function F.EventQuestHints()
         if not S.eligibleQuests then return end
-        local known, first = S.insights.knownQuestIDs, S.insights.knownQuestIDs == nil
-        S.insights.knownQuestIDs = {}
+        local known, first = S.comfort.knownQuestIDs, S.comfort.knownQuestIDs == nil
+        S.comfort.knownQuestIDs = {}
         local source
         for _, quest in ipairs(S.eligibleQuests) do
-            S.insights.knownQuestIDs[quest.id] = true
+            S.comfort.knownQuestIDs[quest.id] = true
             if not first and not known[quest.id] and addon.QuestieIntegration.IsReady() then
                 source = source or addon.ZoneAtlas.QuestieSource(C_QuestLog)
                 local ok, flags = pcall(source.field, quest.id, "specialFlags")
@@ -352,11 +352,11 @@ function addon.NavigatorComfort.Install(S, F)
 
     -- After releasing the spirit: a long corpse run gets one hint about the spirit healer.
     function F.DeathHint(recovery)
-        if not (recovery and recovery.active and recovery.ghost and recovery.target) then S.insights.deathHinted = nil return end
-        if S.insights.deathHinted then return end
+        if not (recovery and recovery.active and recovery.ghost and recovery.target) then S.comfort.deathHinted = nil return end
+        if S.comfort.deathHinted then return end
         local measured = addon.TemporaryDetour.Measure(C_Map, recovery.target)
         if not measured then return end
-        S.insights.deathHinted = true
+        S.comfort.deathHinted = true
         local seconds = Comfort.Seconds(measured.yards, S.valueModel and S.valueModel.speed, addon.Client.RunSpeed())
         local text = Comfort.DeathAdvice(measured.yards, seconds, addon.Client.Level())
         if text then addon.Notice(text) end

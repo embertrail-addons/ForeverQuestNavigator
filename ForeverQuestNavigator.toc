@@ -26,6 +26,7 @@ Locales\ruRU.lua
 Core\Performance.lua
 Core\Client.lua
 Core\Scheduler.lua
+Core\StateSchema.lua
 Core\ReleaseNotes.lua
 Core\QuestLog.lua
 Core\QuestPreparation.lua

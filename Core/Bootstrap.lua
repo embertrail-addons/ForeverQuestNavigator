@@ -1,7 +1,8 @@
 local addonName, addon = ...
 local L = addon.L
 local events = CreateFrame("Frame")
--- Navigator state shared with the extracted modules (see Core/NavigatorPlanning.lua).
+-- Navigator state shared with the extracted modules. Every field belongs to a named area
+-- listed in Core/StateSchema.lua (tests/test_state_schema.py keeps the list complete).
 -- One table keeps the main chunk far below Lua 5.1's 200-local limit.
 local S = {
     skippedQuestIDs = {}, skipOrder = 0, refreshPending = false, questDestinations = {},
@@ -9,6 +10,7 @@ local S = {
     savedAccessPoints = {}, passedAccessPoints = {}, questNotes = {}, targetCorrections = {},
     temporaryFeedback = {}, campAvoidance = {},
     insights = {sharedItems = {}, laterQuests = {}, knownVendors = {}, hiddenOffers = {}, offerSuppressed = {}},
+    comfort = {}, -- comfort hints (Core/NavigatorComfort.lua)
 }
 -- Named frames (event frame, tracker, minimap and quest log buttons) for callers and tests.
 addon.Frames = setmetatable({events = events}, {__index = function(_, key) return S[key] end})
@@ -909,7 +911,7 @@ local function UpdateFlightState()
         if F.DeathHint then F.DeathHint(recovery) end
         return
     end
-    if S.insights.deathHinted and F.DeathHint then F.DeathHint(nil) end
+    if S.comfort.deathHinted and F.DeathHint then F.DeathHint(nil) end
     local onTaxi = UnitOnTaxi and UnitOnTaxi("player")
     local flying = onTaxi == true or onTaxi == 1
     if flying ~= flight.active then
@@ -2132,7 +2134,7 @@ addon.EventController.Bind(events, {
             if mark then addon.Notice(L.MilestoneDaily:format(mark), "success") end
         end
         S.session:Save(SessionTime(), WallClock())
-        S.insights.leftoverDue = SessionTime() + 3
+        S.comfort.leftoverDue = SessionTime() + 3
     end,
     saveSession = function()
         if S.session then S.session:Save(SessionTime(), WallClock()) end
