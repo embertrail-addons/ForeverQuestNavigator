@@ -60,6 +60,23 @@ function addon.NavigatorComfort.Install(S, F)
         return Comfort.DescribeMates(mates)
     end
 
+    -- /fqn check: FQN's own features after an update.
+    function F.RunFeatureCheck()
+        local Client, version = addon.Client, F.AddonVersion()
+        local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+        local key = GetBindingKey and GetBindingKey("CLICK ForeverQuestNavigatorSmartAction:LeftButton")
+        local zones = S.atlasRunner and S.atlasRunner.zones
+        local speed = S.valueModel and Client.Number(S.valueModel.speed)
+        local text = addon.SelfTest.Features({version = version, questie = addon.QuestieIntegration.IsReady() == true,
+            zones = zones and #zones or nil, mapLayer = addon.AtlasMapLayer ~= nil and addon.AtlasMapLayer.driver ~= nil,
+            smartKey = key, speed = speed and math.floor(speed + .5) or nil,
+            level = Client.Level() ~= nil, xp = Client.XP() ~= nil, facing = Client.Facing() ~= nil,
+            position = mapID ~= nil and Client.MapPosition(mapID) ~= nil,
+            errors = addon.ErrorLog.CountFor(version), groupSync = S.settings.groupSync == true})
+        addon.ShowTextWindow("featurecheck", text, L.CheckTitle, L.CheckHelp)
+        return text
+    end
+
     -- Today's forecast for the session page.
     function F.TodayText()
         local session = S.session
@@ -144,5 +161,204 @@ function addon.NavigatorComfort.Install(S, F)
                 if text then addon.Notice(text) end
             end
         end
+        -- Leaving a city or inn (resting ends): check food, drink and ammunition once.
+        local resting = IsResting ~= nil and IsResting() == true
+        if S.insights.wasResting and not resting and S.settings.suppliesHint ~= false
+            and not (IsInInstance and IsInInstance()) and not (UnitOnTaxi and UnitOnTaxi("player")) then
+            local text = Comfort.Supplies(F.SupplyCounts())
+            if text then addon.Notice(text, "warning") end
+        end
+        S.insights.wasResting = resting
+        F.TimerHints()
+        F.EventQuestHints()
+        -- Quest log just became full: name the quests you could most easily give up.
+        local full = S.questCapacity and S.questCapacity.full == true
+        if full and not S.insights.logWasFull and S.settings.cleanupHint ~= false then
+            local lines = Comfort.DescribeCleanup(F.CleanupList())
+            if #lines > 0 then addon.Notice(L.CleanupNotice:format(table.concat(lines, ", "))) end
+        end
+        S.insights.logWasFull = full
+        -- Alt overview: refresh this character's line at most once a minute.
+        if (S.insights.characterAt or 0) <= now then S.insights.characterAt = now + 60 F.RecordCharacter() end
+        -- In a group with shared dungeon quests: point at the preparation once per group.
+        local grouped = IsInGroup ~= nil and IsInGroup() == true
+        if grouped and not S.insights.dungeonPrepNoticed then
+            for _, entry in ipairs(F.DungeonPrep()) do
+                if #entry.members > 0 then
+                    S.insights.dungeonPrepNoticed = true
+                    addon.Notice(L.DungeonPrepNotice:format(entry.zone.name))
+                    break
+                end
+            end
+        elseif not grouped then S.insights.dungeonPrepNoticed = nil end
+    end
+
+    -- Dungeon preparation: dungeon quests of you and your group, and what can still be picked up.
+    function F.DungeonPrep()
+        local dungeons, mine = {}, {}
+        for _, zone in ipairs(S.atlasRunner and S.atlasRunner.zones or {}) do
+            if zone.dungeon then
+                dungeons[#dungeons + 1] = zone
+                for _, quest in ipairs(zone.logList or {}) do mine[#mine + 1] = quest.id end
+            end
+        end
+        local members = {}
+        for name, peer in pairs(addon.GroupSync.peers or {}) do
+            local set = {}
+            for _, quest in ipairs(peer.state.quests or {}) do set[quest.id] = true end
+            members[name] = set
+        end
+        -- Members without FQN: the client can tell whether they have one of your dungeon quests.
+        if C_QuestLog and C_QuestLog.IsUnitOnQuest and UnitName then
+            for _, unit in ipairs(Units()) do
+                local name = UnitExists and UnitExists(unit) and UnitName(unit)
+                if name and not members[name] then
+                    local set
+                    for _, id in ipairs(mine) do
+                        local ok, value = pcall(C_QuestLog.IsUnitOnQuest, unit, id)
+                        if ok and value == true and not addon.Client.Secret(value) then set = set or {} set[id] = true end
+                    end
+                    members[name] = set
+                end
+            end
+        end
+        return Comfort.DungeonPrep(dungeons, members)
+    end
+    function F.ShowDungeonPrep()
+        local lines = Comfort.DescribeDungeonPrep(F.DungeonPrep())
+        addon.ShowTextWindow("dungeonprep", #lines > 0 and table.concat(lines, "\n") or L.DungeonPrepNone, L.DungeonPrepTitle, L.DungeonPrepHelp)
+    end
+
+    -- Alt overview: this character's key facts in the account store (settings.characters).
+    local function CharacterKey()
+        local name = UnitName and UnitName("player")
+        local realm = GetRealmName and GetRealmName()
+        return name and (name .. "-" .. tostring(realm or "")) or nil
+    end
+    function F.RecordCharacter()
+        local key = CharacterKey()
+        if not (key and S.settings) then return end
+        S.settings.characters = type(S.settings.characters) == "table" and S.settings.characters or {}
+        local character = ForeverQuestNavigatorCharacterDB
+        local goal = character and addon.DailyGoal.Current(character, addon.DailyGoal.Today(GetServerTime and GetServerTime()))
+        S.settings.characters[key] = {name = UnitName("player"), class = UnitClass and UnitClass("player") or nil,
+            level = addon.Client.Level(), zone = GetRealZoneText and GetRealZoneText() or nil,
+            quests = S.eligibleQuests and #S.eligibleQuests or nil, hearth = GetBindLocation and GetBindLocation() or nil,
+            goal = goal and goal.level or nil, updated = GetServerTime and GetServerTime() or nil}
+    end
+    function F.ShowCharacters()
+        F.RecordCharacter()
+        local lines = Comfort.DescribeCharacters(S.settings.characters, GetServerTime and GetServerTime(), CharacterKey())
+        addon.ShowTextWindow("alts", #lines > 0 and table.concat(lines, "\n") or L.AltNone, L.AltTitle, L.AltHelp)
+    end
+
+    -- Weekly review: last seven days from the session history and daily turn-ins.
+    function F.ShowWeek()
+        local character = ForeverQuestNavigatorCharacterDB
+        local clock = GetServerTime and GetServerTime()
+        local week = Comfort.Week(character and character.sessionHistory, character and character.milestones and character.milestones.days,
+            addon.Milestones.Day(clock))
+        addon.ShowTextWindow("week", Comfort.DescribeWeek(week), L.WeekTitle, L.WeekHelp)
+    end
+
+    function F.CleanupList()
+        local level = addon.Client.Level()
+        return Comfort.Cleanup(S.eligibleQuests, function(quest)
+            local measured = S.questMeasurements and S.questMeasurements[quest.id]
+            return {difficulty = addon.QuestPrioritizer.GetDifficulty(quest, level), yards = measured and measured.yards,
+                xp = addon.QuestLog.GetTurnInXP(quest), pinned = S.manualQuestID == quest.id}
+        end, 5)
+    end
+    function F.ShowCleanup()
+        local lines = Comfort.DescribeCleanup(F.CleanupList())
+        addon.ShowTextWindow("cleanup", #lines > 0 and table.concat(lines, "\n") or L.CleanupNone, L.CleanupTitle, L.CleanupHelp)
+    end
+
+    -- Food and drink stacks in the bags (by the item's "Food" / "Drink" spell) and ammunition.
+    function F.SupplyCounts()
+        local counts, needs = {food = 0, drink = 0}, {}
+        local foodName = GetSpellInfo and GetSpellInfo(433)
+        local drinkName = GetSpellInfo and GetSpellInfo(430)
+        local container = C_Container or {}
+        local slots, info = container.GetContainerNumSlots or GetContainerNumSlots, container.GetContainerItemInfo
+        if slots and info and GetItemSpell and (foodName or drinkName) then
+            for bag = 0, 4 do
+                for slot = 1, (slots(bag) or 0) do
+                    local item = info(bag, slot)
+                    local id = type(item) == "table" and item.itemID
+                    local spell = id and GetItemSpell(id)
+                    local stack = type(item) == "table" and addon.Client.Number(item.stackCount) or 1
+                    if spell and spell == foodName then counts.food = counts.food + stack
+                    elseif spell and spell == drinkName then counts.drink = counts.drink + stack end
+                end
+            end
+        else
+            counts.food, counts.drink = nil, nil
+        end
+        local class = UnitClass and select(2, UnitClass("player"))
+        needs.drink = UnitPowerType ~= nil and addon.Client.Number(UnitPowerType("player")) == 0 and class ~= "WARRIOR" and class ~= "ROGUE"
+        if class == "HUNTER" and GetInventoryItemCount then
+            needs.ammo = true
+            counts.ammo = addon.Client.Number(GetInventoryItemCount("player", 0))
+        end
+        return counts, needs
+    end
+
+    -- Timed quests: {[questID] = seconds left}.
+    function F.QuestTimers()
+        local timers = {}
+        if not (GetQuestTimers and GetQuestIndexForTimer and GetQuestLogTitle) then return timers end
+        for index, seconds in ipairs({GetQuestTimers()}) do
+            local logIndex = GetQuestIndexForTimer(index)
+            local questID = logIndex and select(8, GetQuestLogTitle(logIndex))
+            seconds = addon.Client.Number(tonumber(seconds))
+            if type(questID) == "number" and seconds then timers[questID] = seconds end
+        end
+        return timers
+    end
+    function F.TimerNote(quest)
+        local seconds = quest and F.QuestTimers()[quest.id]
+        local clock = seconds and Comfort.Clock(seconds)
+        return clock and L.TimeLeft:format(clock) or nil
+    end
+    function F.TimerHints()
+        S.insights.timerStage = S.insights.timerStage or {}
+        for questID, seconds in pairs(F.QuestTimers()) do
+            local stage = Comfort.TimerStage(seconds)
+            if stage > (S.insights.timerStage[questID] or 0) then
+                local title
+                for _, quest in ipairs(S.eligibleQuests or {}) do if quest.id == questID then title = quest.title break end end
+                addon.Notice(L.TimerWarning:format(title or L.QuestNumber:format(questID), Comfort.Clock(seconds)), "warning")
+            end
+            S.insights.timerStage[questID] = stage
+        end
+    end
+
+    -- Escort and event quests: one hint when such a quest is newly in the log.
+    function F.EventQuestHints()
+        if not S.eligibleQuests then return end
+        local known, first = S.insights.knownQuestIDs, S.insights.knownQuestIDs == nil
+        S.insights.knownQuestIDs = {}
+        local source
+        for _, quest in ipairs(S.eligibleQuests) do
+            S.insights.knownQuestIDs[quest.id] = true
+            if not first and not known[quest.id] and addon.QuestieIntegration.IsReady() then
+                source = source or addon.ZoneAtlas.QuestieSource(C_QuestLog)
+                local ok, flags = pcall(source.field, quest.id, "specialFlags")
+                if ok and Comfort.IsEventQuest(flags) then addon.Notice(L.EventQuestHint:format(quest.title or L.QuestNumber:format(quest.id))) end
+            end
+        end
+    end
+
+    -- After releasing the spirit: a long corpse run gets one hint about the spirit healer.
+    function F.DeathHint(recovery)
+        if not (recovery and recovery.active and recovery.ghost and recovery.target) then S.insights.deathHinted = nil return end
+        if S.insights.deathHinted then return end
+        local measured = addon.TemporaryDetour.Measure(C_Map, recovery.target)
+        if not measured then return end
+        S.insights.deathHinted = true
+        local seconds = Comfort.Seconds(measured.yards, S.valueModel and S.valueModel.speed, addon.Client.RunSpeed())
+        local text = Comfort.DeathAdvice(measured.yards, seconds, addon.Client.Level())
+        if text then addon.Notice(text) end
     end
 end

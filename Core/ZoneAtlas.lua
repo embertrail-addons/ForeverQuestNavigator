@@ -129,6 +129,7 @@ function Atlas.Zone(source, areaID, name, category, level, log)
     end)
     zone.minLevel, zone.maxLevel = minimum, maximum
     zone.chains = Atlas.Chains(source, ids)
+    if zone.dungeon then zone.ids = ids end
     zone.mapID = source.uiMap and source.uiMap(areaID)
     if zone.dungeon and source.entrance then zone.entrance = source.entrance(areaID) end
     return zone

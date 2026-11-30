@@ -40,6 +40,15 @@ function Log.Record(where, message, stack, version, clock)
     return entry
 end
 
+-- Number of recorded errors (with repeats) seen in `version`.
+function Log.CountFor(version)
+    local count = 0
+    for _, entry in ipairs(Entries()) do
+        if entry.version == version then count = count + (entry.count or 1) end
+    end
+    return count
+end
+
 -- Runs fn(...) and records an error instead of breaking the caller.
 function Log.Call(where, fn, ...)
     local args, count = {...}, select("#", ...)

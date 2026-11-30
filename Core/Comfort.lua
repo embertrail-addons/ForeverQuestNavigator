@@ -129,3 +129,202 @@ function Comfort.DescribeMates(mates)
     end
     return #parts > 0 and addon.L.MatesNearby:format(table.concat(parts, ", ")) or nil
 end
+
+-- Supplies before leaving town. counts = {food, drink, ammo}; needs = {drink = true for
+-- mana users, ammo = true for hunters}. Returns the text or nil.
+function Comfort.Supplies(counts, needs, limits)
+    local L = addon.L
+    limits = limits or {food = 5, drink = 5, ammo = 200}
+    counts, needs = counts or {}, needs or {}
+    local parts = {}
+    if Number(counts.food) and counts.food < limits.food then parts[#parts + 1] = L.SupplyFood:format(counts.food) end
+    if needs.drink and Number(counts.drink) and counts.drink < limits.drink then parts[#parts + 1] = L.SupplyDrink:format(counts.drink) end
+    if needs.ammo and Number(counts.ammo) and counts.ammo < limits.ammo then parts[#parts + 1] = L.SupplyAmmo:format(counts.ammo) end
+    if #parts == 0 then return end
+    return L.SuppliesLow:format(table.concat(parts, ", "))
+end
+
+-- "12:05" for a remaining time in seconds.
+function Comfort.Clock(seconds)
+    if not Number(seconds) or seconds < 0 then return end
+    seconds = math.floor(seconds)
+    return ("%d:%02d"):format(math.floor(seconds / 60), seconds % 60)
+end
+
+-- Warning stage of a timed quest: 2 below one minute, 1 below five minutes, else 0.
+function Comfort.TimerStage(seconds)
+    if not Number(seconds) then return 0 end
+    if seconds <= 60 then return 2 end
+    if seconds <= 300 then return 1 end
+    return 0
+end
+
+-- Questie's special flag 2 marks quests that need an event, mostly escorts.
+function Comfort.IsEventQuest(specialFlags)
+    return Number(specialFlags) and specialFlags >= 0 and math.floor(specialFlags / 2) % 2 == 1
+end
+
+-- After death: is the corpse run long? seconds = expected run time. Returns text or nil.
+function Comfort.DeathAdvice(yards, seconds, level)
+    local L = addon.L
+    if not (Number(yards) and Number(seconds)) or seconds < 90 then return end
+    local minutes = math.floor(seconds / 60 + .5)
+    if Number(level) and level < 10 then return L.DeathAdviceLow:format(minutes) end
+    return L.DeathAdvice:format(minutes)
+end
+
+-- Quest log cleanup: which quests you could most easily abandon when the log is full.
+-- quests: log quests; facts(quest) -> {difficulty, yards, xp, pinned}. Ready-to-turn-in and
+-- pinned quests are never suggested. Returns up to `limit` {quest, score, reasons}.
+function Comfort.Cleanup(quests, facts, limit)
+    local L, list = addon.L, {}
+    for _, quest in ipairs(quests or {}) do
+        local fact = facts(quest) or {}
+        if not quest.readyToTurnIn and not fact.pinned then
+            local score, reasons = 0, {}
+            if fact.difficulty == "gray" then score = score + 3 reasons[#reasons + 1] = L.CleanupGray end
+            if fact.difficulty == "red" then score = score + 1 reasons[#reasons + 1] = L.CleanupTooHard end
+            if not Number(fact.yards) then score = score + 1 reasons[#reasons + 1] = L.CleanupNoTarget
+            elseif fact.yards > 2000 then score = score + 1 reasons[#reasons + 1] = L.CleanupFar end
+            if Number(fact.xp) and fact.xp < 200 then score = score + 1 reasons[#reasons + 1] = L.CleanupLowXP end
+            if score >= 2 then list[#list + 1] = {quest = quest, score = score, reasons = reasons} end
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        return (a.quest.id or 0) < (b.quest.id or 0)
+    end)
+    while #list > (limit or 3) do table.remove(list) end
+    return list
+end
+
+function Comfort.DescribeCleanup(list)
+    local lines = {}
+    for _, entry in ipairs(list or {}) do
+        lines[#lines + 1] = ("%s (%s)"):format(entry.quest.title or addon.L.QuestNumber:format(entry.quest.id), table.concat(entry.reasons, ", "))
+    end
+    return lines
+end
+
+-- Draft for a group search in chat: "LFG: [30] Title (1/3 done)". The player sends it.
+function Comfort.GroupSearchText(quest, done, total)
+    local L = addon.L
+    if not quest then return end
+    local title = ("[%s] %s"):format(tostring(quest.level or "?"), quest.title or L.QuestNumber:format(quest.id))
+    if Number(done) and Number(total) and total > 0 then return L.GroupSearchProgress:format(title, done, total) end
+    return L.GroupSearchPlain:format(title)
+end
+
+-- Dungeon preparation. dungeons: atlas zones with dungeon = true (ids, logList, available);
+-- members: {[name] = {[questID] = true}}. Returns {{zone, mine, members = {{name, count}}, pickups}}
+-- for dungeons where you or a member have quests, most quests first.
+function Comfort.DungeonPrep(dungeons, members)
+    local result = {}
+    for _, zone in ipairs(dungeons or {}) do
+        local entry = {zone = zone, mine = #(zone.logList or {}), members = {}, pickups = zone.available or {}}
+        local total = entry.mine
+        for name, quests in pairs(members or {}) do
+            local count = 0
+            for id in pairs(zone.ids or {}) do if quests[id] then count = count + 1 end end
+            if count > 0 then entry.members[#entry.members + 1] = {name = name, count = count} total = total + count end
+        end
+        table.sort(entry.members, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.name < b.name end)
+        entry.total = total
+        if total > 0 then result[#result + 1] = entry end
+    end
+    table.sort(result, function(a, b) if a.total ~= b.total then return a.total > b.total end return a.zone.name < b.zone.name end)
+    return result
+end
+
+function Comfort.DescribeDungeonPrep(list)
+    local L, lines = addon.L, {}
+    for _, entry in ipairs(list or {}) do
+        local parts = {L.DungeonPrepYou:format(entry.mine)}
+        for _, member in ipairs(entry.members) do parts[#parts + 1] = ("%s %d"):format(member.name, member.count) end
+        lines[#lines + 1] = entry.zone.name .. ": " .. table.concat(parts, " · ")
+        local names = {}
+        for index, quest in ipairs(entry.pickups) do
+            if index > 3 then break end
+            names[#names + 1] = quest.title or L.QuestNumber:format(quest.id)
+        end
+        if #names > 0 then
+            lines[#lines + 1] = "   " .. L.DungeonPrepPickups:format(#entry.pickups, table.concat(names, ", "))
+        end
+    end
+    return lines
+end
+
+-- Alt overview: one line per character from the account store
+-- {[key] = {name, class, level, zone, quests, hearth, goal, updated}}, current first, then by level.
+function Comfort.DescribeCharacters(store, now, current)
+    local L, list = addon.L, {}
+    for key, entry in pairs(type(store) == "table" and store or {}) do
+        if type(entry) == "table" and type(entry.name) == "string" then list[#list + 1] = {key = key, entry = entry} end
+    end
+    table.sort(list, function(a, b)
+        if (a.key == current) ~= (b.key == current) then return a.key == current end
+        if (a.entry.level or 0) ~= (b.entry.level or 0) then return (a.entry.level or 0) > (b.entry.level or 0) end
+        return a.entry.name < b.entry.name
+    end)
+    local lines = {}
+    for _, item in ipairs(list) do
+        local entry = item.entry
+        local parts = {("%s (%s)"):format(entry.name, entry.class or "?"), L.AltLevel:format(entry.level or 0)}
+        if entry.zone then parts[#parts + 1] = entry.zone end
+        if Number(entry.quests) then parts[#parts + 1] = L.AltQuests:format(entry.quests) end
+        if entry.hearth then parts[#parts + 1] = L.AltHearth:format(entry.hearth) end
+        if Number(entry.goal) then parts[#parts + 1] = L.AltGoal:format(entry.goal) end
+        if item.key ~= current and Number(entry.updated) and Number(now) then
+            local days = math.floor((now - entry.updated) / 86400)
+            parts[#parts + 1] = days <= 0 and L.AltToday or L.AltDaysAgo:format(days)
+        end
+        lines[#lines + 1] = table.concat(parts, " · ")
+    end
+    return lines
+end
+
+-- Weekly review from the session history and the daily turn-in counts.
+-- history: {{ended, seconds, quests, xp, levels, zone}}; days: {[day number] = turn-ins}.
+function Comfort.Week(history, days, today)
+    local week = {quests = 0, seconds = 0, xp = 0, levels = 0, zones = {}, daily = {}}
+    if not Number(today) then return week end
+    for offset = 6, 0, -1 do
+        local day = today - offset
+        week.daily[#week.daily + 1] = {day = day, quests = type(days) == "table" and Number(days[day]) and days[day] or 0}
+        week.quests = week.quests + week.daily[#week.daily].quests
+    end
+    for _, entry in ipairs(type(history) == "table" and history or {}) do
+        if type(entry) == "table" and Number(entry.ended) and math.floor(entry.ended / 86400) > today - 7 then
+            week.seconds = week.seconds + (Number(entry.seconds) and entry.seconds or 0)
+            week.xp = week.xp + (Number(entry.xp) and entry.xp or 0)
+            week.levels = week.levels + (Number(entry.levels) and entry.levels or 0)
+            if type(entry.zone) == "string" then week.zones[entry.zone] = (week.zones[entry.zone] or 0) + 1 end
+        end
+    end
+    return week
+end
+
+function Comfort.DescribeWeek(week)
+    local L = addon.L
+    local lines = {L.WeekTotals:format(week.quests, math.floor(week.seconds / 3600), math.floor(week.seconds / 60) % 60,
+        week.levels, week.xp)}
+    local parts, top = {}, 0
+    for _, entry in ipairs(week.daily) do top = math.max(top, entry.quests) end
+    for _, entry in ipairs(week.daily) do
+        local label = date and date("%d.%m.", entry.day * 86400 + 43200) or tostring(entry.day)
+        local bar = top > 0 and string.rep("||", math.floor(entry.quests / top * 12 + .5)) or ""
+        parts[#parts + 1] = ("%s  %s %d"):format(label, bar, entry.quests)
+    end
+    lines[#lines + 1] = ""
+    for _, line in ipairs(parts) do lines[#lines + 1] = line end
+    local zones = {}
+    for zone, count in pairs(week.zones) do zones[#zones + 1] = {zone = zone, count = count} end
+    table.sort(zones, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.zone < b.zone end)
+    if #zones > 0 then
+        local names = {}
+        for index = 1, math.min(3, #zones) do names[index] = zones[index].zone end
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = L.WeekZones:format(table.concat(names, ", "))
+    end
+    return table.concat(lines, "\n")
+end

@@ -566,6 +566,8 @@ local function ContextNote(quest, routeNote, routeQuest, tourID, playerLevel)
     local mates = addon.GroupSync.Showing(S.settings) and addon.GroupSync.Describe(quest.id)
     if mates then routeNote = (routeNote and (routeNote .. " · ") or "") .. L.GroupSyncMates:format(mates) end
     local nearby = F.MatesNote and F.MatesNote(quest)
+    local timer = F.TimerNote and F.TimerNote(quest)
+    if timer then routeNote = (routeNote and (routeNote .. " · ") or "") .. timer summaryImportant = true end
     if nearby then routeNote = (routeNote and (routeNote .. " · ") or "") .. nearby end
     if quest.readyToTurnIn and S.navigationSnapshot.capacity and (S.navigationSnapshot.capacity.full or S.navigationSnapshot.capacity.reserveNeeded) then
         routeNote = (routeNote and (routeNote .. " · ") or "") .. (S.navigationSnapshot.capacity.full and L.FreeQuestSlot or L.ReserveQuestSlot)
@@ -902,7 +904,12 @@ end
 
 local function UpdateFlightState()
     local recovery = addon.UpdateRecovery()
-    if recovery and recovery.active then S.combatQuestID = nil S.tracker:SetCombatView(false) return end
+    if recovery and recovery.active then
+        S.combatQuestID = nil S.tracker:SetCombatView(false)
+        if F.DeathHint then F.DeathHint(recovery) end
+        return
+    end
+    if S.insights.deathHinted and F.DeathHint then F.DeathHint(nil) end
     local onTaxi = UnitOnTaxi and UnitOnTaxi("player")
     local flying = onTaxi == true or onTaxi == 1
     if flying ~= flight.active then

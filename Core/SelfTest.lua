@@ -67,3 +67,28 @@ function SelfTest.Run(env, state)
     end
     return table.concat(lines, "\n"), failures, warnings
 end
+
+-- /fqn check: quick check of FQN's own features after an update (not the game's
+-- interfaces). facts = {version, questie, zones, mapLayer, smartKey, speed, level, xp,
+-- facing, position, errors, groupSync}. Returns the text and the number of open points.
+function SelfTest.Features(facts)
+    local L, lines, open, total = addon.L, {}, 0, 0
+    local function Line(ok, label, detail, hint)
+        total = total + 1
+        if not ok then open = open + 1 end
+        lines[#lines + 1] = ("%s %s%s"):format(ok and "OK" or "--", label, detail and (" · " .. detail) or "")
+        if not ok and hint then lines[#lines + 1] = "     " .. hint end
+    end
+    facts = facts or {}
+    Line(facts.questie == true, L.CheckQuestie, nil, L.CheckQuestieHint)
+    Line((facts.zones or 0) > 0, L.CheckZones, facts.zones and tostring(facts.zones) or nil, L.CheckZonesHint)
+    Line(facts.mapLayer == true, L.CheckMapBadges, nil, L.CheckMapBadgesHint)
+    Line(facts.smartKey ~= nil, L.CheckSmartKey, facts.smartKey, L.CheckSmartKeyHint)
+    Line(facts.speed ~= nil, L.CheckArrival, facts.speed and L.CheckSpeed:format(facts.speed) or nil, L.CheckArrivalHint)
+    local readable = facts.level and facts.xp and facts.facing and facts.position
+    Line(readable == true, L.CheckClientNumbers, nil, L.CheckClientNumbersHint)
+    Line((facts.errors or 0) == 0, L.CheckErrors, tostring(facts.errors or 0), L.CheckErrorsHint)
+    Line(facts.groupSync == true, L.CheckGroupSync, nil, L.CheckGroupSyncHint)
+    table.insert(lines, 1, L.CheckSummary:format(tostring(facts.version or "?"), total - open, open))
+    return table.concat(lines, "\n"), open
+end

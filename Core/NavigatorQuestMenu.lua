@@ -69,6 +69,18 @@ function addon.NavigatorQuestMenu.Install(S, F)
             if not isOffer and addon.QuestShare and addon.QuestShare.Possible() then
                 menu:CreateButton(L.ShareQuest, function() addon.QuestShare.Share(questID) end)
             end
+            -- Elite, group and dungeon quests: a group search text in the chat box (you send it).
+            if not isOffer and chosen and (chosen.elite or chosen.group or chosen.special) then
+                menu:CreateButton(L.GroupSearch, function()
+                    local done, total = 0, 0
+                    for _, goal in ipairs(C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(questID) or {}) do
+                        total = total + 1 if goal.finished then done = done + 1 end
+                    end
+                    local text = addon.Comfort.GroupSearchText(chosen, done, total)
+                    if ChatFrame_OpenChat then ChatFrame_OpenChat(text)
+                    else addon.ShowTextWindow("groupsearch", text, L.GroupSearch, L.GroupSearchHelp) end
+                end)
+            end
             if isOffer and chosen then
                 menu:CreateButton(L.OfferSkip, function() addon.SkipCurrentOffer(questID, "once") end)
                 menu:CreateButton(L.OfferLater, function() addon.SkipCurrentOffer(questID, "later") end)
