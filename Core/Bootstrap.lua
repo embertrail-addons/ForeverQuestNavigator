@@ -1774,10 +1774,10 @@ local function OpenQuestMap(questID)
     local mapID = target and target.mapID or destination.mapID
     local accepted = C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(questID)
     local mapOpened = accepted and not (QuestMapFrame and QuestMapFrame.DetailsFrame)
-    if mapOpened then C_Map.OpenWorldMap(mapID) end
+    if mapOpened then addon.Client.OpenMap(mapID) end
     if not (accepted and addon.OpenQuestDetails(questID, mapID)) then
         if accepted and C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(questID) end
-        if not mapOpened then C_Map.OpenWorldMap(mapID) end
+        if not mapOpened then addon.Client.OpenMap(mapID) end
     end
     S.markedQuestID = questID
     addon.ShowQuestMapMarker(target, ClearMapMarker, CurrentMapRoute(questID))
@@ -1794,7 +1794,7 @@ local function OpenOfferMap(id)
     if not (offer and offer.marker and C_Map and C_Map.OpenWorldMap) then return end
     if InCombatLockdown and InCombatLockdown() then print(L.CombatMap) return end
     S.markedQuestID = nil
-    C_Map.OpenWorldMap(offer.marker.mapID)
+    addon.Client.OpenMap(offer.marker.mapID)
     addon.ShowQuestMapMarker(offer.marker, ClearMapMarker, {{target = offer.marker, quest = offer, single = true}})
 end
 
@@ -1811,7 +1811,7 @@ local function OpenRouteStop(stop)
     if InCombatLockdown and InCombatLockdown() then print(L.CombatMap) return end
     if not (C_Map and C_Map.OpenWorldMap) then return end
     S.markedQuestID = nil
-    C_Map.OpenWorldMap(stop.target.mapID)
+    addon.Client.OpenMap(stop.target.mapID)
     addon.ShowQuestMapMarker(stop.target, ClearMapMarker)
 end
 

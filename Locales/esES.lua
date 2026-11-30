@@ -454,6 +454,7 @@ addon.RegisterLocale("esES", "Español", {
     HubHelpBody = "Durante el juego\nTu misión activa y sus objetivos siguen en el seguimiento. Haz clic en una misión para abrir el mapa; clic derecho para acciones.\n\nPlanificación\nBusca misiones, crea un recorrido o compara las sugerencias automáticas. Los planes solo empiezan cuando lo pides.\n\nAjustes\nLa primera página muestra lo esencial. Busca entre todas las opciones o abre los ajustes avanzados.\n\nProblemas\nCopia un informe mínimo, añade los pasos para reproducirlo y compártelo tú mismo. /fqn levels abre los cambios de nivel recientes.",
     HubHelpTitle = "Ayuda y soporte",
     HubHistory = "Actividad",
+    MapUnavailable = "El mapa del mundo no tiene imagen para este lugar.",
     HubAdvice = "Dónde seguir",
     AdvicePlanTitle = "Cómo hacerlo",
     AdviceStepTravel = "Viaja a %s.",

@@ -80,6 +80,38 @@ function Client.Value(api, ...)
     return Client.Number(value)
 end
 
+-- A map the world map can draw: the map itself when it has art layers, else its nearest
+-- parent with art (a dungeon's zone, a zone's continent). Without the layer API every map
+-- counts as drawable. Blizzard's map canvas fails on maps without art layers.
+function Client.ShowableMap(mapID)
+    if type(mapID) ~= "number" or mapID <= 0 then return nil end
+    if not (C_Map and C_Map.GetMapArtLayers) then return mapID end
+    local id = mapID
+    for _ = 1, 6 do
+        -- Both the map info and its art must exist; an unknown map breaks the world map
+        -- (and its quest providers) until another map is chosen.
+        local info = C_Map.GetMapInfo and C_Map.GetMapInfo(id)
+        local known = info ~= nil or not C_Map.GetMapInfo
+        local ok, layers = pcall(C_Map.GetMapArtLayers, id)
+        if known and ok and type(layers) == "table" and layers[1] ~= nil then return id end
+        id = info and info.parentMapID
+        if type(id) ~= "number" or id <= 0 then return nil end
+    end
+end
+
+-- Opens the world map at a drawable map (see ShowableMap). Returns the map shown, or nil
+-- with a notice when there is none.
+function Client.OpenMap(mapID)
+    if not (C_Map and C_Map.OpenWorldMap) then return nil end
+    local id = Client.ShowableMap(mapID)
+    if not id then
+        if addon.Notice and addon.L then addon.Notice(addon.L.MapUnavailable) end
+        return nil
+    end
+    C_Map.OpenWorldMap(id)
+    return id
+end
+
 -- Map position {x, y} of a unit with plain numbers, or nil.
 function Client.MapPosition(mapID, unit)
     if not (C_Map and C_Map.GetPlayerMapPosition and mapID) then return nil end

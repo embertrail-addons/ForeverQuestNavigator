@@ -215,4 +215,29 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(ui.ZoneAtlas.Difficulty({id = 7001, name = "Flusslande"}, 40), "green")
         equal(ui.ZoneAtlas.Difficulty({id = 7001, name = "Flusslande"}, 30), "red")
     end)
+
+    test("World map opens only maps it can draw: a dungeon without art falls back to its zone", function()
+        local ui, env = Load()
+        local Client = ui.Client
+        local opened, notices = {}, {}
+        local layers = {[1446] = {{layerWidth = 1002}}, [1414] = {{layerWidth = 1002}}}
+        local parents = {[1176] = 1446, [1446] = 1414, [9999] = nil}
+        local unknown = {[7777] = true}
+        layers[7777] = {{layerWidth = 1}}
+        env.C_Map = {GetMapArtLayers = function(id) return layers[id] or {} end,
+            GetMapInfo = function(id) if unknown[id] then return nil end return {parentMapID = parents[id]} end,
+            OpenWorldMap = function(id) opened[#opened + 1] = id end}
+        ui.SettingsController.settings = {toastNotices = false}
+        env.print = function(text) notices[#notices + 1] = text end
+        equal(Client.ShowableMap(1446), 1446)
+        equal(Client.ShowableMap(1176), 1446, "Zul'Farrak has no art: Tanaris instead")
+        equal(Client.ShowableMap(9999), nil)
+        equal(Client.ShowableMap(7777), nil, "a map without map info is never opened")
+        equal(Client.OpenMap(1176), 1446) equal(opened[1], 1446)
+        equal(Client.OpenMap(9999), nil) equal(#opened, 1)
+        equal(notices[#notices], "FQN | " .. ui.L.MapUnavailable)
+        -- Without the layer API every map counts as drawable.
+        env.C_Map = {OpenWorldMap = function(id) opened[#opened + 1] = id end}
+        equal(Client.OpenMap(5), 5)
+    end)
 end

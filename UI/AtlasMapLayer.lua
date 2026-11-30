@@ -242,8 +242,9 @@ function Layer.Click(plate, button)
     local zone = plate and plate.zone
     if not zone then return end
     local map = WorldMapFrame
-    if plate.isBadge and button ~= "RightButton" and zone.mapID and map and map.SetMapID then
-        map:SetMapID(zone.mapID)
+    local mapID = plate.isBadge and button ~= "RightButton" and addon.Client.ShowableMap(zone.mapID)
+    if mapID and map and map.SetMapID then
+        map:SetMapID(mapID)
     elseif Layer.open then
         Layer.open(zone)
     end

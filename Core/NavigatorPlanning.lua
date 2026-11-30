@@ -233,7 +233,7 @@ function addon.NavigatorPlanning.Install(S, F)
             map = function(zone)
                 local giver = Givers(zone)[1]
                 if giver then F.OpenRouteStop({target = giver})
-                elseif zone.mapID and C_Map and C_Map.OpenWorldMap then C_Map.OpenWorldMap(zone.mapID) end
+                elseif zone.mapID and C_Map and C_Map.OpenWorldMap then addon.Client.OpenMap(zone.mapID) end
             end,
         })
         if type(selectID) == "number" then

@@ -28,7 +28,7 @@ local function OpenMap(demo, stop)
     if not (stop and stop.target and C_Map and C_Map.OpenWorldMap) then return end
     demo.mapOpened = true
     demo.mapTarget = stop.target
-    C_Map.OpenWorldMap(stop.target.mapID)
+    addon.Client.OpenMap(stop.target.mapID)
     local preview = demo.model.view.preview
     local first = preview and preview[1] and preview[1].target
     local route = first and first.mapID == stop.target.mapID and first.x == stop.target.x and first.y == stop.target.y and preview or nil
