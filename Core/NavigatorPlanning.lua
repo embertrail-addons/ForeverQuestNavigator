@@ -382,7 +382,7 @@ function addon.NavigatorPlanning.Install(S, F)
                     local raid = IsInRaid and IsInRaid()
                     for index = 1, raid and 40 or 4 do
                         local unit = (raid and "raid" or "party") .. index
-                        if UnitExists and UnitExists(unit) and not (UnitIsUnit and UnitIsUnit(unit, "player")) then units[#units + 1] = unit end
+                        if addon.Client.Flag(UnitExists, unit) == true and addon.Client.Flag(UnitIsUnit, unit, "player") ~= true then units[#units + 1] = unit end
                     end
                     local cached = S.insights.groupAdvice
                     if not cached or cached.quests ~= S.eligibleQuests or F.SessionTime() - cached.at >= 5 then

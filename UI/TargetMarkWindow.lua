@@ -23,7 +23,7 @@ end
 local function TryMark(window)
     local pending = window.pending
     if not pending or Now() - pending.at > PENDING_SECONDS then return end
-    if UnitExists and UnitExists("target") and UnitName("target") == pending.name then
+    if addon.Client.Flag(UnitExists, "target") == true and addon.Client.Text(UnitName, "target") == pending.name then
         window.pending = nil
         SetStatus(window, nil)
         return true
@@ -309,7 +309,9 @@ function addon.CreateTargetMarkWindow(settings, source)
     frame.ticker.Refresh = function() frame:Refresh() end
     addon.UI.RefreshWhileShown(frame.ticker, 1)
     frame:RegisterEvent("PLAYER_TARGET_CHANGED")
-    frame:SetScript("OnEvent", function(self) TryMark(self) end)
+    frame:SetScript("OnEvent", function(self)
+        if addon.ErrorLog then addon.ErrorLog.Call("marks:target", TryMark, self) else TryMark(self) end
+    end)
     function frame:SetEnabled(value)
         self.enabled = value == true
         self.ticker:SetShown(self.enabled)

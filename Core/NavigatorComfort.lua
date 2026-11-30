@@ -21,7 +21,7 @@ function addon.NavigatorComfort.Install(S, F)
         if IsInRaid and IsInRaid() then
             for index = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do
                 local unit = "raid" .. index
-                if not (UnitIsUnit and UnitIsUnit(unit, "player")) then units[#units + 1] = unit end
+                if addon.Client.Flag(UnitIsUnit, unit, "player") ~= true then units[#units + 1] = unit end
             end
         elseif IsInGroup and IsInGroup() then
             for index = 1, 4 do units[#units + 1] = "party" .. index end
@@ -40,9 +40,9 @@ function addon.NavigatorComfort.Install(S, F)
             and Number(width) and Number(height) and width > 0 and height > 0
         local mates = Comfort.Mates({
             units = Units(),
-            name = function(unit) return UnitExists(unit) and UnitName(unit) or nil end,
+            name = function(unit) return addon.Client.Flag(UnitExists, unit) == true and addon.Client.Text(UnitName, unit) or nil end,
             onQuest = function(unit, questID)
-                local name = UnitName(unit)
+                local name = addon.Client.Text(UnitName, unit)
                 local peer = name and addon.GroupSync.peers[name]
                 for _, entry in ipairs(peer and peer.state.quests or {}) do if entry.id == questID then return true end end
                 if not (C_QuestLog and C_QuestLog.IsUnitOnQuest) then return end
@@ -211,12 +211,12 @@ function addon.NavigatorComfort.Install(S, F)
         -- Members without FQN: the client can tell whether they have one of your dungeon quests.
         if C_QuestLog and C_QuestLog.IsUnitOnQuest and UnitName then
             for _, unit in ipairs(Units()) do
-                local name = UnitExists and UnitExists(unit) and UnitName(unit)
+                local name = addon.Client.Flag(UnitExists, unit) == true and addon.Client.Text(UnitName, unit)
                 if name and not members[name] then
                     local set
                     for _, id in ipairs(mine) do
                         local ok, value = pcall(C_QuestLog.IsUnitOnQuest, unit, id)
-                        if ok and value == true and not addon.Client.Secret(value) then set = set or {} set[id] = true end
+                        if ok and not addon.Client.Secret(value) and value == true then set = set or {} set[id] = true end
                     end
                     members[name] = set
                 end

@@ -890,6 +890,19 @@ test("Target marks list kill targets with skull and quest NPCs with star, shown 
     driver.scripts.OnEvent(driver, "PLAYER_TARGET_CHANGED") equal(raid.target, nil)
     raid.nameplate1 = 8 driver.scripts.OnEvent(driver, "RAID_TARGET_UPDATE") equal(Badge("nameplate1"):IsShown(), false)
     raid.nameplate1 = nil
+    -- Inside instances names, GUIDs and flags can be secret: no badge, no kill counted, no error.
+    local secret = setmetatable({}, {__index = function() error("secret indexed") end})
+    env.issecretvalue = function(value) return value == secret end
+    local realName, realDead = env.UnitName, env.UnitIsDead
+    env.UnitName, env.UnitIsDead, env.UnitGUID, env.GetRaidTargetIndex = function() return secret end, function() return secret end, function() return secret end, function() return secret end
+    driver.scripts.OnEvent(driver, "NAME_PLATE_UNIT_ADDED", "nameplate1") equal(Badge("nameplate1"):IsShown(), false)
+    driver.scripts.OnEvent(driver, "UNIT_HEALTH", "nameplate1")
+    env.GetNumLootItems, env.GetLootSourceInfo, env.UnitExists = function() return 1 end, function() return secret end, function() return true end
+    driver.scripts.OnEvent(driver, "LOOT_OPENED")
+    equal(#nameplates.UnitsFor({Kobold = true}), 0) equal(nameplates.VisibleAlive("Kobold"), 0)
+    env.UnitName, env.UnitIsDead, env.UnitGUID, env.GetRaidTargetIndex, env.issecretvalue = realName, realDead, nil, function(unit) return raid[unit] end, nil
+    env.GetNumLootItems, env.GetLootSourceInfo, env.UnitExists = nil, nil, nil
+    driver.scripts.OnEvent(driver, "NAME_PLATE_UNIT_ADDED", "nameplate1") equal(Badge("nameplate1"):IsShown(), true)
     -- Key bindings: secure buttons target and mark the first quest mob or the turn-in NPC with /tm.
     nameplates.UpdateKeys({{name = "Kobold", icon = 8, kind = "kill"}, {name = "Marshal", icon = 1, kind = "turnIn"}})
     equal(nameplates.keys[nameplates.KEY_NEXT].attributes.macrotext, ui.TargetMarks.Macro("Kobold", 8))

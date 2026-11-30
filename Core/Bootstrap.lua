@@ -1338,10 +1338,10 @@ local function GroupMembers()
     local members, raid = {}, IsInRaid and IsInRaid()
     for index = 1, raid and 40 or 4 do
         local unit = (raid and "raid" or "party") .. index
-        if UnitExists and UnitExists(unit) and not (UnitIsUnit and UnitIsUnit(unit, "player")) then
-            local name, realm = UnitName(unit)
-            if type(name) == "string" and not (issecretvalue and issecretvalue(name)) then
-                members[realm and realm ~= "" and (name .. "-" .. realm) or name] = true
+        if addon.Client.Flag(UnitExists, unit) == true and addon.Client.Flag(UnitIsUnit, unit, "player") ~= true then
+            local name, realm = addon.Client.NameRealm(unit)
+            if name then
+                members[realm and (name .. "-" .. realm) or name] = true
             end
         end
     end

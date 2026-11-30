@@ -44,7 +44,11 @@ local function Badge(plate)
     return badge
 end
 
-local function Alive(unit) return not (UnitIsDead and UnitIsDead(unit)) end
+-- Unit data can be secret (inside instances): read it only through addon.Client.
+local Client = addon.Client
+local function Name(unit) return Client.Text(UnitName, unit) end
+-- Alive unless the client clearly says dead (unknown counts as alive).
+local function Alive(unit) return Client.Flag(UnitIsDead, unit) ~= true end
 
 -- "4/10 · 3/8": the shown quest's progress, then (in blue) what the same mob brings for
 -- the other open quests.
@@ -63,11 +67,11 @@ function Marks.Update(unit)
     local plate = units[unit] or Plate(unit)
     if not plate then return end
     units[unit] = plate
-    local name = UnitName(unit) or ""
-    local entry = Marks.enabled and Alive(unit) and byName[name]
+    local name = Name(unit)
+    local entry = Marks.enabled and name ~= nil and Alive(unit) and byName[name]
     -- A group member's quest mob: faded skull with the member's name.
-    local member = Marks.enabled and not entry and Alive(unit) and sharedBy[name]
-    local raidIcon = GetRaidTargetIndex and GetRaidTargetIndex(unit)
+    local member = Marks.enabled and name ~= nil and not entry and Alive(unit) and sharedBy[name]
+    local raidIcon = Client.Value(GetRaidTargetIndex, unit)
     if (entry or member) and not raidIcon then
         local badge = Badge(plate)
         badge.icon:SetTexture(ICON:format(entry and entry.icon or addon.TargetMarks.SKULL))
@@ -96,7 +100,7 @@ end
 function Marks.UnitsFor(names)
     local result = {}
     for unit in pairs(units) do
-        local name = UnitName(unit)
+        local name = Name(unit)
         if name and names[name] and Alive(unit) then result[#result + 1] = unit end
     end
     table.sort(result)
@@ -105,7 +109,7 @@ end
 
 function Marks.VisibleAlive(name)
     local count = 0
-    for unit in pairs(units) do if UnitName(unit) == name and Alive(unit) then count = count + 1 end end
+    for unit in pairs(units) do if Name(unit) == name and Alive(unit) then count = count + 1 end end
     return count
 end
 
@@ -123,13 +127,12 @@ end
 -- A quest mob died in sight: dead now, not tagged by someone else (so it is ours or the
 -- group's), each one counted once.
 local seenDead, seenCount = {}, 0
-local function Public(value) return value ~= nil and not (issecretvalue and issecretvalue(value)) end
 local function NoteDeath(unit)
-    if not (UnitIsDead and UnitIsDead(unit)) then return end
-    local guid, name = UnitGUID and UnitGUID(unit), UnitName(unit)
-    if not (Public(guid) and Public(name)) or seenDead[guid] then return end
+    if Client.Flag(UnitIsDead, unit) ~= true then return end
+    local guid, name = Client.Text(UnitGUID, unit), Name(unit)
+    if not (guid and name) or seenDead[guid] then return end
     if not (byName[name] or lootNames[name]) then return end
-    if UnitIsTapDenied and UnitIsTapDenied(unit) then return end
+    if Client.Flag(UnitIsTapDenied, unit) == true then return end
     seenDead[guid], seenCount = true, seenCount + 1
     if seenCount > 200 then seenDead, seenCount = {[guid] = true}, 1 end
     addon.LootReminder.Killed(loot, guid, name, lootNames, Now())
@@ -138,13 +141,14 @@ end
 
 local function OnLoot()
     if GetNumLootItems and GetLootSourceInfo then
-        for slot = 1, GetNumLootItems() do
-            local guid = GetLootSourceInfo(slot)
-            addon.LootReminder.Looted(loot, guid)
+        for slot = 1, Client.Value(GetNumLootItems) or 0 do
+            local guid = Client.Text(GetLootSourceInfo, slot)
+            if guid then addon.LootReminder.Looted(loot, guid) end
         end
     end
-    if UnitGUID and UnitExists and UnitExists("target") and not Alive("target") then
-        addon.LootReminder.Looted(loot, UnitGUID("target"))
+    if Client.Flag(UnitExists, "target") == true and Client.Flag(UnitIsDead, "target") == true then
+        local guid = Client.Text(UnitGUID, "target")
+        if guid then addon.LootReminder.Looted(loot, guid) end
     end
 end
 
@@ -158,7 +162,7 @@ function Marks.Start(source, settingsTable)
             "RAID_TARGET_UPDATE", "LOOT_OPENED", "PLAYER_REGEN_ENABLED"}) do
             driver:RegisterEvent(event)
         end
-        driver:SetScript("OnEvent", function(_, event, unit)
+        local function OnEvent(event, unit)
             if event == "PLAYER_REGEN_ENABLED" then driver.signature = nil
             elseif event == "LOOT_OPENED" then OnLoot()
             elseif event == "RAID_TARGET_UPDATE" then Marks.UpdateAll()
@@ -173,6 +177,11 @@ function Marks.Start(source, settingsTable)
                 if event == "UNIT_HEALTH" then NoteDeath(unit) end
                 Marks.Update(unit)
             end
+        end
+        -- Errors land in /fqn problem (with the event name) instead of only the game's popup.
+        driver:SetScript("OnEvent", function(_, event, unit)
+            if addon.ErrorLog then addon.ErrorLog.Call("nameplates:" .. tostring(event), OnEvent, event, unit)
+            else OnEvent(event, unit) end
         end)
         addon.UI.RefreshWhileShown(driver, 1)
         Marks.driver = driver
