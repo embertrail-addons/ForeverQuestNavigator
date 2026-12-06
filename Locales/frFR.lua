@@ -454,6 +454,8 @@ addon.RegisterLocale("frFR", "Français", {
     HubHelpBody = "En jeu\nVotre quête active et ses objectifs restent dans le suivi. Cliquez sur une quête pour ouvrir la carte ; clic droit pour les actions.\n\nPlanification\nTrouvez des quêtes, créez une tournée ou comparez les suggestions automatiques. Un plan ne démarre que sur demande.\n\nRéglages\nLa première page montre l'essentiel. Recherchez parmi toutes les options ou ouvrez les réglages avancés.\n\nProblèmes\nCopiez un rapport minimal, ajoutez les étapes pour reproduire et partagez-le vous-même. /fqn levels ouvre les changements de niveau récents.",
     HubHelpTitle = "Aide et assistance",
     HubHistory = "Activité",
+    CheckForeverIDs = "Nouvelles zones et donjons de Forever reconnus par ID",
+    CheckForeverIDsHint = "Questie n'en nomme aucun sous les clés attendues ; ils ne sont reconnus que par leurs noms anglais et allemands.",
     PerfCopy = "Copier en texte",
     PerfPageHelp = "La mesure tourne tant que cette page est ouverte (et jusqu'à /fqn perf off). Le plus lent d'abord ; la barre est relative au plus lent.",
     PerfSections = "Parties mesurées",

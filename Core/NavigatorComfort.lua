@@ -72,7 +72,8 @@ function addon.NavigatorComfort.Install(S, F)
             smartKey = key, speed = speed and math.floor(speed + .5) or nil,
             level = Client.Level() ~= nil, xp = Client.XP() ~= nil, facing = Client.Facing() ~= nil,
             position = mapID ~= nil and Client.MapPosition(mapID) ~= nil,
-            errors = addon.ErrorLog.CountFor(version), groupSync = S.settings.groupSync == true})
+            errors = addon.ErrorLog.CountFor(version), groupSync = S.settings.groupSync == true,
+            foreverIDs = addon.QuestieIntegration.IsReady() and addon.ZoneAtlas.QuestieSource(C_QuestLog) and addon.ZoneAtlas.resolvedFacts or nil})
         addon.ShowTextWindow("featurecheck", text, L.CheckTitle, L.CheckHelp)
         return text
     end

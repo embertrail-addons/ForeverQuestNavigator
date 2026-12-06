@@ -89,6 +89,9 @@ function SelfTest.Features(facts)
     Line(readable == true, L.CheckClientNumbers, nil, L.CheckClientNumbersHint)
     Line((facts.errors or 0) == 0, L.CheckErrors, tostring(facts.errors or 0), L.CheckErrorsHint)
     Line(facts.groupSync == true, L.CheckGroupSync, nil, L.CheckGroupSyncHint)
+    if facts.foreverIDs then
+        Line(#facts.foreverIDs > 0, L.CheckForeverIDs, #facts.foreverIDs > 0 and table.concat(facts.foreverIDs, ", ") or nil, L.CheckForeverIDsHint)
+    end
     table.insert(lines, 1, L.CheckSummary:format(tostring(facts.version or "?"), total - open, open))
     return table.concat(lines, "\n"), open
 end

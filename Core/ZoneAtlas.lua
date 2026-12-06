@@ -39,6 +39,11 @@ function Atlas.QuestieSource(questAPI)
             npc = function(id, name) return questDB.QueryNPCSingle and questDB.QueryNPCSingle(id, name) end,
             item = function(id, name) return questDB.QueryItemSingle and questDB.QueryItemSingle(id, name) end,
             -- Questie's XP estimate for a quest (also for quests not in the log).
+            -- Area ID of a zone by Questie's fixed English key (ZoneDB.zoneIDs.TANARIS = 440).
+            zoneKey = function(key)
+                local ids = zoneDB and zoneDB.zoneIDs
+                return type(ids) == "table" and ids[key] or nil
+            end,
             xp = function(id)
                 local module = QuestieLoader:ImportModule("QuestXP")
                 if not (module and module.GetQuestLogRewardXP) then return nil end
@@ -63,7 +68,11 @@ function Atlas.QuestieSource(questAPI)
             end,
         }
     end)
-    if ok and source then Atlas.cachedSource, Atlas.cachedAPI = source, questAPI return source end
+    if ok and source then
+        Atlas.cachedSource, Atlas.cachedAPI = source, questAPI
+        if addon.ZoneFacts then Atlas.resolvedFacts = addon.ZoneFacts.Resolve(source.zoneKey) end
+        return source
+    end
 end
 
 local function Number(value) return type(value) == "number" and value == value and value or nil end

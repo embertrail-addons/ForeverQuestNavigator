@@ -454,6 +454,8 @@ addon.RegisterLocale("esES", "Español", {
     HubHelpBody = "Durante el juego\nTu misión activa y sus objetivos siguen en el seguimiento. Haz clic en una misión para abrir el mapa; clic derecho para acciones.\n\nPlanificación\nBusca misiones, crea un recorrido o compara las sugerencias automáticas. Los planes solo empiezan cuando lo pides.\n\nAjustes\nLa primera página muestra lo esencial. Busca entre todas las opciones o abre los ajustes avanzados.\n\nProblemas\nCopia un informe mínimo, añade los pasos para reproducirlo y compártelo tú mismo. /fqn levels abre los cambios de nivel recientes.",
     HubHelpTitle = "Ayuda y soporte",
     HubHistory = "Actividad",
+    CheckForeverIDs = "Nuevas zonas y mazmorras de Forever reconocidas por ID",
+    CheckForeverIDsHint = "Questie no nombra ninguna con las claves esperadas; solo se reconocen por sus nombres en inglés y alemán.",
     PerfCopy = "Copiar como texto",
     PerfPageHelp = "Se mide mientras esta página está abierta (y hasta /fqn perf off). Lo más lento primero; la barra es relativa a lo más lento.",
     PerfSections = "Partes medidas",

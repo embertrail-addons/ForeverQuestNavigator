@@ -29,9 +29,10 @@ Facts.cities = {[1637] = H, [1638] = H, [1497] = H, [1519] = A, [1537] = A, [165
 -- Forever zones without a known area ID: {name, min, max, names = other client names}.
 -- Riverglades is "Flusslande" on German clients (quests from level 33, sub-zones 36-44).
 Facts.extra = {
-    {name = "Riverglades", min = 35, max = 45, names = {"Flusslande"}},
-    {name = "Mount Hyjal", min = 55, max = 60, names = {"Hyjal", "Berg Hyjal"}},
-    {name = "Zephras Isle", min = 1, max = 12, names = {"Die Insel Zephras", "Insel Zephras"}},
+    {name = "Riverglades", min = 35, max = 45, names = {"Flusslande"}, keys = {"RIVERGLADES", "THE_RIVERGLADES"}},
+    {name = "Mount Hyjal", min = 55, max = 60, names = {"Hyjal", "Berg Hyjal", "Mont Hyjal", "Monte Hyjal", "Хиджал"},
+        keys = {"MOUNT_HYJAL", "HYJAL"}},
+    {name = "Zephras Isle", min = 1, max = 12, names = {"Die Insel Zephras", "Insel Zephras"}, keys = {"ZEPHRAS_ISLE", "ISLE_OF_ZEPHRAS"}},
 }
 -- Dungeons: {area (or nil), name (English), level = recommended level, or {Alliance = x, Horde = y}}
 Facts.dungeons = {
@@ -53,7 +54,8 @@ Facts.dungeons = {
 
 local function Number(value) return type(value) == "number" and value == value end
 
-local function Matches(extra, name)
+local function Matches(extra, name, id)
+    if extra.area and extra.area == id then return true end
     if extra.name == name then return true end
     for _, other in ipairs(extra.names or {}) do if other == name then return true end end
     return false
@@ -67,7 +69,7 @@ function Facts.Zone(zone)
     local city = Facts.cities[zone.id]
     if city then return {city = true, faction = city} end
     for _, extra in ipairs(Facts.extra) do
-        if Matches(extra, zone.name) then return {min = extra.min, max = extra.max} end
+        if Matches(extra, zone.name, zone.id) then return {min = extra.min, max = extra.max} end
     end
 end
 
@@ -135,6 +137,36 @@ function Facts.DungeonsFor(level, faction, names)
     end
     table.sort(list, function(a, b) if a.level ~= b.level then return a.level < b.level end return a.name < b.name end)
     return list
+end
+
+-- Questie keeps zones under fixed English keys (ZoneDB.zoneIDs.TANARIS = 440). Resolving the
+-- keys of Forever's new zones and dungeons gives their area IDs, so they are found on every
+-- client language, not only by English or German name. zoneKey(key) -> area ID or nil.
+-- Returns the names of the entries now known by ID.
+Facts.DUNGEON_KEYS = {["Hall of Thanes"] = {"HALL_OF_THANES"}, ["Ruins of Lordaeron"] = {"RUINS_OF_LORDAERON"},
+    ["Excavation Site: Wetlands"] = {"EXCAVATION_SITE_WETLANDS", "EXCAVATION_SITE"}, ["City of Dalaran"] = {"CITY_OF_DALARAN", "DALARAN"},
+    ["The Drowned City"] = {"THE_DROWNED_CITY", "DROWNED_CITY"}, ["Krol'Dok Stronghold"] = {"KROLDOK_STRONGHOLD", "KROL_DOK_STRONGHOLD"},
+    ["Alcaz Prison"] = {"ALCAZ_PRISON"}, ["Blackmaw Hold"] = {"BLACKMAW_HOLD"}, ["Shaper's Terrace"] = {"SHAPERS_TERRACE"}}
+function Facts.Resolve(zoneKey)
+    local known = {}
+    if type(zoneKey) ~= "function" then return known end
+    local function Find(keys)
+        for _, key in ipairs(keys or {}) do
+            local ok, id = pcall(zoneKey, key)
+            if ok and type(id) == "number" and id > 0 then return id end
+        end
+    end
+    for _, extra in ipairs(Facts.extra) do
+        extra.area = extra.area or Find(extra.keys)
+        if extra.area then known[#known + 1] = extra.name end
+    end
+    for _, dungeon in ipairs(Facts.dungeons) do
+        if not dungeon.area then
+            dungeon.area = Find(Facts.DUNGEON_KEYS[dungeon.name])
+            if dungeon.area then known[#known + 1] = dungeon.name end
+        end
+    end
+    return known
 end
 
 -- Recommended level of an atlas dungeon zone (by area ID, else English or German name), or nil.

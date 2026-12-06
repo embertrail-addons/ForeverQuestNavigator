@@ -454,6 +454,8 @@ addon.RegisterLocale("itIT", "Italiano", {
     HubHelpBody = "Durante il gioco\nLa missione attiva e i suoi obiettivi restano nel tracker. Clicca una missione per aprire la mappa; clic destro per le azioni.\n\nPianificazione\nTrova missioni, crea un giro o confronta i suggerimenti automatici. I piani partono solo su richiesta.\n\nImpostazioni\nLa prima pagina mostra l'essenziale. Cerca tra tutte le opzioni o apri le impostazioni avanzate.\n\nProblemi\nCopia un rapporto minimo, aggiungi i passi per riprodurlo e condividilo tu stesso. /fqn levels apre i cambiamenti di livello recenti.",
     HubHelpTitle = "Aiuto e supporto",
     HubHistory = "Attività",
+    CheckForeverIDs = "Nuove zone e dungeon di Forever riconosciuti per ID",
+    CheckForeverIDsHint = "Questie non ne indica nessuno con le chiavi previste; sono riconosciuti solo dai nomi inglesi e tedeschi.",
     PerfCopy = "Copia come testo",
     PerfPageHelp = "La misura è attiva finché questa pagina è aperta (e fino a /fqn perf off). Prima il più lento; la barra è relativa al più lento.",
     PerfSections = "Parti misurate",

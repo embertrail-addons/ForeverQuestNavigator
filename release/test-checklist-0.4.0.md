@@ -90,3 +90,18 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Zones page, a zone: subtitle shows "zone 40-50"; a starting zone of the other faction says so.
 - [ ] Riverglades (Flusslande) shows its range 35-45 and a difficulty colour; /fqn where lists fitting zones without Questie quests.
 - [ ] /fqn dungeons opens Zones → Dungeons: sections "Fits your level now / Later / Already below you", a level chip per dungeon, "group: n" when mates have quests for it; detail tiles (recommended level, in log, group members, still to pick up) and "Group: Anna 2". A level-up that brings new dungeons shows one card.
+
+## 0.6 additions
+- [ ] /fqn check ui opens every page and Zones view once (invisible) and reports "n views OK, 0 errors"; no Lua error pops up.
+- [ ] Where next: steps say "Fly to <flight point>", "Take the ship" or "Walk (~n min)"; minutes look plausible for your known flight points.
+- [ ] Main window -> Zones -> Road to 60 (/fqn road): blocks of 4 levels with up to two zones, dungeons and hours; clicking a block shows its zone.
+- [ ] Zone detail: section "Still locked" lists quests of your level that need a pre-quest ("needs: <title>").
+- [ ] Next up with several ready turn-ins: numbered 1., 2., ... nearest first; a far stop near your hearthstone is last and marked "by hearthstone".
+- [ ] Setting "Safe route order" on: elite/group quests move to the end of the route preview when the detour is small.
+- [ ] In a group with another FQN user: zones where the mate has quests rank higher in Where next.
+- [ ] Zones -> Dungeons lists Forever dungeons without Questie data (no map, no entrance) with their recommended level.
+- [ ] World map: a line from your position to the recommended zone on the same continent.
+- [ ] Tracker: the zone goal shows as a bar.
+- [ ] /fqn perf opens the performance page (slowest first, "Copy as text").
+- [ ] /fqn check: line "New Forever zones and dungeons known by ID" (lists which ones Questie knows by key, or the hint).
+- [ ] French/Spanish/Italian/Portuguese/Russian client: Mount Hyjal shows its range 55-60.

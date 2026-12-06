@@ -1479,6 +1479,7 @@ end)
 
 assert(loadfile("tests/features_0_4.lua"))()(test, equal, near, mockUI, loadAddon, noOp)
 assert(loadfile("tests/features_0_5.lua"))()(test, equal, near, mockUI, loadAddon)
+assert(loadfile("tests/features_0_6.lua"))()(test, equal, near, mockUI, loadAddon)
 
 test("German UI uses the client locale and preserves quest text", function()
     local frames, createFrame, createFont = mockUI()
