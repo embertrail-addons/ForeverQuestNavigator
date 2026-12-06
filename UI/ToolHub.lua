@@ -215,11 +215,21 @@ local function EnsureRoot()
     end
     -- Today's goal (/fqn goal or the session page) above the level bar.
     root.goal = addon.UI.CreateLabel(root, "GameFontHighlightSmall")
-    root.goal:SetPoint("BOTTOMLEFT", 14, 40) root.goal:SetWidth(SIDEBAR - 24)
+    root.goal:SetPoint("BOTTOMLEFT", 14, 46) root.goal:SetWidth(SIDEBAR - 24)
+    root.goalTrack = root:CreateTexture(nil, "ARTWORK")
+    root.goalTrack:SetPoint("BOTTOMLEFT", 14, 40) root.goalTrack:SetSize(SIDEBAR - 28, 3)
+    addon.UI.Theme.Bind(root.goalTrack, "surface", 1)
+    root.goalFill = root:CreateTexture(nil, "OVERLAY")
+    root.goalFill:SetPoint("LEFT", root.goalTrack, "LEFT") root.goalFill:SetHeight(3)
+    addon.UI.Theme.Bind(root.goalFill, "accent", 1)
     root.goal:SetJustifyH("LEFT") root.goal:SetMaxLines(2)
     function root:UpdateGoal()
-        local text = Hub.options and Hub.options.goal and Hub.options.goal()
+        local text, progress
+        if Hub.options and Hub.options.goal then text, progress = Hub.options.goal() end
         self.goal:SetText(text or "") self.goal:SetShown(text ~= nil)
+        local fraction = type(progress) == "table" and type(progress.fraction) == "number" and progress.fraction or nil
+        self.goalTrack:SetShown(fraction ~= nil) self.goalFill:SetShown(fraction ~= nil)
+        if fraction then self.goalFill:SetWidth(math.max(1, (SIDEBAR - 28) * fraction)) end
     end
     root:EnableMouseWheel(true)
     root:SetScript("OnMouseWheel", function(_, delta)

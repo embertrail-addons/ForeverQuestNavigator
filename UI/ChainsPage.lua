@@ -31,7 +31,13 @@ local function Create()
                 local title = frame.actions and frame.actions.title and frame.actions.title(id) or tostring(id)
                 steps[position] = (position <= chain.done and "+ " or position == chain.done + 1 and "› " or "  ") .. title
             end
-            return chain.title, self.data.zone.name .. "\n" .. table.concat(steps, "\n")
+            local head = self.data.zone.name
+            if chain.nextID then
+                local nextTitle = frame.actions and frame.actions.title and frame.actions.title(chain.nextID) or tostring(chain.nextID)
+                head = head .. "\n" .. L.ChainNext:format(nextTitle, chain.nextLevel or "?")
+            end
+            if chain.xpLeft then head = head .. "\n" .. L.ChainXPLeft:format(chain.xpLeft) end
+            return chain.title, head .. "\n\n" .. table.concat(steps, "\n")
         end)
         row:EnableMouseWheel(true)
         row:SetScript("OnMouseWheel", function(_, delta) frame.offset = frame.offset - delta frame:Refresh() end)
@@ -54,14 +60,18 @@ local function Create()
         for _, item in ipairs(all) do
             local entry = {id = item.chain.title .. item.zone.id, chain = item.chain, zone = item.zone,
                 title = item.chain.title .. "  " .. addon.UI.Theme.Text("muted", item.zone.name),
-                chip = L.AtlasChainStep:format(item.chain.done, #item.chain.steps), chipRole = item.chain.done > 0 and "accent" or "muted",
+                chip = L.AtlasChainStep:format(item.chain.done, #item.chain.steps)
+                    .. (item.chain.xpLeft and " · " .. L.ChainXP:format(item.chain.xpLeft) or ""),
+                chipRole = item.chain.done > 0 and "accent" or "muted", xpLeft = item.chain.xpLeft or 0,
                 fraction = item.chain.done / #item.chain.steps, difficulty = addon.ZoneAtlas.Difficulty(item.zone, input.level)}
             if item.chain.done > 0 then started[#started + 1] = entry else open[#open + 1] = entry end
         end
+        -- Chains not started yet: the one that pays most first.
+        table.sort(open, function(a, b) if a.xpLeft ~= b.xpLeft then return a.xpLeft > b.xpLeft end return a.title < b.title end)
         local sections = {}
         if #started > 0 then sections[#sections + 1] = {title = L.ChainsStarted, entries = started} end
         if #open > 0 then sections[#sections + 1] = {title = L.ChainsOpen, entries = open} end
-        self.summary:SetText(#all > 0 and L.ChainsHelp or L.ChainsEmpty)
+        self.summary:SetText(#all > 0 and L.ChainsHelpXP or L.ChainsEmpty)
         local lines = addon.NextUp.Lines(sections)
         self.offset = math.max(0, math.min(self.offset or 0, #lines - #self.slots))
         for index, slot in ipairs(self.slots) do

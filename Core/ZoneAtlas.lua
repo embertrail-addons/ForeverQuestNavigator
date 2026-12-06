@@ -38,12 +38,12 @@ function Atlas.QuestieSource(questAPI)
             end,
             npc = function(id, name) return questDB.QueryNPCSingle and questDB.QueryNPCSingle(id, name) end,
             item = function(id, name) return questDB.QueryItemSingle and questDB.QueryItemSingle(id, name) end,
-            -- Questie's XP estimate for a quest (also for quests not in the log).
             -- Area ID of a zone by Questie's fixed English key (ZoneDB.zoneIDs.TANARIS = 440).
             zoneKey = function(key)
                 local ids = zoneDB and zoneDB.zoneIDs
                 return type(ids) == "table" and ids[key] or nil
             end,
+            -- Questie's XP estimate for a quest (also for quests not in the log).
             xp = function(id)
                 local module = QuestieLoader:ImportModule("QuestXP")
                 if not (module and module.GetQuestLogRewardXP) then return nil end
@@ -78,7 +78,8 @@ end
 local function Number(value) return type(value) == "number" and value == value and value or nil end
 
 -- Quest chains within one zone: start at quests without a predecessor in the zone and
--- follow nextQuestInChain. Returns {{title, steps = {ids}, done, nextID}} with 2+ steps.
+-- follow nextQuestInChain. Returns {{title, steps = {ids}, done, nextID, xpLeft, nextLevel}}
+-- with 2+ steps; xpLeft sums Questie's XP of the open steps (nil without estimates).
 function Atlas.Chains(source, ids)
     local inZone, hasPrevious = {}, {}
     for id in pairs(ids) do inZone[id] = true end
@@ -99,11 +100,17 @@ function Atlas.Chains(source, ids)
             current = nextID and nextID > 0 and nextID or nil
         end
         if #steps >= 2 then
-            local done, nextID = 0, nil
+            local done, nextID, xpLeft = 0, nil, 0
             for _, id in ipairs(steps) do
-                if source.completed(id) then done = done + 1 elseif not nextID then nextID = id end
+                if source.completed(id) then done = done + 1
+                else
+                    nextID = nextID or id
+                    local xp = source.xp and Number(source.xp(id))
+                    if xp and xp > 0 then xpLeft = xpLeft + xp end
+                end
             end
-            chains[#chains + 1] = {title = source.field(start, "name") or tostring(start), steps = steps, done = done, nextID = nextID}
+            chains[#chains + 1] = {title = source.field(start, "name") or tostring(start), steps = steps, done = done, nextID = nextID,
+                xpLeft = xpLeft > 0 and math.floor(xpLeft) or nil, nextLevel = nextID and Number(source.field(nextID, "questLevel")) or nil}
         end
     end
     table.sort(chains, function(a, b)

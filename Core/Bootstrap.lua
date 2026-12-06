@@ -164,7 +164,7 @@ local function GoalText()
     local data = S.session and S.session.data
     local average = data and data.completed > data.unknownRewards and data.questXP / (data.completed - data.unknownRewards) or nil
     local progress = UnitLevel and UnitXP and UnitXPMax and addon.DailyGoal.Progress(goal, addon.Client.Level(),
-        addon.Client.XP(), addon.Client.XPMax(), average)
+        addon.Client.XP(), addon.Client.XPMax(), average, F.XPPerHour and F.XPPerHour() or nil)
     return addon.DailyGoal.Describe(goal, progress), progress
 end
 F.GoalText = GoalText
