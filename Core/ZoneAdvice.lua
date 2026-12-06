@@ -106,12 +106,38 @@ function Advice.ZoneValue(zone, ctx)
         perHour = minutes > 0 and math.floor(xp * 60 / minutes) or 0}
 end
 
+-- A dungeon run with your group: its quests in your log and the fitting ones still to pick
+-- up, a third more for the mobs, and DUNGEON_MINUTES for the run. Only dungeons whose
+-- recommended level is between six below and three above you. Returns a value or nil.
+Advice.DUNGEON_MINUTES = 45
+function Advice.DungeonValue(zone, ctx)
+    local Facts = addon.ZoneFacts
+    local recommended = Facts and Facts.Dungeon(zone, ctx.faction)
+    if not (Number(recommended) and Number(ctx.level)) or recommended > ctx.level + 3 or recommended < ctx.level - 6 then return end
+    local xp, quests = 0, 0
+    for _, quest in ipairs(zone.logList or {}) do
+        xp, quests = xp + Advice.EstimateXP(quest.level or recommended, ctx.level), quests + 1
+    end
+    for _, quest in ipairs(zone.available or {}) do
+        if quest.fits then xp, quests = xp + Advice.EstimateXP(quest.level or recommended, ctx.level), quests + 1 end
+    end
+    if quests == 0 then return end
+    xp = math.floor(xp * 1.3)
+    local minutes = Advice.DUNGEON_MINUTES + Advice.TRAVEL_SAME
+    return {zone = zone, xp = xp, quests = quests, take = quests, minutes = minutes, dungeon = true, recommended = recommended,
+        travel = {minutes = Advice.TRAVEL_SAME, kind = "walk"}, group = 0, perHour = math.floor(xp * 60 / minutes)}
+end
+
 -- Returns {current = value or nil, best = value or nil, switch = bool, ranked = {...}}.
+-- With ctx.grouped, dungeon runs are ranked too (never as the zone to switch to).
 function Advice.Compare(zones, ctx)
     local ranked, current = {}, nil
     for _, zone in ipairs(zones or {}) do
         local hostile = ctx.hostile ~= nil and ctx.hostile(zone)
-        if not zone.dungeon and not hostile and (zone.id == ctx.current or (zone.fitting or 0) > 0 or (ctx.logXP and ctx.logXP[zone.id])) then
+        if zone.dungeon and ctx.grouped and not hostile then
+            local value = Advice.DungeonValue(zone, ctx)
+            if value then ranked[#ranked + 1] = value end
+        elseif not zone.dungeon and not hostile and (zone.id == ctx.current or (zone.fitting or 0) > 0 or (ctx.logXP and ctx.logXP[zone.id])) then
             local value = Advice.ZoneValue(zone, ctx)
             if zone.id == ctx.current then current = value end
             if value.quests > 0 then ranked[#ranked + 1] = value end
@@ -122,7 +148,7 @@ function Advice.Compare(zones, ctx)
         return a.zone.name < b.zone.name
     end)
     local best
-    for _, value in ipairs(ranked) do if value.zone.id ~= ctx.current then best = value break end end
+    for _, value in ipairs(ranked) do if value.zone.id ~= ctx.current and not value.dungeon then best = value break end end
     local switch = best ~= nil and best.quests >= Advice.MIN_QUESTS
         and (current == nil or current.xp < best.xp * Advice.SWITCH_RATIO)
     return {current = current, best = best, switch = switch, ranked = ranked}

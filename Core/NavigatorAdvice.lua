@@ -95,7 +95,7 @@ function addon.NavigatorAdvice.Install(S, F)
         local faction = UnitFactionGroup and UnitFactionGroup("player")
         local result = Advice.Compare(zones, {level = level, grouped = grouped, current = here and here.id,
             continent = here and here.continent, logXP = LogXP(zones, level), travel = F.TravelTo(here, faction),
-            group = F.GroupZones(zones),
+            group = F.GroupZones(zones), faction = faction,
             hostile = function(zone) return addon.ZoneFacts.Hostile(zone, faction) end})
         result.here = here
         -- Zones that fit your level but where Questie knows no quests (e.g. new Forever zones).
@@ -180,7 +180,10 @@ function addon.NavigatorAdvice.Install(S, F)
             if not (zones and level) then return {unavailable = not addon.QuestieIntegration.IsReady()} end
             local road = Advice.Roadmap(zones, {level = level, xp = addon.Client.XP(), maxLevel = maxLevel, perHour = perHour,
                 faction = UnitFactionGroup and UnitFactionGroup("player")})
-            return {road = road, level = level, maxLevel = maxLevel, perHour = perHour}
+            local character = ForeverQuestNavigatorCharacterDB
+            local history = character and character.levelLog
+            return {road = road, level = level, maxLevel = maxLevel, perHour = perHour,
+                history = addon.LevelLog.Recent(history, 5), average = addon.LevelLog.Average(history, 5)}
         end, {zone = function(zone) F.ShowZones(zone.id) end})
     end
 

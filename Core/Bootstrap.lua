@@ -77,7 +77,9 @@ local function OutingMapRoute()
 end
 
 local function CurrentMapRoute(id)
-    if S.settings.showRouteMarkers ~= false and S.shownQuests and S.shownQuests[1].id == id then return OutingMapRoute() or shown.routePreview end
+    if S.settings.showRouteMarkers ~= false and S.shownQuests and S.shownQuests[1].id == id then
+        return OutingMapRoute() or (F.RoundMapRoute and F.RoundMapRoute()) or shown.routePreview
+    end
     local destination = F.GetQuestDestination and F.GetQuestDestination(id)
     if destination and destination.target then
         for _, quest in ipairs(S.eligibleQuests or {}) do
@@ -869,6 +871,12 @@ addon.EventController.Bind(events, {
     measure = F.UpdateDistances,
     levelUp = function(level)
         if S.atlasRunner then S.atlasRunner:Invalidate() end
+        local character = ForeverQuestNavigatorCharacterDB
+        if character and type(level) == "number" then
+            character.levelLog = character.levelLog or {}
+            addon.LevelLog.Tick(character.levelLog, SessionTime())
+            addon.LevelLog.Record(character.levelLog, level - 1, GetRealZoneText and GetRealZoneText() or nil, WallClock())
+        end
         if type(level) == "number" and level % 2 == 0 and S.settings.showLevelHints ~= false then
             addon.Notice(L.TrainerReminder:format(level))
         end

@@ -21,6 +21,7 @@ Locales\enUS.lua
 Locales\deDE.lua
 Core\Locale.lua
 Core\LogTools.lua
+Core\LevelLog.lua
 Locales\frFR.lua
 Locales\esES.lua
 Locales\itIT.lua

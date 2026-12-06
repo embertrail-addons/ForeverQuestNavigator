@@ -5,6 +5,22 @@ local L = addon.L
 addon.NavigatorHub = {}
 
 function addon.NavigatorHub.Install(S, F)
+    -- Turn-in round over the ready quests (their turn-in points), with the hearthstone.
+    function F.NextUpRound(entries)
+        local points, first = {}, nil
+        for _, entry in ipairs(entries) do
+            local destination = F.GetQuestDestination(entry.id)
+            local point = destination and destination.target
+            points[#points + 1] = {key = entry.id, yards = entry.yards, point = point}
+            first = first or point
+        end
+        local metric = first and addon.QuestLocation.GetDistanceMetric(C_Map, first)
+        local character = ForeverQuestNavigatorCharacterDB
+        local hearth = character and character.hearth
+        local hearthPoint = hearth and hearth.mapID and hearth.x and {mapID = hearth.mapID, x = hearth.x, y = hearth.y} or nil
+        return addon.ZoneAdvice.RoundOrder(points, metric and function(a, b) return metric(a, b) end,
+            hearthPoint and {point = hearthPoint, far = 1500})
+    end
     -- "How to do it" texts per quest (Questie data does not change while playing).
     local helpCache = {}
     -- Input for the "Next up" page (addon.NextUp.Build): ranked quests first, then the rest of the log.
@@ -40,22 +56,7 @@ function addon.NavigatorHub.Install(S, F)
                 table.sort(texts)
                 return texts
             end,
-            -- Turn-in round over the ready quests (their turn-in points), with the hearthstone.
-            round = function(entries)
-                local points, first = {}, nil
-                for _, entry in ipairs(entries) do
-                    local destination = F.GetQuestDestination(entry.id)
-                    local point = destination and destination.target
-                    points[#points + 1] = {key = entry.id, yards = entry.yards, point = point}
-                    first = first or point
-                end
-                local metric = first and addon.QuestLocation.GetDistanceMetric(C_Map, first)
-                local character = ForeverQuestNavigatorCharacterDB
-                local hearth = character and character.hearth
-                local hearthPoint = hearth and hearth.mapID and hearth.x and {mapID = hearth.mapID, x = hearth.x, y = hearth.y} or nil
-                return addon.ZoneAdvice.RoundOrder(points, metric and function(a, b) return metric(a, b) end,
-                    hearthPoint and {point = hearthPoint, far = 1500})
-            end,
+            round = function(entries) return F.NextUpRound(entries) end,
             target = function(entry)
                 if entry.kind == "offer" then return entry.offer.marker end
                 local destination = F.GetQuestDestination(entry.id)

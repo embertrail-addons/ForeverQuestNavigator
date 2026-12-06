@@ -52,6 +52,32 @@ function addon.NavigatorLog.Install(S, F)
         })
     end
 
+    -- Turn-in round on the world map: while the shown quest is ready and two or more are,
+    -- their turn-in points in the round's order (up to six stops).
+    function F.RoundMapRoute()
+        local shownQuest = S.shownQuests and S.shownQuests[1]
+        if not (shownQuest and shownQuest.readyToTurnIn) then return end
+        local entries, byID = {}, {}
+        for _, quest in ipairs(S.eligibleQuests or {}) do
+            if quest.readyToTurnIn then
+                local measured = S.questMeasurements and S.questMeasurements[quest.id]
+                entries[#entries + 1] = {id = quest.id, yards = measured and measured.yards}
+                byID[quest.id] = quest
+            end
+        end
+        if #entries < 2 or not F.NextUpRound then return end
+        local order = F.NextUpRound(entries)
+        local route = {}
+        for _, id in ipairs(order or {}) do
+            local destination = F.GetQuestDestination(id)
+            if destination and destination.target then
+                route[#route + 1] = {target = destination.target, quest = byID[id], action = "turnin"}
+                if #route >= 6 then break end
+            end
+        end
+        return #route > 1 and route or nil
+    end
+
     -- Called with the other comfort hints (at most every 10 seconds).
     function F.LogHints()
         S.comfort.log = S.comfort.log or {}

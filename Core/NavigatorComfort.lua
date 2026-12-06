@@ -290,6 +290,11 @@ function addon.NavigatorComfort.Install(S, F)
         end
         S.comfort.logWasFull = full
         if F.LogHints then F.LogHints() end
+        local character = ForeverQuestNavigatorCharacterDB
+        if character then
+            character.levelLog = character.levelLog or {}
+            addon.LevelLog.Tick(character.levelLog, now)
+        end
         -- Alt overview: refresh this character's line at most once a minute.
         if (S.comfort.characterAt or 0) <= now then S.comfort.characterAt = now + 60 F.RecordCharacter() end
         -- In a group with shared dungeon quests: point at the preparation once per group.

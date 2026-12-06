@@ -122,8 +122,9 @@ local function Create()
         for index, row in ipairs(self.rows) do
             local value = ranked[index]
             local groupNote = value and (value.group or 0) > 0 and ("  " .. addon.UI.Theme.Text("xp", L.DungeonGroupShort:format(value.group))) or ""
+            if value and value.dungeon then groupNote = "  " .. addon.UI.Theme.Text("muted", L.AdviceDungeonTag:format(value.quests)) end
             row:Set(value and {id = value.zone.id, zone = value.zone, title = value.zone.name .. groupNote,
-                level = addon.ZoneFacts and addon.ZoneFacts.StartLevel(value.zone) or value.zone.minLevel, difficulty = addon.ZoneAtlas.Difficulty(value.zone, input.level),
+                level = value.recommended or addon.ZoneFacts and addon.ZoneFacts.StartLevel(value.zone) or value.zone.minLevel, difficulty = addon.ZoneAtlas.Difficulty(value.zone, input.level),
                 chip = L.AdviceRowChip:format(Number(value.perHour)),
                 chipRole = best and value.zone.id == best.zone.id and "accent" or result.here and value.zone.id == result.here.id and "xp" or "muted",
                 fraction = top > 0 and value.perHour / top or nil,

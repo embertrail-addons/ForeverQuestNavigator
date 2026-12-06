@@ -350,6 +350,10 @@ function addon.NavigatorPlanning.Install(S, F)
                 S.manualQuestID, S.heldQuest, S.objectiveLock, S.outing = nil, nil, nil, nil
                 S.temporaryDetour, S.detourMeasurement = nil, nil
                 if S.workspace then S.workspace.plan.running = false S.workspace:Save() end
+                -- Leading a group with FQN users: suggest sharing the route (sending stays a click).
+                if not wasStarted and next(addon.GroupSync.peers or {}) and UnitIsGroupLeader and UnitIsGroupLeader("player") then
+                    addon.Notice(L.ShareRouteHint)
+                end
                 F.ScheduleRefresh() return true
             end,
             pause = function() addon.PauseExcursion() F.ScheduleRefresh() end,

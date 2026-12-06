@@ -135,7 +135,10 @@ function Sync.Describe(questID)
     for name, peer in pairs(Sync.peers) do
         for _, quest in ipairs(peer.state.quests) do
             if quest.id == questID then
-                entries[#entries + 1] = quest.total > 0 and ("%s %d/%d"):format(name, quest.done, quest.total) or name
+                local text = quest.total > 0 and ("%s %d/%d"):format(name, quest.done, quest.total) or name
+                if quest.total > 0 and quest.done >= quest.total then text = ("%s %s"):format(name, addon.L.MateReady) end
+                if peer.state.target == questID then text = text .. " " .. addon.L.MateTarget end
+                entries[#entries + 1] = text
             end
         end
     end
