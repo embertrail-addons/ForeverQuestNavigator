@@ -19,10 +19,7 @@ local F = {}
 local integration = addon.QuestieIntegration
 local ScheduleRefresh
 local SetDisplayMode
-local GetQuestDestination
-local UpdateQuestLogButton
 local RefreshNearbyOffers
-local AdoptTour
 function addon.GetNavigationSnapshot() return S.navigationSnapshot end
 function addon.UpdateRecovery(event)
     if not addon.CorpseNavigation then return end
@@ -81,7 +78,7 @@ end
 
 local function CurrentMapRoute(id)
     if S.settings.showRouteMarkers ~= false and S.shownQuests and S.shownQuests[1].id == id then return OutingMapRoute() or shown.routePreview end
-    local destination = GetQuestDestination and GetQuestDestination(id)
+    local destination = F.GetQuestDestination and F.GetQuestDestination(id)
     if destination and destination.target then
         for _, quest in ipairs(S.eligibleQuests or {}) do
             if quest.id == id then return {{target = destination.target, quest = quest, single = true}} end
@@ -189,7 +186,7 @@ local function UpdateMapMarker()
         ClearMapMarker()
         return
     end
-    local destination = GetQuestDestination(S.markedQuestID)
+    local destination = F.GetQuestDestination(S.markedQuestID)
     addon.ShowQuestMapMarker(destination and destination.target, ClearMapMarker, CurrentMapRoute(S.markedQuestID))
 end
 
@@ -382,332 +379,8 @@ local function UpdateOuting(ranked, measurements, playerLevel, followUp)
     return S.outing
 end
 
-local function FlightStep(quest)
-    return addon.FlightPoints.Step(quest, quest and S.questMeasurements and S.questMeasurements[quest.id], C_QuestLog)
-end
-
-local function UpdateFlightState()
-    local recovery = addon.UpdateRecovery()
-    if recovery and recovery.active then
-        S.combatQuestID = nil S.tracker:SetCombatView(false)
-        if F.DeathHint then F.DeathHint(recovery) end
-        return
-    end
-    if S.comfort.deathHinted and F.DeathHint then F.DeathHint(nil) end
-    local onTaxi = UnitOnTaxi and UnitOnTaxi("player")
-    local flying = onTaxi == true or onTaxi == 1
-    if flying ~= flight.active then
-        flight.active = flying
-        flight.questID = flying and S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id or nil
-    end
-    S.tracker:SetFlightView(flying, FlightStep(S.shownQuests and S.shownQuests[1]))
-    local fighting = InCombatLockdown and InCombatLockdown() == true
-    S.insights.engagement = nil
-    if fighting then
-        local matches = addon.ObjectivePresence.Engaged({guid = UnitGUID, canAttack = UnitCanAttack, dead = UnitIsDeadOrGhost,
-            same = UnitIsUnit, threat = UnitThreatSituation}, S.insights.combatMarkers or S.questMarkers, S.eligibleQuests, C_QuestLog, S.avoidedObjectives, S.objectiveLock)
-        local current = S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id
-        local selected = current and matches[current] and current or S.combatQuestID and matches[S.combatQuestID] and S.combatQuestID
-        if not selected then for _, q in ipairs(S.eligibleQuests or {}) do if matches[q.id] then selected = q.id break end end end
-        if selected then S.insights.engagement = matches[selected] end
-        local explicit = S.manualQuestID or S.objectiveLock or addon.ExcursionPlan.Current(S.insights.excursion) or S.workspace and S.workspace:Current() or S.temporaryDetour
-        if explicit then S.combatQuestID = nil
-        elseif selected then
-            S.combatQuestID = selected
-        elseif not S.combatQuestID and S.settings.quietNavigation ~= false then S.combatQuestID = current end
-    end
-    if not fighting then S.combatQuestID = nil end
-    S.tracker:SetCombatView(fighting == true and S.settings.quietNavigation ~= false)
-    S.tracker:SetInstanceView(S.settings.quietInstances ~= false and IsInInstance and IsInInstance() == true)
-    S.tracker:SetMountedView(S.settings.compactWhileMounted ~= false and not flying and IsMounted ~= nil and not not IsMounted())
-    F.QuestHints()
-    if F.ComfortHints then F.ComfortHints() end
-    if S.insights.leftInstance and S.questMeasurements and S.eligibleQuests then
-        S.insights.leftInstance = nil
-        local text = addon.InstanceQuests.NextTurnIn(S.eligibleQuests, S.questMeasurements, L)
-        if text then addon.Notice(text, "success") end
-    end
-    if fighting or flying then addon.HideLevelNotice() end
-end
-
-local function UpdateDirection()
-    if addon.DemoMode.IsActive() then return end
-    local performanceStart = addon.Performance:Begin()
-    UpdateFlightState()
-    local recovery = addon.RecoveryState
-    if recovery and recovery.active then
-        local m = recovery.ghost and recovery.target and addon.TemporaryDetour.Measure(C_Map, recovery.target)
-        if recovery.target and not m then recovery.target.world = nil end
-        local facing = addon.Client.Facing()
-        local right, forward = addon.QuestLocation.GetRelativeDirection(m, facing)
-        S.tracker:RenderRecovery(recovery, m, right, forward)
-        S.tracker:RenderRowDirections(nil)
-        addon.Performance:Finish("direction", performanceStart)
-        return
-    end
-    local returnPoint = S.workspace and S.workspace:ReturnTarget()
-    if returnPoint and not S.temporaryDetour and not S.manualQuestID and not S.combatQuestID and not flight.active
-        and addon.TemporaryDetour.IsOutdoor(C_Map, Enum and Enum.UIMapType, returnPoint.mapID) then
-        S.temporaryDetour = addon.TemporaryDetour.New(returnPoint.mapID, returnPoint.x, returnPoint.y, returnPoint.name)
-        S.temporaryDetour.tourReturn = true
-    end
-    if S.temporaryDetour then
-        S.detourMeasurement = addon.TemporaryDetour.Measure(C_Map, S.temporaryDetour)
-        if S.detourMeasurement and S.detourMeasurement.yards <= 12 and not S.temporaryDetour.excursion and not flight.active and not (IsInInstance and IsInInstance()) then
-            if S.temporaryDetour.tourReturn and S.workspace then S.workspace:Arrived() end
-            S.temporaryDetour, S.detourMeasurement = nil, nil
-            S.tracker:SetDetour(nil)
-            addon.Notice(L.DetourReturned)
-            ScheduleRefresh()
-        else
-            S.tracker:SetDetour(S.temporaryDetour, S.detourMeasurement)
-        end
-    end
-    local facing
-    local inInstance = IsInInstance and IsInInstance()
-    if not inInstance and not flight.active and GetPlayerFacing then
-        facing = addon.Client.Facing()
-    end
-    local right, forward = addon.QuestLocation.GetRelativeDirection(S.temporaryDetour and S.detourMeasurement or S.activeDirection, facing)
-    local active = S.shownQuests and S.shownQuests[1]
-    local measurement = active and S.questMeasurements and S.questMeasurements[active.id]
-    local arrived
-    S.arrivalState, arrived = addon.TrackerState.Arrival(S.arrivalState, active, measurement)
-    local here = active and S.navigationSnapshot and S.navigationSnapshot.presence and S.navigationSnapshot.presence[active.id]
-    local engaged = active and S.insights.engagement and S.insights.engagement.questID == active.id
-    local working = here ~= nil or engaged
-    local status
-    if flight.active then
-        status, arrived, S.arrivalState = FlightStep(active), false, nil
-    elseif inInstance then
-        status = L.NavigationInstance
-    elseif engaged then status = L.QuestEnemyEngaged
-    elseif not measurement then
-        status = active and next(S.avoidedObjectives[active.id] or {}) and L.NavigationAvoided or L.NavigationUnknown
-    elseif here then status = L.QuestSpawnNeighborhood
-    elseif arrived then
-        status = addon.NavigationHints.NextAction(active, measurement and measurement.marker, S.tracker:GetQuestItemHint())
-    elseif not right then
-        status = L.NavigationFacingUnavailable
-    end
-    if S.temporaryDetour then
-        arrived = false
-        status = flight.active and L.FlightGeneric or inInstance and L.NavigationInstance or not S.detourMeasurement and L.NavigationUnknown
-            or S.temporaryDetour.tourReturn and L.ReturnJourney
-            or S.temporaryDetour.excursion and (L.ExcursionCurrent .. ": " .. S.temporaryDetour.name) or L.DetourActive
-    end
-    if arrived or working or inInstance or flight.active then right, forward = nil, nil end
-    if S.navigationSnapshot then S.navigationSnapshot.arrived, S.navigationSnapshot.flying = arrived or working, flight.active end
-    S.tracker:SetJourneyPhase(flight.active and "flight" or active and active.readyToTurnIn and "turnIn" or (arrived or working) and "work" or "travel")
-    S.tracker:RenderDirection(right, forward, status, arrived and not inInstance, working)
-    addon.MinimapArrow.Update(S.settings, right, forward, facing)
-    S.tracker:RenderRowDirections(facing)
-    local report = S.insights.levelReport
-    if report and not report.notified and #report.entries > 0 then
-        if S.settings.showLevelHints == false or SessionTime() > report.deadline then report.notified = true
-        elseif not flight.active and not (InCombatLockdown and InCombatLockdown())
-            and (S.tracker:IsVisible() or S.settings.displayMode == "arrow") then
-            report.notified = true
-            addon.ShowLevelNotice(#report.entries, function() addon.OpenAdventure("level") end,
-                S.tracker:IsVisible() and S.tracker or S.tracker.navigation)
-        end
-    end
-    addon.Performance:Finish("direction", performanceStart)
-end
-
-local function TrackingVisible()
-    return S.tracker:IsVisible() or S.settings.displayMode == "arrow"
-end
-
-local function UpdateDirectionTicker()
-    if TrackingVisible() and (S.settings.showDirectionArrow or S.settings.minimapArrow or S.temporaryDetour or (S.workspace and S.workspace:ReturnTarget()) or addon.RecoveryState and addon.RecoveryState.active) then
-        UpdateDirection()
-        local canRotate = addon.RecoveryState and addon.RecoveryState.active or
-            (((S.settings.showDirectionArrow or S.settings.minimapArrow) and GetPlayerFacing and (S.measurableQuestIDs or S.nearbyOffers) or S.temporaryDetour)
-                and not flight.active and not (IsInInstance and IsInInstance()))
-        if canRotate and not tickers.direction then
-            tickers.direction = C_Timer.NewTicker(0.2, addon.ErrorLog.Wrap("direction", UpdateDirection))
-        elseif not canRotate and tickers.direction then
-            tickers.direction:Cancel()
-            tickers.direction = nil
-        end
-        return
-    end
-
-    if tickers.direction then
-        tickers.direction:Cancel()
-        tickers.direction = nil
-    end
-    S.tracker:RenderDirection()
-    addon.MinimapArrow.Update(S.settings)
-    S.tracker:RenderRowDirections()
-end
-
-local function UpdateDistances(force)
-    UpdateFlightState()
-    if addon.RecoveryState and addon.RecoveryState.active then return end
-    local origin = addon.MovementGate.Sample(C_Map)
-    local phase = tostring(flight.active) .. ":" .. tostring(S.combatQuestID) .. ":" .. tostring(IsInInstance and IsInInstance())
-    if S.insights.levelHold and SessionTime() >= S.insights.levelHold.untilTime then S.insights.levelHold = nil end
-    local deadline = S.insights.levelHold and S.insights.levelHold.untilTime
-    for _, entry in pairs(S.temporaryFeedback) do if not deadline or entry.untilTime < deadline then deadline = entry.untilTime end end
-    for _, entries in pairs(S.campAvoidance) do
-        for _, entry in ipairs(entries) do if not deadline or entry.untilTime < deadline then deadline = entry.untilTime end end
-    end
-    local current = S.navigationSnapshot and S.navigationSnapshot.activeMeasurement
-    if force == false and not addon.MovementGate.ShouldUpdate(S.movementState, origin, phase,
-        current and current.yards <= 50, deadline, SessionTime()) then
-        if addon.Performance.enabled then addon.Performance.skipped = addon.Performance.skipped + 1 end
-        return
-    end
-    if S.measurableQuestIDs and not S.refreshPending then
-        S.movementState = {point = origin, phase = phase, deadline = deadline}
-        local performanceStart = addon.Performance:Begin()
-        local snapshot = addon.NavigationController.Compute({
-            mapAPI = C_Map, mapType = Enum and Enum.UIMapType, questAPI = C_QuestLog,
-            playerLevel = addon.Client.Level(), questieReady = integration.IsReady(),
-            distanceOrder = S.distanceOrder,
-            flying = flight.active or S.combatQuestID ~= nil, manual = S.manualQuestID ~= nil or addon.ExcursionPlan.Current(S.insights.excursion) ~= nil, routeChains = S.routeChains,
-            onTaxi = flight.active, detour = S.temporaryDetour ~= nil,
-            feedback = S.temporaryFeedback, now = SessionTime(),
-            groupCounts = addon.GroupSync.Showing(S.settings) and addon.GroupSync.Counts() or nil,
-            campAvoidance = S.campAvoidance,
-            previousCamps = S.insights.previousCamps,
-            previousPresence = S.insights.presence,
-            capacity = S.questCapacity,
-            xpNeeded = addon.QuestLog.GetXPToNextLevel(),
-            questMarkers = S.questMarkers,
-            measurableQuestIDs = S.measurableQuestIDs,
-            distanceMaps = S.distanceMaps,
-            previousObjectives = S.previousObjectives,
-            objectiveLock = S.objectiveLock,
-            avoidedObjectives = S.avoidedObjectives,
-            eligibleQuests = S.eligibleQuests,
-            savedAccessPoints = S.savedAccessPoints,
-            passedAccessPoints = S.passedAccessPoints,
-            turnInLocations = S.turnInLocations,
-            questTargetMaps = S.questTargetMaps,
-            valueModel = S.valueModel,
-            sharedQuests = S.insights.sharedCounts,
-        })
-        addon.Performance:Finish("planning", performanceStart)
-        S.navigationSnapshot = snapshot
-        -- Learn the real travel speed from how fast the active target comes closer.
-        local active = S.shownQuests and S.shownQuests[1]
-        local activeMeasured = active and snapshot.measurements and snapshot.measurements[active.id]
-        if S.valueModel and activeMeasured and not flight.active then
-            S.insights.speedState = S.insights.speedState or {}
-            addon.QuestValue.ObserveSpeed(S.valueModel, S.insights.speedState, active.id, activeMeasured.yards, SessionTime())
-        end
-        S.insights.previousCamps = snapshot.previousCamps
-        S.insights.presence = snapshot.presence
-        S.questMeasurements, S.objectiveDistances = snapshot.measurements, snapshot.objectiveDistances
-        S.previousObjectives, S.objectiveLock = snapshot.previousObjectives, snapshot.objectiveLock
-        S.questJourneys, S.distanceOrder = snapshot.journeys, snapshot.distanceOrder
-        local measurements, ranked, playerLevel = snapshot.measurements, snapshot.ranked, snapshot.playerLevel
-        if flight.active then
-            local found
-            for _, candidate in ipairs(ranked) do if candidate.id == flight.questID then found = true break end end
-            if not found then flight.questID = ranked[1] and ranked[1].id end
-        end
-        local routeQuest, route = snapshot.routeQuest, snapshot.route
-        local xpNeeded, levelUpQuest, nextQuest = snapshot.xpNeeded, snapshot.levelUpQuest, snapshot.nextQuest
-        local note, details
-        local perf = addon.Performance
-        local step = perf:Begin()
-        local trip = not (flight.active or S.combatQuestID) and UpdateOuting(snapshot.planningRanked, measurements, playerLevel, levelUpQuest or routeQuest or S.objectiveLock)
-        perf:Finish("dist:outing", step)
-        if levelUpQuest then
-            routeQuest, note = levelUpQuest, L.LevelUpOnTurnIn
-        elseif trip then
-            routeQuest = trip.stops[1].quest
-            local rounded = math.floor((trip.saving + 5) / 10) * 10
-            if trip.inProgress then
-                note = L.NextOutingStop
-            elseif rounded > 0 then
-                note = L.OutingSaving:format(rounded)
-            else
-                note = DescribeRecommendation(routeQuest, playerLevel)
-            end
-            details = DescribeOuting(trip.stops)
-        elseif routeQuest then
-            local rounded = math.floor((route.saving + 5) / 10) * 10
-            note = L.FollowUpSaving:format(route.depth, rounded)
-            details = DescribeRoute(routeQuest, route)
-        end
-        local forecast = not (trip or levelUpQuest) and route
-        snapshot.decision = levelUpQuest and "levelUp" or trip and "outing" or route and "followUp" or "ranking"
-        snapshot.decisionSaving = not levelUpQuest and ((trip and trip.saving) or (route and route.saving)) or nil
-        step = perf:Begin()
-        F.RenderQuestList(ranked, routeQuest, note, details, playerLevel, xpNeeded, nextQuest, forecast)
-        S.tracker:SetFlightView(flight.active, FlightStep(S.shownQuests[1]))
-        perf:Finish("dist:render", step)
-        step = perf:Begin()
-        UpdateMapMarker()
-        perf:Finish("dist:map", step)
-        local activeMeasurement = snapshot.activeMeasurement
-        S.activeDirection = activeMeasurement and activeMeasurement.east and activeMeasurement or nil
-        step = perf:Begin()
-        S.tracker:RenderDistances(measurements)
-        perf:Finish("dist:tracker", step)
-        -- Nearby offers on the timer: every 5 s while moving, every 30 s while standing (scanning
-        -- Questie's quest-giver pins is expensive in cities); quest-log updates always rescan.
-        if RefreshNearbyOffers and F.OfferRescanDue() then
-            step = perf:Begin()
-            RefreshNearbyOffers(S.distanceMaps, S.questTargetMaps, Enum and Enum.UIMapType)
-            perf:Finish("dist:offers", step)
-        end
-        UpdateDirectionTicker()
-    end
-end
-
-local function UpdateDistanceTicker()
-    UpdateFlightState()
-    if TrackingVisible() and S.measurableQuestIDs then
-        UpdateDistances()
-        if not tickers.distance then
-            tickers.distance = C_Timer.NewTicker(1, addon.ErrorLog.Wrap("distance", function() UpdateDistances(false) end))
-        end
-    else
-        if tickers.distance then
-            tickers.distance:Cancel()
-            tickers.distance = nil
-        end
-        S.activeDirection = nil
-        UpdateDirectionTicker()
-    end
-end
-
-local function RenderEmpty(message)
-    S.navigationSnapshot = nil
-    S.insights.pickupPlanning = nil
-    S.tracker:SetPickupPlanning(nil)
-    S.tracker:SetDecisionBrief(nil)
-    S.combatQuestID = nil
-    S.eligibleQuests, S.shownQuests, S.distanceOrder, S.measurableQuestIDs = nil, nil, nil, nil
-    S.outing = nil
-    shown.reason, shown.routeDetails, S.questMeasurements = nil, nil, nil
-    S.arrivalState = nil
-    flight.questID = nil
-    S.questJourneys = nil
-    S.objectiveLock, S.previousObjectives = nil, {}
-    UpdateMapMarker()
-    S.tracker:Render(nil, message, S.skippedQuestIDs)
-    UpdateDistanceTicker()
-    addon.RefreshQuestNotepad()
-end
-
-local function UpdateQuestieTicker()
-    if TrackingVisible() and integration.IsReady() and (S.settings.useQuestieKillLocations or S.settings.showQuestieOffers) then
-        if not tickers.questie then
-            tickers.questie = C_Timer.NewTicker(5, ScheduleRefresh)
-            ScheduleRefresh()
-        end
-    elseif tickers.questie then
-        tickers.questie:Cancel()
-        tickers.questie = nil
-    end
-end
+for name, fn in pairs({DescribeOuting = DescribeOuting, DescribeRecommendation = DescribeRecommendation, DescribeRoute = DescribeRoute, SessionTime = SessionTime, UpdateMapMarker = UpdateMapMarker, UpdateOuting = UpdateOuting}) do F[name] = fn end
+addon.NavigatorMotion.Install(S, F, {shown = shown, tickers = tickers, flight = flight})
 
 local function SetTurnInMarkers(quests, mapType, targetMaps)
     for _, quest in ipairs(quests) do
@@ -748,7 +421,7 @@ RefreshNearbyOffers = function(localMaps, targetMaps, mapType)
     local offers
     if S.settings.showQuestieOffers and S.tracker:IsVisible() and integration.IsReady() and UnitLevel then
         local level = addon.Client.Level()
-        local active = S.shownQuests and GetQuestDestination(S.shownQuests[1].id)
+        local active = S.shownQuests and F.GetQuestDestination(S.shownQuests[1].id)
         local offerAnchors = {}
         local plan = S.insights.excursion
         for index = plan and plan.index or 1, plan and #plan.stops or 0 do
@@ -789,7 +462,7 @@ RefreshNearbyOffers = function(localMaps, targetMaps, mapType)
     end
     S.tracker:SetPickupPlanning(pickupPlan)
     S.tracker:RenderNearbyOffers(S.nearbyOffers, S.settings.showQuestXP)
-    UpdateDirectionTicker()
+    F.UpdateDirectionTicker()
 end
 
 function addon.PauseExcursion()
@@ -817,195 +490,8 @@ function addon.SyncExcursion(quests)
     end
 end
 
--- Group sync helpers (opt-in). Names are normalized like CHAT_MSG_ADDON senders.
-local function GroupMembers()
-    local members, raid = {}, IsInRaid and IsInRaid()
-    for index = 1, raid and 40 or 4 do
-        local unit = (raid and "raid" or "party") .. index
-        if addon.Client.Flag(UnitExists, unit) == true and addon.Client.Flag(UnitIsUnit, unit, "player") ~= true then
-            local name, realm = addon.Client.NameRealm(unit)
-            if name then
-                members[realm and (name .. "-" .. realm) or name] = true
-            end
-        end
-    end
-    return members
-end
-
-local function SyncGroup()
-    local Sync = addon.GroupSync
-    if not (S.settings and S.settings.groupSync and C_ChatInfo) then return end
-    local channel = IsInRaid and IsInRaid() and "RAID" or IsInGroup and IsInGroup() and "PARTY" or nil
-    if not channel then Sync.dirty = false return end
-    local now, fighting = SessionTime(), InCombatLockdown and InCombatLockdown()
-    if Sync.ReadyToSend(now, fighting) then
-        local target = S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id
-        Sync.Send(C_ChatInfo, channel, Sync.Collect(addon.QuestLog.Read(C_QuestLog), C_QuestLog, target), now)
-    elseif Sync.dirty and not fighting and not S.insights.syncScheduled and C_Timer then
-        S.insights.syncScheduled = true
-        C_Timer.After(Sync.INTERVAL, function() S.insights.syncScheduled = nil SyncGroup() end)
-    end
-end
-addon.SyncGroup = SyncGroup
-
--- Sends the own tour to the group (explicit action; requires group sync to be on).
-local function ShareTour()
-    if not (S.settings and S.settings.groupSync) then print("FQN | " .. L.TourShareNeedsSync) return false end
-    local channel = IsInRaid and IsInRaid() and "RAID" or IsInGroup and IsInGroup() and "PARTY" or nil
-    local stops = S.workspace and S.workspace.plan and S.workspace.plan.stops or {}
-    if not channel then print("FQN | " .. L.TourShareNoGroup) return false end
-    if #stops == 0 then print("FQN | " .. L.TourShareEmpty) return false end
-    local ok = addon.GroupSync.ShareTour(C_ChatInfo, channel, stops)
-    print("FQN | " .. (ok and L.TourShared:format(math.min(#stops, addon.GroupSync.TOUR_MAX)) or L.TourShareFailed))
-    return ok
-end
-addon.ShareTour = ShareTour
-
--- Tour as plain chat text for players without FQN: preview first, send only on click.
-local function ShowTourChat()
-    local stops = S.workspace and S.workspace.plan and S.workspace.plan.stops or {}
-    if #stops == 0 then print("FQN | " .. L.TourShareEmpty) return end
-    local titles = {}
-    for _, quest in ipairs(addon.QuestLog.Read(C_QuestLog) or {}) do titles[quest.id] = quest.title end
-    local messages = addon.TourPlan.ChatMessages(stops, function(id) return titles[id] end,
-        function(stage) return stage == "turnIn" and L.TourChatTurnIn or L.TourChatObjective end, L.TourChatPrefix)
-    local channel = IsInRaid and IsInRaid() and "RAID" or IsInGroup and IsInGroup() and "PARTY" or nil
-    addon.ShowTourChat(messages, channel and SendChatMessage and function(list)
-        for _, message in ipairs(list) do SendChatMessage(message, channel) end
-    end or nil)
-end
-addon.ShowTourChatPreview = ShowTourChat
-
--- Target-mark window: NPC names from Questie (kill targets, givers, finishers), with the
--- objective text as fallback for kill targets.
-local BuildTargetMarkEntries
-local function TargetMarkEntries()
-    local cache, now = S.insights.marksCache, SessionTime()
-    local shown = S.shownQuests and S.shownQuests[1]
-    local key = (shown and shown.id or 0) .. ":" .. tostring(S.insights.combatMarkers)
-    if cache and cache.key == key and now - cache.at < 1 then return cache.entries, cache.extra end
-    local entries, extra = BuildTargetMarkEntries()
-    S.insights.marksCache = {key = key, at = now, entries = entries, extra = extra}
-    return entries, extra
-end
-BuildTargetMarkEntries = function()
-    local relations = S.insights.combatMarkers or {}
-    local shown = S.shownQuests and S.shownQuests[1]
-    -- Second result: the active quest's usable item, the unlooted-corpse count and the
-    -- mobs of group members' current quests (shared marks).
-    local extra = {loot = addon.NameplateMarks.LootCount()}
-    if shown and not shown.readyToTurnIn and not addon.DemoMode.IsActive() then
-        extra.item = addon.QuestItemHints.Find(C_QuestLog, shown.id)
-    end
-    if addon.GroupSync.Showing(S.settings) then
-        extra.shared = {}
-        for member, peer in pairs(addon.GroupSync.peers or {}) do
-            local target = peer.state and peer.state.target
-            if target and target ~= (shown and shown.id) then
-                S.insights.mateMobs = S.insights.mateMobs or {}
-                local names = S.insights.mateMobs[target] or integration.QuestMobNames(target)
-                S.insights.mateMobs[target] = names
-                for _, name in ipairs(names) do extra.shared[name] = extra.shared[name] or member end
-            end
-        end
-    end
-    local entries = addon.TargetMarks.Collect({
-        quests = S.eligibleQuests, shownID = shown and shown.id,
-        killers = function(id)
-            -- Item objectives list every hostile mob that drops the item, each with the item text.
-            local names, goals = {}, nil
-            for _, relation in ipairs(relations[id] or {}) do
-                local name = integration.NpcName(relation.npcID)
-                goals = goals or C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) or {}
-                local goal = goals[relation.objectiveIndex]
-                local item = goal and goal.type == "item" and type(goal.text) == "string"
-                    and goal.text:gsub("%s*:?%s*%d+%s*/%s*%d+%s*$", "") or nil
-                if name then
-                    names[#names + 1] = {name = name, item = item ~= "" and item or nil, progress = addon.TargetMarks.Progress(goal),
-                        npcID = relation.npcID}
-                end
-            end
-            return names
-        end,
-        objectives = function(id) return C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) end,
-        finisher = function(id) return integration.QuestNpcName(id, "finishedBy") end,
-    })
-    -- Mobs that also count for other open quests ("Murloc Eyes · Drop 3/8"), and mobs that
-    -- stay marked for those quests after the shown quest no longer needs them.
-    if shown then
-        S.insights.sharedMemory = S.insights.sharedMemory or {}
-        addon.TargetMarks.Annotate(entries, {relations = relations, shownID = shown.id, quests = S.eligibleQuests,
-            objectives = function(id) return C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) end,
-            npcName = integration.NpcName, memory = S.insights.sharedMemory, L = L})
-    end
-    -- Danger: elite mobs or mobs three or more levels above the player; told once per quest.
-    local level = addon.Client.Level()
-    local warned = {}
-    for _, entry in ipairs(entries) do
-        local info = entry.npcID and type(level) == "number" and integration.NpcInfo(entry.npcID)
-        if info then
-            local above = info.level and info.level - level or 0
-            if info.elite then entry.danger = L.DangerElite
-            elseif above >= 3 then entry.danger = L.DangerLevel:format(above) end
-            if entry.danger then warned[#warned + 1] = entry.name .. " (" .. entry.danger .. ")" end
-        end
-        entry.respawn = addon.NameplateMarks.RespawnText(entry.name)
-    end
-    S.insights.dangerWarned = S.insights.dangerWarned or {}
-    if shown and #warned > 0 and not S.insights.dangerWarned[shown.id] then
-        S.insights.dangerWarned[shown.id] = true
-        addon.Notice(L.DangerWarning:format(table.concat(warned, ", ")), "difficulty_red")
-    end
-    return entries, extra
-end
-
--- show: true/false, or nil to toggle. Secure buttons cannot be shown or hidden in combat.
--- The window then appears by itself whenever the active quest has targets (outside instances).
-function addon.ToggleTargetMarks(show)
-    if InCombatLockdown and InCombatLockdown() then print("FQN | " .. L.TargetMarkCombat) return end
-    if show == nil then show = not S.settings.showTargetMarks end
-    if show and not S.targetMarks then S.targetMarks = addon.CreateTargetMarkWindow(S.settings, TargetMarkEntries) end
-    S.settings.showTargetMarks = show == true
-    if S.targetMarks then S.targetMarks:SetEnabled(show == true) end
-end
-
--- Local group test: simulated member plus a shared-tour offer; nothing is sent.
-local function GroupTest(enable)
-    local Sync = addon.GroupSync
-    if not enable then
-        Sync.StopTest()
-        print("FQN | " .. L.GroupTestStopped)
-    else
-        local ok, stops = Sync.StartTest(addon.QuestLog.Read(C_QuestLog), C_QuestLog, SessionTime())
-        if not ok then print("FQN | " .. L.GroupTestNoQuests) return end
-        print("FQN | " .. L.GroupTestStarted:format(Sync.TEST_NAME))
-        if stops then addon.NoticeQueue.Push("tourOffer", 35, function() return addon.ShowTourOffer(Sync.TEST_NAME, stops, AdoptTour) end) end
-    end
-    S.insights.groupAdvice = nil
-    if S.measurableQuestIDs and TrackingVisible() then UpdateDistances() end
-    ScheduleRefresh()
-end
-F.GroupTest = GroupTest
-
--- Adds shared stops for quests in the own log to the end of the own tour; nothing is removed.
-function AdoptTour(stops)
-    local quests, byID = addon.QuestLog.Read(C_QuestLog) or {}, {}
-    for _, quest in ipairs(quests) do byID[quest.id] = quest end
-    local present = {}
-    for _, stop in ipairs(S.workspace and S.workspace.plan.stops or {}) do present[stop.id] = true end
-    local added, missing = 0, 0
-    for _, stop in ipairs(stops) do
-        local quest = byID[stop.id]
-        if not quest then missing = missing + 1
-        elseif not present[stop.id] and S.workspace then
-            S.workspace:Action("add", {quest = quest})
-            present[stop.id], added = true, added + 1
-        end
-    end
-    print("FQN | " .. L.TourAdopted:format(added, missing))
-    ScheduleRefresh()
-    return added, missing
-end
+for name, fn in pairs({SessionTime = SessionTime}) do F[name] = fn end
+addon.NavigatorGroup.Install(S, F, {shown = shown})
 
 local function UpdateSharedItems()
     S.insights.sharedItems = addon.QuestInsights.SharedItems(S.eligibleQuests,
@@ -1043,316 +529,41 @@ end
 -- Light path for bag, gear and mount changes: quest log and markers are unchanged.
 local function RefreshItems()
     if S.refreshPending then return end
-    if not (S.eligibleQuests and S.measurableQuestIDs and TrackingVisible()) then return ScheduleRefresh() end
+    if not (S.eligibleQuests and S.measurableQuestIDs and F.TrackingVisible()) then return ScheduleRefresh() end
     UpdateSharedItems()
-    UpdateDistances()
+    F.UpdateDistances()
     if RefreshNearbyOffers then RefreshNearbyOffers(S.distanceMaps, S.questTargetMaps, Enum and Enum.UIMapType) end
 end
 
-local function CanPinQuest(id)
-    return type(id) == "number" and id > 0 and C_QuestLog and C_QuestLog.IsOnQuest
-        and C_QuestLog.IsOnQuest(id) and not S.skippedQuestIDs[id]
-        and not (C_QuestLog.IsFailed and C_QuestLog.IsFailed(id))
-        and not (C_QuestLog.IsQuestDisabledForSession and C_QuestLog.IsQuestDisabledForSession(id))
-        and (not addon.QuestLog.IsSpecialQuest(C_QuestLog, id) or (S.questMarkers and S.questMarkers[id] ~= nil))
-end
+addon.NavigatorActions.Install(S, F, {flight = flight})
 
-UpdateQuestLogButton = function()
-    if not S.questLogButton then return end
-    local id = S.questLogDetails.questID
-    local selected = id ~= nil and id == S.manualQuestID
-    S.questLogButton:SetText(selected and L.ClearActiveQuest or L.SetActiveQuest)
-    S.questLogButton:SetShown(selected or CanPinQuest(id) == true)
-end
-
-local function ApplyQuestAction(action, value)
-    if action == "prioritize" then addon.PauseExcursion() end
-    local state = { held = S.heldQuest, manual = S.manualQuestID, lock = S.objectiveLock, outing = S.outing,
-        flying = flight.active, flightID = flight.questID, quest = S.shownQuests and S.shownQuests[1],
-        distances = S.objectiveDistances, avoided = S.avoidedObjectives, previous = S.previousObjectives,
-        skipped = S.skippedQuestIDs, order = S.skipOrder }
-    local effect = addon.QuestActions.Apply(state, action, value)
-    S.heldQuest, S.manualQuestID, S.objectiveLock, S.outing = state.held, state.manual, state.lock, state.outing
-    flight.questID, S.avoidedObjectives, S.skipOrder = state.flightID, state.avoided, state.order
-    if S.workspace then
-        if effect.selection then
-            S.workspace.pending = nil
-            if S.manualQuestID then
-                S.workspace.plan.running = false
-                S.workspace.context.cancelReturn()
-            end
-        end
-        S.workspace:Save()
-    end
-    if effect.selection then UpdateQuestLogButton() end
-    if effect.undo then S.tracker:ShowUndoSkip(effect.undo) end
-    if effect.refresh then ScheduleRefresh() end
-    if effect.measure then UpdateDistances() end
-end
-
-local function SelectQuest(questID)
-    S.insights.levelHold = nil
-    -- A manual pick against the automatic recommendation teaches the preferred kind of work.
-    local recommended = not S.manualQuestID and S.shownQuests and S.shownQuests[1]
-    if questID and recommended and S.valueModel then
-        for _, quest in ipairs(S.eligibleQuests or {}) do
-            if quest.id == questID then addon.QuestValue.LearnChoice(S.valueModel, quest, recommended) break end
-        end
-    end
-    if questID or addon.ExcursionPlan.Current(S.insights.excursion) then addon.PauseExcursion() end
-    ApplyQuestAction("select", questID)
-end
-
-local function ToggleQuestHold()
-    addon.PauseExcursion()
-    ApplyQuestAction("hold")
-end
-
-local function SelectObjective(index)
-    ApplyQuestAction("objective", index)
-end
-
-local function AvoidObjective(index)
-    ApplyQuestAction("avoid", index)
-end
-
-local function RestoreAvoidedObjectives()
-    ApplyQuestAction("restoreObjectives")
-end
-
-local function AddQuestLogButton()
-    if S.questLogButton or not (QuestMapFrame and QuestMapFrame.DetailsFrame and hooksecurefunc
-        and QuestMapFrame_ShowQuestDetails) then return end
-    S.questLogDetails = QuestMapFrame.DetailsFrame
-    local back = S.questLogDetails.BackFrame and S.questLogDetails.BackFrame.BackButton
-    S.questLogButton = CreateFrame("Button", nil, S.questLogDetails.BackFrame or S.questLogDetails, "UIPanelButtonTemplate")
-    S.questLogButton:SetSize(165, 22)
-    if back then
-        S.questLogButton:SetPoint("LEFT", back, "RIGHT", 7, 0)
-    else
-        S.questLogButton:SetPoint("TOPRIGHT", -25, -14)
-    end
-    S.questLogButton:SetScript("OnClick", function()
-        local id = S.questLogDetails.questID
-        if id == S.manualQuestID then
-            SelectQuest(nil)
-        elseif CanPinQuest(id) then
-            SelectQuest(id)
-        end
-    end)
-    hooksecurefunc("QuestMapFrame_ShowQuestDetails", UpdateQuestLogButton)
-    UpdateQuestLogButton()
-end
-
-local function AddQuestLogMenu()
-    if not (Menu and Menu.ModifyMenu) then return end
-    Menu.ModifyMenu("MENU_QUEST_MAP_LOG_TITLE", function(owner, menu)
-        local id = owner and owner.questID
-        if type(id) ~= "number" or id <= 0 or not (C_QuestLog and C_QuestLog.IsOnQuest
-            and C_QuestLog.IsOnQuest(id)) then return end
-        if id == S.manualQuestID then
-            menu:CreateButton(L.ClearActiveQuest, function() SelectQuest(nil) end)
-        elseif CanPinQuest(id) then
-            menu:CreateButton(L.SetActiveQuest, function()
-                if CanPinQuest(id) then SelectQuest(id) end
-            end)
-        end
-    end)
-end
-
-local function AddQuestieTrackerMenu()
-    if S.questieTrackerMenuHooked or not (integration.IsReady() and hooksecurefunc) then return end
-    local ok, menu = pcall(QuestieLoader.ImportModule, QuestieLoader, "TrackerMenu")
-    if not (ok and menu and type(menu.addShowInQuestLogOption) == "function") then return end
-    hooksecurefunc(menu, "addShowInQuestLogOption", function(entries, quest)
-        local id = quest and quest.Id
-        if not CanPinQuest(id) then return end
-        entries[#entries + 1] = {
-            text = id == S.manualQuestID and L.ClearActiveQuest or L.SetActiveQuest,
-            func = function()
-                if id == S.manualQuestID then
-                    SelectQuest(nil)
-                elseif CanPinQuest(id) then
-                    SelectQuest(id)
-                end
-            end,
-        }
-    end)
-    S.questieTrackerMenuHooked = true
-end
-
-local function ConnectQuestie()
-    AddQuestieTrackerMenu()
-    local api = Questie and Questie.API
-    if api and api.RegisterOnReady and not S.questieReadyRegistered then
-        S.questieReadyRegistered = pcall(api.RegisterOnReady, function()
-            AddQuestieTrackerMenu()
-            UpdateQuestieTicker()
-            ScheduleRefresh()
-        end)
-    end
-end
-
-GetQuestDestination = function(questID)
-    local measurement = S.questMeasurements and S.questMeasurements[questID]
-    local markers = S.questMarkers and S.questMarkers[questID]
-    local marker = measurement and measurement.marker or markers and markers[1]
-    if not measurement and S.avoidedObjectives[questID] then
-        marker = nil
-        for _, candidate in ipairs(markers or {}) do
-            if not S.avoidedObjectives[questID][candidate.objectiveIndex] then marker = candidate break end
-        end
-        if not marker then return end
-    end
-    if not (C_Map and markers) then return end
-    local cached = S.questDestinations[questID]
-    if cached and cached.marker == marker then return cached end
-    local mapType = Enum and Enum.UIMapType
-    local ready = C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(questID)
-    local mapID, target, turnInName, questieTrigger
-    if marker and ((S.objectiveMarkers and S.objectiveMarkers[questID]) or marker.objective or marker.outdoorTurnIn or marker.personalCorrection) then
-        mapID = marker.mapID
-        turnInName = marker.turnInName
-    elseif integration.IsReady() then
-        if ready and S.questTargetMaps and mapType then
-            local turnIn, _, name = addon.QuestieRoutes.GetOutdoorTurnInMarker(C_Map, mapType, S.questTargetMaps, questID)
-            mapID = turnIn and turnIn.mapID
-            target = turnIn
-            turnInName = name
-        elseif not ready then
-            local ambiguous, trigger
-            mapID, ambiguous, trigger = addon.QuestieRoutes.GetObjectiveMap(C_Map, mapType, questID)
-            if ambiguous and marker then mapID = marker.mapID end
-            if trigger and addon.QuestLocation.IsOutdoorMap(C_Map, mapType, trigger.mapID, S.questTargetMaps) then
-                local objective = addon.QuestLog.GetNextObjective(C_QuestLog, questID)
-                if not objective or objective.type == "event" then questieTrigger = trigger end
-            end
-        end
-    end
-    mapID = mapID or addon.QuestLocation.GetDestinationMap(C_Map, mapType, questID, marker)
-        or (marker and marker.mapID) or markers.mapID
-    if not mapID then return end
-    if marker then target = addon.QuestLocation.ProjectMarker(C_Map, marker, mapID) or marker end
-    local zoneID, zoneName = addon.QuestLocation.GetZone(C_Map, mapType, target and target.mapID or mapID)
-    local destination = {
-        mapID = mapID, zoneID = zoneID, zoneName = zoneName, marker = marker, target = target,
-        turnInName = turnInName, questieTrigger = questieTrigger,
-    }
-    S.questDestinations[questID] = destination
-    return destination
-end
-
-local function OpenQuestMap(questID)
-    if not (C_Map and C_Map.OpenWorldMap) then return end
-    if InCombatLockdown and InCombatLockdown() then
-        print(L.CombatMap)
-        return
-    end
-    local destination = GetQuestDestination(questID)
-    if not destination then return end
-    local target = destination.target
-    local mapID = target and target.mapID or destination.mapID
-    local accepted = C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(questID)
-    local mapOpened = accepted and not (QuestMapFrame and QuestMapFrame.DetailsFrame)
-    if mapOpened then addon.Client.OpenMap(mapID) end
-    if not (accepted and addon.OpenQuestDetails(questID, mapID)) then
-        if accepted and C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(questID) end
-        if not mapOpened then addon.Client.OpenMap(mapID) end
-    end
-    S.markedQuestID = questID
-    addon.ShowQuestMapMarker(target, ClearMapMarker, CurrentMapRoute(questID))
-    if EventRegistry and EventRegistry.TriggerEvent then
-        EventRegistry:TriggerEvent("MapCanvas.PingQuestID", questID)
-    end
-end
-
-local function OpenOfferMap(id)
-    local offer
-    for _, candidate in ipairs(S.nearbyOffers or {}) do
-        if candidate.id == id then offer = candidate break end
-    end
-    if not (offer and offer.marker and C_Map and C_Map.OpenWorldMap) then return end
-    if InCombatLockdown and InCombatLockdown() then print(L.CombatMap) return end
-    S.markedQuestID = nil
-    addon.Client.OpenMap(offer.marker.mapID)
-    addon.ShowQuestMapMarker(offer.marker, ClearMapMarker, {{target = offer.marker, quest = offer, single = true}})
-end
-
-local function OpenRouteStop(stop)
-    if not stop or not stop.target then return end
-    if stop.quest and C_QuestLog.IsOnQuest(stop.quest.id) and stop.action ~= "accept" then
-        local destination = GetQuestDestination(stop.quest.id)
-        local target = destination and destination.target
-        if target and target.mapID == stop.target.mapID and target.x == stop.target.x and target.y == stop.target.y then
-            OpenQuestMap(stop.quest.id)
-            return
-        end
-    end
-    if InCombatLockdown and InCombatLockdown() then print(L.CombatMap) return end
-    if not (C_Map and C_Map.OpenWorldMap) then return end
-    S.markedQuestID = nil
-    addon.Client.OpenMap(stop.target.mapID)
-    addon.ShowQuestMapMarker(stop.target, ClearMapMarker)
-end
-
-local function ShowTargetReport(questID, isOffer)
-    local measured = S.questMeasurements and S.questMeasurements[questID]
-    if isOffer then
-        for _, offer in ipairs(S.nearbyOffers or {}) do if offer.id == questID then measured = offer break end end
-    end
-    local function Point(point)
-        if not addon.TravelSupport.ValidPoint(point) then return "unknown" end
-        return ("map=%d x=%.6f y=%.6f objective=%s access=%s"):format(point.mapID, point.x, point.y,
-            tostring(point.objectiveIndex or "unknown"), tostring(point.accessPoint == true))
-    end
-    local playerMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    local position = playerMap and addon.Client.MapPosition(playerMap)
-    local player = position and { mapID = playerMap, x = position.x, y = position.y }
-    local text = table.concat({ "FQN target position feedback", "reportedQuest=" .. tostring(questID),
-        "kind=" .. (isOffer and "quest offer" or "accepted quest"),
-        "navigationTarget: " .. Point(measured and measured.marker),
-        "objectiveTarget: " .. Point(measured and (measured.objectiveMarker or measured.marker)),
-        "playerPosition: " .. Point(player), "", L.ReportDescription, "", BuildDiagnostics() }, "\n")
-    addon.ShowPositionReport(text)
-end
-
-local function SwitchCamp(questID)
-    local quest
-    for _, candidate in ipairs(S.eligibleQuests or {}) do if candidate.id == questID then quest = candidate break end end
-    local current = quest and S.questMeasurements and S.questMeasurements[questID]
-    local alternative = quest and addon.CampAlternatives.Switch(C_Map, quest, current, S.questMarkers[questID], S.campAvoidance, SessionTime())
-    if not alternative then print(L.NoAlternativeCamp) return end
-    local held = S.heldQuest
-    SelectQuest(questID)
-    if held and held.id == questID then S.heldQuest = held end
-    S.objectiveLock = {questID = questID, index = alternative.objectiveIndex}
-    S.previousObjectives[questID], S.outing = nil, nil
-end
+for name, fn in pairs({BuildDiagnostics = BuildDiagnostics, CanPinQuest = F.CanPinQuest, ClearMapMarker = ClearMapMarker, CurrentMapRoute = CurrentMapRoute, SelectQuest = F.SelectQuest, SessionTime = SessionTime}) do F[name] = fn end
+addon.NavigatorQuestie.Install(S, F, {})
 
 -- Quest context menu of the navigator and quest log (Core/NavigatorQuestMenu.lua).
 for name, fn in pairs({
-    ApplyQuestAction = ApplyQuestAction, CanPinQuest = CanPinQuest,
-    ClearTemporaryFeedback = ClearTemporaryFeedback, OpenOfferMap = OpenOfferMap, OpenQuestMap = OpenQuestMap,
-    OpenRouteStop = OpenRouteStop, RecordAccessChange = RecordAccessChange, ScheduleRefresh = ScheduleRefresh,
-    SelectQuest = SelectQuest, SessionTime = SessionTime, ShowTargetReport = ShowTargetReport,
-    SwitchCamp = SwitchCamp, ToggleQuestHold = ToggleQuestHold,
+    ApplyQuestAction = F.ApplyQuestAction, CanPinQuest = F.CanPinQuest,
+    ClearTemporaryFeedback = ClearTemporaryFeedback, OpenOfferMap = F.OpenOfferMap, OpenQuestMap = F.OpenQuestMap,
+    OpenRouteStop = F.OpenRouteStop, RecordAccessChange = RecordAccessChange, ScheduleRefresh = ScheduleRefresh,
+    SelectQuest = F.SelectQuest, SessionTime = SessionTime, ShowTargetReport = F.ShowTargetReport,
+    SwitchCamp = F.SwitchCamp, ToggleQuestHold = F.ToggleQuestHold,
 }) do F[name] = fn end
 S.flight = flight
 addon.NavigatorQuestMenu.Install(S, F)
 
 -- Planning, outing, access point, notepad and skip actions of the navigator (Core/NavigatorPlanning.lua).
 for name, fn in pairs({
-    ApplyQuestAction = ApplyQuestAction, ClearTemporaryFeedback = ClearTemporaryFeedback,
-    GetQuestDestination = GetQuestDestination, OpenRouteStop = OpenRouteStop,
-    RecordAccessChange = RecordAccessChange, ScheduleRefresh = ScheduleRefresh, SelectQuest = SelectQuest,
-    SessionTime = SessionTime, TrackingVisible = TrackingVisible, UpdateDirection = UpdateDirection,
-    UpdateDirectionTicker = UpdateDirectionTicker, UpdateDistances = UpdateDistances,
+    ApplyQuestAction = F.ApplyQuestAction, ClearTemporaryFeedback = ClearTemporaryFeedback,
+    GetQuestDestination = F.GetQuestDestination, OpenRouteStop = F.OpenRouteStop,
+    RecordAccessChange = RecordAccessChange, ScheduleRefresh = ScheduleRefresh, SelectQuest = F.SelectQuest,
+    SessionTime = SessionTime, TrackingVisible = F.TrackingVisible, UpdateDirection = F.UpdateDirection,
+    UpdateDirectionTicker = F.UpdateDirectionTicker, UpdateDistances = F.UpdateDistances,
 }) do F[name] = fn end
 addon.NavigatorPlanning.Install(S, F)
 for name, fn in pairs({
-    UpdateQuestLogButton = UpdateQuestLogButton, RenderEmpty = RenderEmpty, SetTurnInMarkers = SetTurnInMarkers,
+    UpdateQuestLogButton = F.UpdateQuestLogButton, RenderEmpty = F.RenderEmpty, SetTurnInMarkers = SetTurnInMarkers,
     UpdateSharedItems = UpdateSharedItems, RefreshNearbyOffers = RefreshNearbyOffers,
-    UpdateMapMarker = UpdateMapMarker, UpdateDistanceTicker = UpdateDistanceTicker, SyncGroup = SyncGroup,
+    UpdateMapMarker = UpdateMapMarker, UpdateDistanceTicker = F.UpdateDistanceTicker, SyncGroup = F.SyncGroup,
 }) do F[name] = fn end
 for name, fn in pairs({
     BuildDecisionBrief = BuildDecisionBrief, DescribeDestination = DescribeDestination,
@@ -1376,11 +587,11 @@ local function RegisterSettings()
         ShowSession = ShowSession,
         ShowAccessManager = F.ShowAccessManager,
         ShowNotepad = F.ShowNotepad,
-        UpdateQuestieTicker = UpdateQuestieTicker,
+        UpdateQuestieTicker = F.UpdateQuestieTicker,
         ScheduleRefresh = ScheduleRefresh,
         SetDisplayMode = SetDisplayMode,
-        UpdateDirectionTicker = UpdateDirectionTicker,
-        RestoreAvoidedObjectives = RestoreAvoidedObjectives,
+        UpdateDirectionTicker = F.UpdateDirectionTicker,
+        RestoreAvoidedObjectives = F.RestoreAvoidedObjectives,
         ShowDiagnostics = ShowDiagnostics,
         DEFAULT_OPACITY = LIMITS.DEFAULT_OPACITY,
         DEFAULT_OFFER_RADIUS = LIMITS.DEFAULT_OFFER_RADIUS,
@@ -1395,8 +606,8 @@ SetDisplayMode = function(mode)
     local wasShown = S.tracker:IsShown()
     S.tracker:SetShown(mode == "full")
     if wasShown == S.tracker:IsShown() then
-        UpdateDistanceTicker()
-        UpdateQuestieTicker()
+        F.UpdateDistanceTicker()
+        F.UpdateQuestieTicker()
     end
     if mode == "full" and wasArrowOnly then ScheduleRefresh() end
     if S.targetMarks then S.targetMarks:Refresh() end
@@ -1443,12 +654,12 @@ local function InitializeWorkspace(character)
                 repeatablePolicy = S.settings.repeatablePolicy}
         end,
         select = function(id, policy)
-            if id and not CanPinQuest(id) then return false end
-            if policy == "complete" or policy == "turnIn" then ApplyQuestAction("prioritize", {id = id, turnIn = policy == "turnIn"})
-            else SelectQuest(id) end
+            if id and not F.CanPinQuest(id) then return false end
+            if policy == "complete" or policy == "turnIn" then F.ApplyQuestAction("prioritize", {id = id, turnIn = policy == "turnIn"})
+            else F.SelectQuest(id) end
             return true
         end,
-        destination = GetQuestDestination, restore = F.RestoreQuest, map = OpenRouteStop,
+        destination = F.GetQuestDestination, restore = F.RestoreQuest, map = F.OpenRouteStop,
         changed = ScheduleRefresh,
         prepareStart = function() addon.PauseExcursion() S.temporaryDetour, S.detourMeasurement = nil, nil S.tracker:SetDetour(nil) end,
         cancelReturn = function()
@@ -1478,7 +689,7 @@ end
 for name, fn in pairs({
     AddonVersion = AddonVersion, CaptureSessionXP = CaptureSessionXP, OpenSettings = OpenSettings,
     ScheduleRefresh = ScheduleRefresh, SessionTime = SessionTime, ShowDiagnostics = ShowDiagnostics,
-    ShowSession = ShowSession, ShowSetup = ShowSetup, ShowTargetReport = ShowTargetReport,
+    ShowSession = ShowSession, ShowSetup = ShowSetup, ShowTargetReport = F.ShowTargetReport,
     ToggleTracker = ToggleTracker, UpdateMapMarker = UpdateMapMarker,
 }) do F[name] = fn end
 addon.NavigatorCommands.Install(S, F)
@@ -1529,21 +740,21 @@ local function AddonLoaded(name)
             skip = F.SkipQuest,
             resetSkips = F.ResetSkips,
             restore = F.RestoreQuest,
-            resumeAutoSelect = function() SelectQuest(nil) end,
-            toggleQuestHold = ToggleQuestHold,
+            resumeAutoSelect = function() F.SelectQuest(nil) end,
+            toggleQuestHold = F.ToggleQuestHold,
             getQuestHold = function() return S.heldQuest ~= nil end,
             openSettings = OpenSettings,
             openFinder = function() addon.OpenWorkspace("finder") end,
-            openQuestMap = OpenQuestMap,
+            openQuestMap = F.OpenQuestMap,
             openQuestMenu = F.OpenQuestMenu,
-            openOfferMap = OpenOfferMap,
-            openRouteStop = OpenRouteStop,
-            selectObjective = SelectObjective,
-            avoidObjective = AvoidObjective,
-            restoreAvoidedObjectives = RestoreAvoidedObjectives,
+            openOfferMap = F.OpenOfferMap,
+            openRouteStop = F.OpenRouteStop,
+            selectObjective = F.SelectObjective,
+            avoidObjective = F.AvoidObjective,
+            restoreAvoidedObjectives = F.RestoreAvoidedObjectives,
             hideTracker = function() SetDisplayMode("off") end,
-            refreshMeasurements = UpdateDistances,
-            questTarget = function(id) local destination = GetQuestDestination(id) return destination and destination.target end,
+            refreshMeasurements = F.UpdateDistances,
+            questTarget = function(id) local destination = F.GetQuestDestination(id) return destination and destination.target end,
         }, version)
         S.tracker:UpdateListSettings()
         BINDING_HEADER_FOREVERQUESTNAVIGATOR = "Forever Quest Navigator"
@@ -1563,11 +774,11 @@ local function AddonLoaded(name)
             if action == "toggle" then ToggleTracker()
             elseif action == "map" then
                 local quest = S.shownQuests and S.shownQuests[1]
-                if quest then OpenQuestMap(quest.id) end
-            elseif action == "hold" then ToggleQuestHold()
+                if quest then F.OpenQuestMap(quest.id) end
+            elseif action == "hold" then F.ToggleQuestHold()
             elseif action == "plan" then F.ShowPlanning()
             elseif action == "feedback" then F.ShowFeedback()
-            elseif action == "camp" then SwitchCamp(S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id)
+            elseif action == "camp" then F.SwitchCamp(S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id)
             elseif action == "menu" then addon.ShowCommandMenu(S.settings)
             elseif action == "marks" then addon.ToggleTargetMarks()
             elseif action == "next" then
@@ -1580,15 +791,15 @@ local function AddonLoaded(name)
                 cycle.at = now
                 if #cycle.ids > 1 then
                     cycle.index = cycle.index % #cycle.ids + 1
-                    SelectQuest(cycle.ids[cycle.index])
+                    F.SelectQuest(cycle.ids[cycle.index])
                 end
                 S.insights.questCycle = cycle
             end
         end
-        AddQuestLogMenu()
+        F.AddQuestLogMenu()
         local function UpdateTrackers()
-            UpdateDistanceTicker()
-            UpdateQuestieTicker()
+            F.UpdateDistanceTicker()
+            F.UpdateQuestieTicker()
         end
         S.tracker:HookScript("OnShow", UpdateTrackers)
         S.tracker:HookScript("OnHide", UpdateTrackers)
@@ -1601,13 +812,13 @@ local function AddonLoaded(name)
             addon.Commands.Dispatch(message, S.settings.simpleNavigator)
         end
 
-        ConnectQuestie()
+        F.ConnectQuestie()
         addon.ConfigureUXHub()
         ScheduleRefresh()
     elseif S.tracker and name == "Questie" then
-        ConnectQuestie()
+        F.ConnectQuestie()
     end
-    if S.tracker then AddQuestLogButton() end
+    if S.tracker then F.AddQuestLogButton() end
 end
 
 events:RegisterEvent("ADDON_LOADED")
@@ -1652,8 +863,8 @@ addon.EventController.Bind(events, {
     end,
     loaded = AddonLoaded,
     hasMeasurements = function() return S.measurableQuestIDs ~= nil end,
-    visible = TrackingVisible,
-    measure = UpdateDistances,
+    visible = F.TrackingVisible,
+    measure = F.UpdateDistances,
     levelUp = function(level)
         if S.atlasRunner then S.atlasRunner:Invalidate() end
         if type(level) == "number" and level % 2 == 0 and S.settings.showLevelHints ~= false then
@@ -1678,18 +889,18 @@ addon.EventController.Bind(events, {
                 })
             end)
         end
-        AddQuestLogButton()
+        F.AddQuestLogButton()
         if not S.minimapButton then
             S.minimapButton = addon.CreateMinimapButton(S.settings, CycleDisplayMode, OpenSettings)
         end
         if S.settings.showTargetMarks and not S.targetMarks then addon.ToggleTargetMarks(true) end
-        addon.NameplateMarks.Start(TargetMarkEntries, S.settings)
+        addon.NameplateMarks.Start(F.TargetMarkEntries, S.settings)
         -- One key for the next useful action, and the optional fade in cities and on flights.
         addon.SmartKey.Start(function()
-            return S.tracker and S.tracker.questItem and S.tracker.questItem.hint, TargetMarkEntries()
+            return S.tracker and S.tracker.questItem and S.tracker.questItem.hint, F.TargetMarkEntries()
         end, function()
             local quest = S.shownQuests and S.shownQuests[1]
-            if quest then OpenQuestMap(quest.id) end
+            if quest then F.OpenQuestMap(quest.id) end
         end)
         addon.SmartKey.StartFade(S.settings, function() return {S.tracker, S.tracker and S.tracker.navigation} end)
         F.AtlasRunner()
@@ -1743,28 +954,30 @@ addon.EventController.Bind(events, {
         S.skippedQuestIDs[id] = nil
         if S.manualQuestID == id then S.manualQuestID, S.heldQuest = nil, nil end
     end,
-    updateQuestLog = UpdateQuestLogButton,
+    updateQuestLog = F.UpdateQuestLogButton,
     refresh = ScheduleRefresh,
     refreshItems = RefreshItems,
     refreshGroup = function()
-        if addon.GroupSync.Prune(GroupMembers()) then S.insights.groupAdvice = nil end
-        if S.settings and S.settings.groupSync then addon.GroupSync.MarkDirty() SyncGroup() end
+        if addon.GroupSync.Prune(F.GroupMembers()) then S.insights.groupAdvice = nil end
+        if S.settings and S.settings.groupSync then addon.GroupSync.MarkDirty() F.SyncGroup() end
         ScheduleRefresh()
     end,
     addonMessage = function(prefix, text, _, sender)
         if prefix ~= addon.GroupSync.PREFIX or not (S.settings and S.settings.groupSync) then return end
         local name = Ambiguate and type(sender) == "string" and Ambiguate(sender, "none") or sender
         if type(text) == "string" and text:sub(1, 3) == "T1|" then
-            local stops = GroupMembers()[name] and addon.GroupSync.DecodeTour(text)
-            if stops then addon.NoticeQueue.Push("tourOffer", 35, function() return addon.ShowTourOffer(name, stops, AdoptTour) end) end
+            local stops = F.GroupMembers()[name] and addon.GroupSync.DecodeTour(text)
+            if stops then addon.NoticeQueue.Push("tourOffer", 35, function() return addon.ShowTourOffer(name, stops, F.AdoptTour) end) end
             return
         end
-        if addon.GroupSync.Receive(name, text, GroupMembers(), SessionTime()) then
+        if addon.GroupSync.Receive(name, text, F.GroupMembers(), SessionTime()) then
             S.insights.groupAdvice = nil
-            if S.measurableQuestIDs and TrackingVisible() then UpdateDistances() end
+            if S.measurableQuestIDs and F.TrackingVisible() then F.UpdateDistances() end
         end
     end,
     itemRewardsUpdated = function()
         if addon.QuestRewards.HasPending() then addon.QuestRewards.Clear() return true end
     end,
 })
+-- ScheduleRefresh is assigned after its forward declaration; the extracted modules call it through F.
+F.ScheduleRefresh = ScheduleRefresh

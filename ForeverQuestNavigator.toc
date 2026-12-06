@@ -171,6 +171,10 @@ Core\NavigatorPlanning.lua
 Core\NavigatorHints.lua
 Core\NavigatorHub.lua
 Core\NavigatorRender.lua
+Core\NavigatorActions.lua
+Core\NavigatorQuestie.lua
+Core\NavigatorGroup.lua
+Core\NavigatorMotion.lua
 Core\NavigatorAdvice.lua
 Core\RefreshPipeline.lua
 Core\NavigatorComfort.lua
