@@ -74,7 +74,7 @@ function addon.NavigatorAdvice.Install(S, F)
         end
         local faction = UnitFactionGroup and UnitFactionGroup("player")
         local result = Advice.Compare(zones, {level = level, grouped = grouped, current = here and here.id,
-            continent = here and here.continent, logXP = LogXP(zones, level),
+            continent = here and here.continent, logXP = LogXP(zones, level), travel = F.TravelTo(here, faction),
             hostile = function(zone) return addon.ZoneFacts.Hostile(zone, faction) end})
         result.here = here
         -- Zones that fit your level but where Questie knows no quests (e.g. new Forever zones).
@@ -98,6 +98,40 @@ function addon.NavigatorAdvice.Install(S, F)
         end
         cached = {key = key, result = result}
         return result
+    end
+
+    -- Travel to a zone: walk, a known flight point there, or ship/zeppelin to another continent.
+    -- Returns a function(zone) -> minutes, kind, flight point name.
+    function F.TravelTo(here, faction)
+        local playerMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+        local own = playerMap and addon.Client.MapPosition(playerMap)
+        local world
+        if own and C_Map.GetWorldPosFromMapPos and CreateVector2D then
+            local ok, continent, point = pcall(C_Map.GetWorldPosFromMapPos, playerMap, CreateVector2D(own.x, own.y))
+            if ok and point and addon.Client.Number(point.x) and addon.Client.Number(point.y) then world = {continent = continent, x = point.x, y = point.y} end
+        end
+        local factions = Enum and Enum.FlightPathFaction
+        local mine = factions and faction and factions[faction]
+        local pace = S.valueModel and addon.Client.Number(S.valueModel.speed)
+        return function(zone)
+            if here and zone.id == here.id then return 0, "here" end
+            local center = zone.mapID and addon.QuestLocation.GetMarkerWorldPosition(C_Map, {mapID = zone.mapID, x = .5, y = .5})
+            local yards
+            if world and center and center.continent == world.continent then
+                yards = math.sqrt((center.x - world.x) ^ 2 + (center.y - world.y) ^ 2)
+            end
+            local flight
+            if C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap and zone.mapID then
+                local ok, nodes = pcall(C_TaxiMap.GetTaxiNodesForMap, zone.mapID)
+                for _, node in ipairs(ok and nodes or {}) do
+                    local usable = not factions or node.faction == factions.Neutral or node.faction == mine
+                    if node.isUndiscovered == false and usable and type(node.name) == "string" then flight = node.name break end
+                end
+            end
+            local same = here == nil or zone.continent == here.continent
+            local minutes, kind = Advice.TravelMinutes({sameContinent = same, yards = yards, flight = flight, pace = pace})
+            return minutes, kind, flight
+        end
     end
 
     -- Pickup verdicts for one zone, "take" limited to free log slots.

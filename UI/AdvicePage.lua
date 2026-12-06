@@ -21,11 +21,15 @@ function addon.AdviceSteps(result)
     local steps = {}
     if not (result and result.switch and result.best) then return steps end
     if (result.readyHere or 0) > 0 then steps[#steps + 1] = L.AdviceFinishHere:format(result.readyHere) end
-    local here, best = result.here, result.best.zone
-    if here and best.continent and here.continent and best.continent ~= here.continent then
-        steps[#steps + 1] = L.AdviceStepTravelOther:format(best.name)
+    local best = result.best.zone
+    local travel = result.best.travel or {}
+    local minutes = travel.minutes or 0
+    if travel.kind == "flight" then
+        steps[#steps + 1] = L.AdviceStepFly:format(travel.node or best.name, minutes)
+    elseif travel.kind == "ship" then
+        steps[#steps + 1] = L.AdviceStepShip:format(best.name, minutes)
     else
-        steps[#steps + 1] = L.AdviceStepTravel:format(best.name)
+        steps[#steps + 1] = L.AdviceStepWalk:format(best.name, minutes)
     end
     if result.firstStop then steps[#steps + 1] = L.AdviceFirstStop:format(result.firstStop.count) end
     return steps

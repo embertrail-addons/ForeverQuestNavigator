@@ -11,6 +11,19 @@ addon.ZoneAdvice = Advice
 
 local function Number(value) return type(value) == "number" and value == value and value > -math.huge and value < math.huge end
 
+-- Travel time in minutes and how: t = {here, sameContinent, yards (to the zone centre),
+-- flight (name of a known flight point in the zone), pace (your yards per minute)}.
+-- Another continent: ship or zeppelin, then a flight or a walk. Returns minutes, kind.
+Advice.SHIP_MINUTES, Advice.TAXI_YARDS_PER_MINUTE, Advice.RUN_YARDS_PER_MINUTE = 8, 1800, 420
+function Advice.TravelMinutes(t)
+    if not t or t.here then return 0, "here" end
+    if not t.sameContinent then return Advice.SHIP_MINUTES + (t.flight and 3 or 8), "ship" end
+    local yards = Number(t.yards) and t.yards or 2500
+    if t.flight then return math.max(2, math.floor(yards / Advice.TAXI_YARDS_PER_MINUTE + 1.5)), "flight" end
+    local pace = Number(t.pace) and t.pace > 0 and t.pace or Advice.RUN_YARDS_PER_MINUTE
+    return math.max(1, math.floor(yards / pace + .5)), "walk"
+end
+
 -- Classic quest XP shrinks once the quest is 6+ levels below you.
 function Advice.LevelFactor(questLevel, playerLevel)
     if not (Number(questLevel) and Number(playerLevel)) then return 1 end
@@ -76,10 +89,17 @@ function Advice.ZoneValue(zone, ctx)
     end
     local log = ctx.logXP and ctx.logXP[zone.id]
     if log then xp, quests = xp + (log.xp or 0), quests + (log.quests or 0) end
-    local travel = 0
-    if zone.id ~= ctx.current then travel = (ctx.continent and zone.continent ~= ctx.continent) and Advice.TRAVEL_OTHER or Advice.TRAVEL_SAME end
+    local travel, kind, node = 0, "here", nil
+    if zone.id ~= ctx.current then
+        if ctx.travel then travel, kind, node = ctx.travel(zone)
+        else
+            travel = (ctx.continent and zone.continent ~= ctx.continent) and Advice.TRAVEL_OTHER or Advice.TRAVEL_SAME
+            kind = travel == Advice.TRAVEL_OTHER and "ship" or "walk"
+        end
+    end
     local minutes = quests * Advice.MINUTES_PER_QUEST + travel
     return {zone = zone, xp = math.floor(xp), quests = quests, take = take, minutes = minutes,
+        travel = {minutes = travel, kind = kind, node = node},
         perHour = minutes > 0 and math.floor(xp * 60 / minutes) or 0}
 end
 

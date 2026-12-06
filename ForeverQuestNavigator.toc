@@ -99,6 +99,7 @@ Core\Commands.lua
 Core\NoticeQueue.lua
 Core\ErrorLog.lua
 Core\SelfTest.lua
+Core\UISelfTest.lua
 Core\DailyGoal.lua
 Core\Comfort.lua
 UI\NavigationDisplay.lua

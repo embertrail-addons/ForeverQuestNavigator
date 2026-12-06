@@ -100,6 +100,64 @@ function addon.NavigatorHub.Install(S, F)
             end}
     end
 
+    -- /fqn check ui: every page and Zones view once, invisible; errors are listed.
+    function F.RunUISelfTest()
+        if InCombatLockdown and InCombatLockdown() then addon.Notice(L.CombatMap) return end
+        local hub = addon.UI.ToolHub
+        if not (hub and hub.groups) then return end
+        local wasShown = hub.root and hub.root:IsShown()
+        local previous = hub.key
+        local steps = {}
+        local function Step(label, run) steps[#steps + 1] = {label = label, run = run} end
+        for _, group in ipairs(hub.groups) do
+            for _, page in ipairs(group.pages) do
+                if page.key ~= "details" then
+                    Step(page.key, function()
+                        if hub.root then hub.root:SetAlpha(0) end
+                        hub.Open(page.key)
+                    end)
+                end
+            end
+        end
+        -- Zones page: every filter, then every zone and dungeon in the detail panel.
+        Step("zones:filters", function()
+            F.ShowZones()
+            local zonesPage = S.atlasPage
+            for _, filter in ipairs({"fit", "open", "all", "dungeons"}) do
+                zonesPage.filter, zonesPage.offset = filter, 0
+                zonesPage:Refresh()
+            end
+            zonesPage.filter = "fit"
+        end)
+        local zones = S.atlasRunner and S.atlasRunner.zones or {}
+        for _, zone in ipairs(zones) do
+            Step("zones:" .. tostring(zone.name), function() S.atlasPage:ShowZone(zone, addon.Client.Level()) end)
+        end
+        -- Next up: every entry in the detail panel.
+        local ok, built = pcall(function() return addon.NextUp.Build(F.NextUpInput()) end)
+        for _, section in ipairs(ok and built or {}) do
+            for _, entry in ipairs(section.entries or {}) do
+                Step("next:" .. tostring(entry.title or entry.id), function()
+                    addon.ShowNextUp(F.NextUpInput, {}, entry.id)
+                end)
+            end
+        end
+        local results = addon.UISelfTest.Run(steps)
+        if hub.root then hub.root:SetAlpha(1) end
+        if wasShown and previous then hub.Open(previous) elseif hub.root then hub.root:Hide() end
+        -- Zones the world map cannot draw (their Map button falls back to the parent map).
+        local undrawable = {}
+        for _, zone in ipairs(zones) do
+            if zone.mapID and addon.Client.ShowableMap(zone.mapID) ~= zone.mapID then undrawable[#undrawable + 1] = zone.name end
+        end
+        local notes = {}
+        if #zones == 0 then notes[#notes + 1] = L.UITestNoZones end
+        if #undrawable > 0 then notes[#notes + 1] = L.UITestMaps:format(#undrawable, table.concat(undrawable, ", ", 1, math.min(8, #undrawable))) end
+        local text = addon.UISelfTest.Describe(results, notes)
+        addon.ShowTextWindow("uitest", text, L.UITestTitle, L.UITestHelp)
+        return results
+    end
+
     function addon.ConfigureUXHub()
         addon.UI.ToolHub.Configure({
             next = function() addon.ShowNextUp(F.NextUpInput, {guide = F.SelectQuest, map = F.OpenQuestMap, offerMap = F.OpenOfferMap, note = function(id) addon.OpenQuestNote(id) end, menu = F.OpenQuestMenu}) end,
