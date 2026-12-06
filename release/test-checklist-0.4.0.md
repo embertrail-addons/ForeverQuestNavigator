@@ -105,3 +105,19 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] /fqn perf opens the performance page (slowest first, "Copy as text").
 - [ ] /fqn check: line "New Forever zones and dungeons known by ID" (lists which ones Questie knows by key, or the hint).
 - [ ] French/Spanish/Italian/Portuguese/Russian client: Mount Hyjal shows its range 55-60.
+
+## Calmer UI and 0.7 additions
+- [ ] Main window keeps one size on every page; content is centred; Settings and Help sit at the bottom of the sidebar; "<" next to the page title goes back.
+- [ ] Sidebar groups: Next (Next up, Finder, Quest log), Atlas (Zones, Where next, Road to 60, Chains), Route, Progress (Session, Notices), Settings, Help.
+- [ ] Settings window: categories on the left (Basic, General, Window, Way, Advice, Hints, Group, Look); style cards only on Look; search finds settings of all categories.
+- [ ] Game Options -> AddOns -> Forever Quest Navigator: subcategories per category (if the client offers them); no Lua error, no taint warning.
+- [ ] /fqn log: quest log page with room (used/40), quests worth dropping (with reasons, group quests without a group), class quests and the group search button.
+- [ ] With 37 of 40 quests: notice "log almost full" appears once; it shows again only after you drop below and fill up again.
+- [ ] Reward choice (quest turn-in with several items): the hint names the best choice for your class, or nothing if no item is an upgrade.
+- [ ] A class quest for your level appears as a notice once (setting "Class quest hint").
+- [ ] Zones -> Chains: open chains show the XP still to earn and are sorted by it; tooltip names the next step.
+- [ ] Day goal: the tracker/sidebar shows a bar and the time left at your current XP per hour.
+- [ ] Road to 60 -> "Your way so far": after a level-up the level appears with play time and zone; average per level shows after two levels.
+- [ ] In a group: Where next lists a dungeon (tag "Dungeon", recommended level) but never as the zone to switch to.
+- [ ] Next up with ready turn-ins: the world map draws the turn-in round (when no outing is running).
+- [ ] Group with another FQN user: mates show "done" or "(now)" on shared quests; as leader the first outing shows the "share your route" notice.
