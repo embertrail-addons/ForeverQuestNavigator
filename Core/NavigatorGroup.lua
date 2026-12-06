@@ -179,7 +179,7 @@ function addon.NavigatorGroup.Install(S, F, shared)
             local ok, stops = Sync.StartTest(addon.QuestLog.Read(C_QuestLog), C_QuestLog, F.SessionTime())
             if not ok then print("FQN | " .. L.GroupTestNoQuests) return end
             print("FQN | " .. L.GroupTestStarted:format(Sync.TEST_NAME))
-            if stops then addon.NoticeQueue.Push("tourOffer", 35, function() return addon.ShowTourOffer(Sync.TEST_NAME, stops, AdoptTour) end) end
+            if stops then addon.NoticeQueue.Push("tourOffer", 35, function() return addon.ShowTourOffer(Sync.TEST_NAME, stops, F.AdoptTour) end) end
         end
         S.insights.groupAdvice = nil
         if S.measurableQuestIDs and F.TrackingVisible() then F.UpdateDistances() end
