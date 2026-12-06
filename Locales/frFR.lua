@@ -786,7 +786,7 @@ addon.RegisterLocale("frFR", "Français", {
     AtlasBuilding = "Collecte des quêtes de toutes les zones…",
     AtlasNeedsQuestie = "L'aperçu des zones nécessite Questie.",
     AtlasNothing = "Aucune zone ne correspond à ce filtre.",
-    AtlasAvailable = "Disponibles (adaptées / toutes)",
+    AtlasAvailable = "Adaptées / toutes",
     AtlasAvailableChip = "%d disponibles",
     AtlasDone = "Terminées",
     AtlasSoon = "Bientôt (1-2 niveaux)",

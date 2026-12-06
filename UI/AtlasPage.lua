@@ -7,6 +7,8 @@ local Atlas = addon.ZoneAtlas
 local WIDTH, HEIGHT, TOP = 600, 600, 44
 local LIST_WIDTH, DETAIL_LEFT = 336, 372
 local DETAIL_WIDTH = WIDTH - DETAIL_LEFT - 16
+-- Lowest y the detail list may reach: the guide button sits above the two bottom buttons.
+local DETAIL_BOTTOM, EXTRA_ROW = HEIGHT - 80, 18
 local FILTERS = {"fit", "open", "all", "dungeons"}
 local page
 
@@ -129,15 +131,19 @@ local function Create()
     addon.UI.Theme.Bind(detail.logLine, "xp", nil, "text")
     -- Quests that fit your level but are still locked, and why.
     detail.lockedSection = Kit.Section(frame) detail.lockedSection:SetWidth(DETAIL_WIDTH) detail.lockedSection:Set(L.LockedTitle)
-    detail.locked = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
-    detail.locked:SetWidth(DETAIL_WIDTH) detail.locked:SetJustifyH("LEFT") detail.locked:SetMaxLines(3)
     -- Dungeons: who in your group has quests for it.
     detail.groupLine = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
     detail.groupLine:SetWidth(DETAIL_WIDTH) detail.groupLine:SetJustifyH("LEFT") detail.groupLine:SetMaxLines(2)
     detail.groupLine:SetTextColor(.4, .8, 1)
     detail.chainsSection = Kit.Section(frame) detail.chainsSection:SetWidth(DETAIL_WIDTH) detail.chainsSection:Set(L.AtlasChains)
-    detail.chains = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
-    detail.chains:SetWidth(DETAIL_WIDTH) detail.chains:SetJustifyH("LEFT") detail.chains:SetMaxLines(3)
+    -- Locked quests and chains as rows (full text in the tooltip), only as many as fit above the buttons.
+    frame.extraRows = {}
+    for index = 1, 6 do
+        local row = Kit.Row(frame)
+        row:SetWidth(DETAIL_WIDTH) row:SetHeight(EXTRA_ROW)
+        if addon.UI.BindTooltip then addon.UI.BindTooltip(row, function(self) return self.tipTitle, self.tip end) end
+        frame.extraRows[index] = row
+    end
     detail.guide = Kit.Button(frame, L.AtlasGuide, DETAIL_WIDTH, function()
         local zone = frame.shownZone
         if not (zone and frame.actions) then return end
@@ -171,6 +177,7 @@ local function Create()
         for _, region in pairs(self.detail) do region:SetShown(zone ~= nil) end
         for _, tile in ipairs(self.tiles) do tile:SetShown(zone ~= nil) end
         for _, row in ipairs(self.questRows) do row:Hide() end
+        for _, row in ipairs(self.extraRows) do row:Hide() end
         self.map:Hide()
         if not zone then return end
         detail.title:SetText(zone.name)
@@ -225,6 +232,7 @@ local function Create()
                 difficulty = fits and "green" or (quest.level and level and quest.level > level and "orange" or "gray"),
                 chip = entry and addon.ZoneAdvice.VerdictText(entry.verdict) or nil,
                 chipRole = entry and VERDICT_ROLES[entry.verdict] or nil})
+            if quest and y + 18 > DETAIL_BOTTOM then row:Hide() quest = nil end
             if quest then row:ClearAllPoints() row:SetPoint("TOPLEFT", DETAIL_LEFT, -y) y = y + 18 end
         end
         if #zone.available == 0 then y = y + 4 end
@@ -245,33 +253,37 @@ local function Create()
             detail.groupLine:SetText(L.DungeonGroupLine:format(table.concat(mates, " · ")))
             y = y + detail.groupLine:GetStringHeight() + 6
         end
-        -- Still locked: up to three quests with the pre-quest they need.
-        local lockedLines = self.input and self.input.locked and self.input.locked(zone) or {}
-        detail.lockedSection:SetShown(#lockedLines > 0) detail.locked:SetShown(#lockedLines > 0)
-        if #lockedLines > 0 then
+        -- Still locked and chains: a section only when at least one row fits above the buttons.
+        local used = 0
+        local function AddSection(section, title, count, entries)
+            section:Hide()
+            if #entries == 0 or y + 4 + Kit.SECTION_HEIGHT + 2 + EXTRA_ROW > DETAIL_BOTTOM then return end
             y = y + 4
-            detail.lockedSection:ClearAllPoints() detail.lockedSection:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
-            detail.lockedSection:Set(L.LockedTitle, #(zone.locked or {}))
+            section:ClearAllPoints() section:SetPoint("TOPLEFT", DETAIL_LEFT, -y) section:Set(title, count) section:Show()
             y = y + Kit.SECTION_HEIGHT + 2
-            detail.locked:ClearAllPoints() detail.locked:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
-            detail.locked:SetText(table.concat(lockedLines, "\n"))
-            y = y + detail.locked:GetStringHeight() + 6
-        end
-        local chains = zone.chains or {}
-        detail.chainsSection:SetShown(#chains > 0) detail.chains:SetShown(#chains > 0)
-        if #chains > 0 then
-            y = y + 4
-            detail.chainsSection:ClearAllPoints() detail.chainsSection:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
-            detail.chainsSection:Set(L.AtlasChains, #chains)
-            y = y + Kit.SECTION_HEIGHT + 2
-            local lines = {}
-            for index = 1, math.min(3, #chains) do
-                local chain = chains[index]
-                lines[index] = (chain.title or "") .. "  " .. addon.UI.Theme.Text("muted", L.AtlasChainStep:format(chain.done, #chain.steps))
+            for _, entry in ipairs(entries) do
+                local row = self.extraRows[used + 1]
+                if not row or y + EXTRA_ROW > DETAIL_BOTTOM then break end
+                used = used + 1
+                row:Set({title = entry.title, chip = entry.chip, chipRole = "muted", difficulty = entry.difficulty})
+                row.tipTitle, row.tip = entry.title, entry.tip
+                row:ClearAllPoints() row:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
+                y = y + EXTRA_ROW
             end
-            detail.chains:ClearAllPoints() detail.chains:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
-            detail.chains:SetText(table.concat(lines, "\n"))
         end
+        local locked = {}
+        for _, line in ipairs(self.input and self.input.locked and self.input.locked(zone) or {}) do
+            if type(line) == "table" then locked[#locked + 1] = {title = line.title, tip = line.reason, difficulty = "gray"}
+            else locked[#locked + 1] = {title = tostring(line), difficulty = "gray"} end
+        end
+        AddSection(detail.lockedSection, L.LockedTitle, #(zone.locked or {}), locked)
+        local chains = {}
+        for index, chain in ipairs(zone.chains or {}) do
+            if index > 3 then break end
+            local step = L.AtlasChainStep:format(chain.done, #chain.steps)
+            chains[index] = {title = chain.title or "", chip = ("%d/%d"):format(chain.done, #chain.steps), tip = step}
+        end
+        AddSection(detail.chainsSection, L.AtlasChains, #(zone.chains or {}), chains)
         detail.guide:SetShown(#zone.available > 0 or (zone.dungeon and zone.entrance ~= nil))
         detail.guide:SetText(zone.dungeon and zone.entrance and L.AtlasEntrance or L.AtlasGuide)
         local isGoal = self.actions and self.actions.isGoal and self.actions.isGoal(zone)

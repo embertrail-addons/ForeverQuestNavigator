@@ -786,7 +786,7 @@ addon.RegisterLocale("ruRU", "Русский", {
     AtlasBuilding = "Сбор заданий всех зон…",
     AtlasNeedsQuestie = "Для обзора зон нужен Questie.",
     AtlasNothing = "Нет зон под этот фильтр.",
-    AtlasAvailable = "Доступно (подходит / всего)",
+    AtlasAvailable = "Подходит / всего",
     AtlasAvailableChip = "Доступно: %d",
     AtlasDone = "Выполнено",
     AtlasSoon = "Скоро (1-2 уровня)",

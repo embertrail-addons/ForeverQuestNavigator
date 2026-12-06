@@ -182,6 +182,30 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(ui.ZoneAtlas.Chains(source, {[1] = true, [2] = true, [3] = true})[1].xpLeft, nil)
     end)
 
+    test("Zone detail fills locked quests and chains as rows only above the buttons", function()
+        local ui = Load()
+        local page = ui.ShowAtlas(function() return {zones = {}, level = 40, maxLevel = 60} end, {})
+        page.map.Draw = function() return 141 end
+        local available, chains, locked = {}, {}, {}
+        for index = 1, 6 do available[index] = {id = index, level = 45, title = "Quest " .. index} end
+        for index = 1, 4 do chains[index] = {title = "Chain " .. index, done = 0, steps = {1, 2}} end
+        for index = 1, 6 do locked[index] = {title = "Locked " .. index, reason = "needs: Pre " .. index} end
+        page.input = {locked = function() return locked end}
+        page:ShowZone({id = 440, mapID = 1446, name = "Tanaris", available = available, fitting = 6, inLog = 1, completed = 1,
+            total = 96, soon = 0, locked = locked, chains = chains}, 46)
+        local shown = 0
+        for _, row in ipairs(page.extraRows) do
+            if row:IsShown() then shown = shown + 1 assert(-row.point[3] + 18 <= 600 - 80, "row overlaps the buttons") end
+        end
+        assert(shown >= 1 and shown < 6)
+        equal(page.extraRows[1].tip, "needs: Pre 1") equal(page.detail.lockedSection:IsShown(), true)
+        page.map.Draw = function() return nil end page.input = {}
+        page:ShowZone({id = 440, name = "Tanaris", available = {}, fitting = 0, inLog = 0, completed = 0, total = 1, soon = 0,
+            locked = {}, chains = chains}, 46)
+        equal(page.detail.lockedSection:IsShown(), false) equal(page.detail.chainsSection:IsShown(), true)
+        equal(page.extraRows[1].chip.label.text, "0/2") equal(page.extraRows[4]:IsShown(), false)
+    end)
+
     test("Group mates show as done or on the quest right now", function()
         local ui = Load()
         local Sync = ui.GroupSync

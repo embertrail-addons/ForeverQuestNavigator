@@ -786,7 +786,7 @@ addon.RegisterLocale("ptBR", "Português (Brasil)", {
     AtlasBuilding = "Reunindo as missões de todas as zonas…",
     AtlasNeedsQuestie = "A visão das zonas precisa do Questie.",
     AtlasNothing = "Nenhuma zona corresponde a este filtro.",
-    AtlasAvailable = "Disponíveis (adequadas / todas)",
+    AtlasAvailable = "Adequadas / todas",
     AtlasAvailableChip = "%d disponíveis",
     AtlasDone = "Concluídas",
     AtlasSoon = "Em breve (1-2 níveis)",
