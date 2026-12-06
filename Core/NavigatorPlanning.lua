@@ -156,7 +156,7 @@ function addon.NavigatorPlanning.Install(S, F)
             return (S.atlasPage and S.atlasPage:IsShown()) or (S.chainsPage and S.chainsPage:IsShown())
                 or (addon.UI.AdvicePage ~= nil and addon.UI.AdvicePage:IsShown())
                 or (addon.UI.RoadPage ~= nil and addon.UI.RoadPage:IsShown())
-                or S.atlasRunner.zones ~= nil or (addon.AtlasMapLayer and addon.AtlasMapLayer.wanted)
+                or S.atlasRunner.zones ~= nil or S.uiCheckWaiting == true or (addon.AtlasMapLayer and addon.AtlasMapLayer.wanted)
         end)
         if addon.AtlasMapLayer then
             addon.AtlasMapLayer.Start(function() return S.atlasRunner.zones end, function(zone) F.ShowZones(zone.id) end, S.settings,

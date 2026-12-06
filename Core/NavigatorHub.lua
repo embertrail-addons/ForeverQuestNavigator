@@ -118,8 +118,28 @@ function addon.NavigatorHub.Install(S, F)
     end
 
     -- /fqn check ui: every page and Zones view once, invisible; errors are listed.
-    function F.RunUISelfTest()
+    function F.RunUISelfTest(waited)
         if InCombatLockdown and InCombatLockdown() then addon.Notice(L.CombatMap) return end
+        if S.uiCheckWaiting then return end
+        -- After a reload the zone overview is empty: build it first, then continue by itself.
+        local runner = not waited and F.AtlasRunner and F.AtlasRunner()
+        if runner and not runner.zones and not runner.error and C_Timer and C_Timer.After
+            and addon.ZoneAtlas.QuestieSource(C_QuestLog) then
+            S.uiCheckWaiting = true
+            addon.Notice(L.UITestBuilding)
+            local tries = 0
+            local function Poll()
+                tries = tries + 1
+                if runner.zones or runner.error or tries >= 120 then
+                    S.uiCheckWaiting = nil
+                    F.RunUISelfTest(true)
+                    return
+                end
+                C_Timer.After(.5, Poll)
+            end
+            C_Timer.After(.5, Poll)
+            return
+        end
         local hub = addon.UI.ToolHub
         if not (hub and hub.groups) then return end
         local wasShown = hub.root and hub.root:IsShown()

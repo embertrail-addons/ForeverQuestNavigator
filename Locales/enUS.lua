@@ -333,6 +333,7 @@ addon.BaseTexts.enUS = {
     NavigatorOfferHint = "Details and recommendation",
     NavigatorSkipHint = "Skip this quest; you can restore it afterwards.",
     HubHistory = "Progress",
+    UITestBuilding = "Building the zone overview first; the interface check continues by itself in a moment.",
     RoadHistory = "Your way so far",
     RoadHistoryRow = "Level %d -> %d",
     RoadAverage = "Lately ~%s per level.",

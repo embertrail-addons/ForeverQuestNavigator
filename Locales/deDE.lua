@@ -333,6 +333,7 @@ addon.BaseTexts.deDE = {
     NavigatorOfferHint = "Details und Empfehlung",
     NavigatorSkipHint = "Diese Quest überspringen; du kannst sie anschließend wieder aufnehmen.",
     HubHistory = "Fortschritt",
+    UITestBuilding = "Die Gebietsübersicht wird zuerst aufgebaut; der Check läuft gleich von selbst weiter.",
     RoadHistory = "Dein Weg bisher",
     RoadHistoryRow = "Stufe %d -> %d",
     RoadAverage = "Zuletzt ~%s pro Stufe.",

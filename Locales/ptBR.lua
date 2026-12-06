@@ -453,6 +453,7 @@ addon.RegisterLocale("ptBR", "Português (Brasil)", {
     HubHelpBody = "Durante o jogo\nSua missão ativa e os objetivos ficam no rastreador. Clique em uma missão para abrir o mapa; botão direito para ações.\n\nPlanejamento\nEncontre missões, monte um roteiro ou compare as sugestões automáticas. Os planos só começam quando você pede.\n\nConfigurações\nA primeira página mostra o essencial. Busque em todas as opções ou abra as configurações avançadas.\n\nProblemas\nCopie um relatório mínimo, acrescente os passos para reproduzir e compartilhe você mesmo. /fqn levels abre as mudanças de nível recentes.",
     HubHelpTitle = "Ajuda e suporte",
     HubHistory = "Progresso",
+    UITestBuilding = "Primeiro o resumo das zonas é criado; a verificação continua sozinha em instantes.",
     RoadHistory = "Seu caminho até agora",
     RoadHistoryRow = "Nível %d -> %d",
     RoadAverage = "Ultimamente ~%s por nível.",

@@ -28,7 +28,7 @@ Schema.areas.session = {"accountProfile", "session", "settings", "workspace"}
 -- ui: Frames and pages created by the navigator.
 Schema.areas.ui = {
     "atlasPage", "chainsPage", "minimapButton", "questLogButton", "questLogDetails",
-    "questieReadyRegistered", "questieTrackerMenuHooked", "settingsCategory", "targetMarks", "tracker"
+    "questieReadyRegistered", "questieTrackerMenuHooked", "settingsCategory", "targetMarks", "tracker", "uiCheckWaiting"
 }
 -- insights: Short-lived memory of hints, caches and learned values (S.insights.*).
 Schema.areas.insights = {"insights"}
