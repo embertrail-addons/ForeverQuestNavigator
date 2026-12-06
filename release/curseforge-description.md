@@ -4,7 +4,7 @@
 
 Forever Quest Navigator (FQN) is a quest companion for **World of Warcraft: Forever 1.60.1**. It looks at all your accepted quests across zone borders, recommends what to do next and guides you there with an arrow, distances and map markers. You stay in control: FQN never accepts, completes or turns in quests for you.
 
-**New in 0.5.x:** where to quest next and which quests to accept, dungeons that fit your level, a Next up dashboard with quest help, and fixes for Lua errors in instances and for texts and zone ranges. The full list for each version is in the changelog of its file (Files tab).
+**New in 0.6.0:** a navi that sends you via the nearest flight master or your hearthstone when that is faster, help for group mates with quests you do not have, the road to level 60 and a calmer main window. The full list for each version is in the changelog of its file (Files tab).
 
 ## At a glance
 

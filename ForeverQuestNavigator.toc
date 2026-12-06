@@ -10,7 +10,7 @@
 ## Notes-itIT: Consiglia le missioni accettate in base a distanza, livello e seguiti conosciuti.
 ## Notes-ptBR: Recomenda as missões aceitas por distância, nível e continuações conhecidas.
 ## Notes-ruRU: Рекомендует принятые задания по расстоянию, уровню и известным продолжениям.
-## Version: 0.5.1
+## Version: 0.6.0
 ## OptionalDeps: Questie, QuestieDB
 ## X-License: All Rights Reserved
 ## X-Website: https://github.com/embertrail-addons/ForeverQuestNavigator
