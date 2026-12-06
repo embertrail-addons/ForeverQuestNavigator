@@ -187,6 +187,8 @@ function Comfort.Cleanup(quests, facts, limit)
             if not Number(fact.yards) then score = score + 1 reasons[#reasons + 1] = L.CleanupNoTarget
             elseif fact.yards > 2000 then score = score + 1 reasons[#reasons + 1] = L.CleanupFar end
             if Number(fact.xp) and fact.xp < 200 then score = score + 1 reasons[#reasons + 1] = L.CleanupLowXP end
+            if fact.groupSolo then score = score + 1 reasons[#reasons + 1] = L.CleanupGroup end
+            if fact.nearlyDone then score = score - 2 end
             if score >= 2 then list[#list + 1] = {quest = quest, score = score, reasons = reasons} end
         end
     end

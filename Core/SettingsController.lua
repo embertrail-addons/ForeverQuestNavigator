@@ -291,6 +291,15 @@ function addon.SettingsController.Register(context)
     local cleanup = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_CLEANUP_HINT", "cleanupHint", settings,
         Settings.VarType.Boolean, L.CleanupHint, true)
     Checkbox(category, cleanup, L.CleanupHintHelp)
+    local logSpace = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_LOG_SPACE_HINT", "logSpaceHint", settings,
+        Settings.VarType.Boolean, L.LogSpaceHint, true)
+    Checkbox(category, logSpace, L.LogSpaceHintHelp)
+    local upgrade = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_UPGRADE_HINT", "upgradeHint", settings,
+        Settings.VarType.Boolean, L.UpgradeHint, true)
+    Checkbox(category, upgrade, L.UpgradeHintHelp)
+    local classQuests = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_CLASS_QUEST_HINT", "classQuestHint", settings,
+        Settings.VarType.Boolean, L.ClassQuestHint, true)
+    Checkbox(category, classQuests, L.ClassQuestHintHelp)
     local minimapStatus = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_MINIMAP_STATUS", "minimapStatus", settings,
         Settings.VarType.Boolean, L.MinimapStatus, false)
     minimapStatus:SetValueChangedCallback(function(_, value) if not value and addon.MinimapStatus then addon.MinimapStatus.Set(nil) end ScheduleRefresh() end)

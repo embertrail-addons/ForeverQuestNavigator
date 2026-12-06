@@ -179,6 +179,8 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                         accentColor = "FOREVERQUESTNAVIGATOR_ACCENT",
                         suppliesHint = "FOREVERQUESTNAVIGATOR_SUPPLIES_HINT", cleanupHint = "FOREVERQUESTNAVIGATOR_CLEANUP_HINT",
                         zoneAdvice = "FOREVERQUESTNAVIGATOR_ZONE_ADVICE", safeRouteOrder = "FOREVERQUESTNAVIGATOR_SAFE_ORDER",
+                        logSpaceHint = "FOREVERQUESTNAVIGATOR_LOG_SPACE_HINT", upgradeHint = "FOREVERQUESTNAVIGATOR_UPGRADE_HINT",
+                        classQuestHint = "FOREVERQUESTNAVIGATOR_CLASS_QUEST_HINT",
                     })[key])
                     local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                         fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
@@ -239,7 +241,7 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                         bagWarning = "Warn about full bags", leftoverItems = "Name leftover quest items",
                         hearthHint = "Hearthstone hint at inns", minimapStatus = "Status under the minimap",
                         accentColor = "Accent colour",
-                        suppliesHint = "Supplies check when leaving town", cleanupHint = "Cleanup tip when the quest log is full",
+                        suppliesHint = "Supplies check when leaving town", cleanupHint = "Cleanup tip when the quest log is full", logSpaceHint = "Quest log almost full", upgradeHint = "Reward pick", classQuestHint = "New class quests",
                         zoneAdvice = "Suggest better zones", safeRouteOrder = "Risky quests last in tours",
                     })[key])
                     local expectedDefault = true

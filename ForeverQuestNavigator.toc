@@ -20,6 +20,7 @@
 Locales\enUS.lua
 Locales\deDE.lua
 Core\Locale.lua
+Core\LogTools.lua
 Locales\frFR.lua
 Locales\esES.lua
 Locales\itIT.lua
@@ -123,6 +124,7 @@ UI\AtlasPage.lua
 UI\ChainsPage.lua
 UI\AdvicePage.lua
 UI\RoadPage.lua
+UI\LogPage.lua
 UI\PerfPage.lua
 UI\NoticesPage.lua
 UI\AtlasMapLayer.lua
@@ -172,6 +174,7 @@ Core\NavigatorPlanning.lua
 Core\NavigatorHints.lua
 Core\NavigatorHub.lua
 Core\NavigatorRender.lua
+Core\NavigatorLog.lua
 Core\NavigatorActions.lua
 Core\NavigatorQuestie.lua
 Core\NavigatorGroup.lua

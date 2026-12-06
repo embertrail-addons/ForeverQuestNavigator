@@ -90,6 +90,35 @@ function Compare.Read(item, api)
     end
     return result, pending
 end
+-- Stat weights per class for the reward pick (armor counts a little for everyone).
+Compare.WEIGHTS = {
+    WARRIOR = {ITEM_MOD_STRENGTH_SHORT = 1, ITEM_MOD_AGILITY_SHORT = .5, ITEM_MOD_STAMINA_SHORT = .7},
+    PALADIN = {ITEM_MOD_STRENGTH_SHORT = 1, ITEM_MOD_INTELLECT_SHORT = .6, ITEM_MOD_STAMINA_SHORT = .7},
+    HUNTER = {ITEM_MOD_AGILITY_SHORT = 1, ITEM_MOD_STAMINA_SHORT = .5, ITEM_MOD_INTELLECT_SHORT = .3},
+    ROGUE = {ITEM_MOD_AGILITY_SHORT = 1, ITEM_MOD_STRENGTH_SHORT = .4, ITEM_MOD_STAMINA_SHORT = .5},
+    PRIEST = {ITEM_MOD_INTELLECT_SHORT = 1, ITEM_MOD_SPIRIT_SHORT = .8, ITEM_MOD_STAMINA_SHORT = .4},
+    SHAMAN = {ITEM_MOD_INTELLECT_SHORT = .8, ITEM_MOD_STRENGTH_SHORT = .6, ITEM_MOD_AGILITY_SHORT = .4, ITEM_MOD_STAMINA_SHORT = .5},
+    MAGE = {ITEM_MOD_INTELLECT_SHORT = 1, ITEM_MOD_SPIRIT_SHORT = .6, ITEM_MOD_STAMINA_SHORT = .4},
+    WARLOCK = {ITEM_MOD_INTELLECT_SHORT = .9, ITEM_MOD_STAMINA_SHORT = .8, ITEM_MOD_SPIRIT_SHORT = .4},
+    DRUID = {ITEM_MOD_INTELLECT_SHORT = .7, ITEM_MOD_AGILITY_SHORT = .6, ITEM_MOD_STRENGTH_SHORT = .5, ITEM_MOD_STAMINA_SHORT = .5},
+}
+-- Best reward choice for the class: choices = {{index, itemID, name}}. Returns {index, name,
+-- score, deltas} for the choice that beats the equipped item most, or nil when none does.
+function Compare.Pick(choices, api, class)
+    local weights, best = Compare.WEIGHTS[class] or {}, nil
+    for _, item in ipairs(choices or {}) do
+        for _, comparison in ipairs((Compare.Read(item, api))) do
+            local score = 0
+            for _, delta in ipairs(comparison.deltas) do
+                score = score + delta.value * (delta.key == "RESISTANCE0_NAME" and .02 or weights[delta.key] or .1)
+            end
+            if score > 0 and (not best or score > best.score) then
+                best = {index = item.index, name = item.name, score = score, deltas = comparison.deltas}
+            end
+        end
+    end
+    return best
+end
 -- True when the item's base stats beat what is equipped in at least one matching slot.
 function Compare.IsUpgrade(item)
     local api = {info = GetItemInfo or (C_Item and C_Item.GetItemInfo),

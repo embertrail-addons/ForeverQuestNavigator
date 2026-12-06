@@ -575,6 +575,7 @@ addon.NavigatorHints.Install(S, F)
 addon.NavigatorHub.Install(S, F)
 addon.NavigatorAdvice.Install(S, F)
 addon.NavigatorComfort.Install(S, F)
+addon.NavigatorLog.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({
@@ -849,6 +850,7 @@ addon.EventController.Bind(events, {
         addon.CharacterProfile.Store(S.settings, ForeverQuestNavigatorCharacterDB, S.accountProfile)
     end,
     hearthBound = function() F.RecordHearth() end,
+    questComplete = function() if F.QuestCompleteHint then F.QuestCompleteHint() end end,
     -- WoW blocked a protected action and blames FQN: remember the function name (shown in
     -- /fqn problem) and name it once in chat, so the cause can be found.
     actionBlocked = function(event, blockedAddon, action)

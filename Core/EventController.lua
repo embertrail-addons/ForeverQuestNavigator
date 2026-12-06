@@ -22,6 +22,7 @@ local runtimeEvents = {
     "QUEST_ACCEPTED",
     "QUEST_REMOVED",
     "QUEST_TURNED_IN",
+    "QUEST_COMPLETE",
     "QUEST_POI_UPDATE",
     "QUEST_WATCH_LIST_CHANGED",
     "GROUP_ROSTER_UPDATE",
@@ -85,6 +86,7 @@ function addon.EventController.Handle(context, event, payload, rewardXP, ...)
         if context.actionBlocked then context.actionBlocked(event, payload, rewardXP) end
         return
     end
+    if event == "QUEST_COMPLETE" then if context.questComplete then context.questComplete() end return end
     if event == "HEARTHSTONE_BOUND" then if context.hearthBound then context.hearthBound() end return end
     if event == "ADDON_LOADED" then context.loaded(payload) return end
     if itemEvents[event] and context.refreshItems then context.refreshItems() return end

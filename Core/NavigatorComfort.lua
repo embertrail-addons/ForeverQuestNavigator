@@ -201,13 +201,13 @@ function addon.NavigatorComfort.Install(S, F)
         return texts
     end
 
-    -- Quest items left in the bags after turn-ins (named once per session).
-    function F.CheckLeftovers()
-        if S.settings.leftoverItems == false or not (S.eligibleQuests and GetItemInfoInstant and GetItemInfo) then return end
+    -- Quest items in the bags that no quest of your log needs any more.
+    function F.LeftoverNames()
+        if not (S.eligibleQuests and GetItemInfoInstant and GetItemInfo) then return {} end
         local container = C_Container or {}
         local slots = container.GetContainerNumSlots or GetContainerNumSlots
         local info = container.GetContainerItemInfo
-        if not (slots and info) then return end
+        if not (slots and info) then return {} end
         local items = {}
         for bag = 0, 4 do
             for slot = 1, (slots(bag) or 0) do
@@ -223,9 +223,14 @@ function addon.NavigatorComfort.Install(S, F)
                 end
             end
         end
+        return Comfort.Leftovers(items, QuestTexts())
+    end
+    -- Quest items left in the bags after turn-ins (named once per session).
+    function F.CheckLeftovers()
+        if S.settings.leftoverItems == false then return end
         S.comfort.leftoverSeen = S.comfort.leftoverSeen or {}
         local fresh = {}
-        for _, name in ipairs(Comfort.Leftovers(items, QuestTexts())) do
+        for _, name in ipairs(F.LeftoverNames()) do
             if not S.comfort.leftoverSeen[name] then S.comfort.leftoverSeen[name] = true fresh[#fresh + 1] = name end
         end
         if #fresh > 0 then addon.Notice(L.LeftoverItems:format(table.concat(fresh, ", "))) end
@@ -284,6 +289,7 @@ function addon.NavigatorComfort.Install(S, F)
             if #lines > 0 then addon.Notice(L.CleanupNotice:format(table.concat(lines, ", "))) end
         end
         S.comfort.logWasFull = full
+        if F.LogHints then F.LogHints() end
         -- Alt overview: refresh this character's line at most once a minute.
         if (S.comfort.characterAt or 0) <= now then S.comfort.characterAt = now + 60 F.RecordCharacter() end
         -- In a group with shared dungeon quests: point at the preparation once per group.
@@ -363,18 +369,17 @@ function addon.NavigatorComfort.Install(S, F)
         addon.ShowTextWindow("week", Comfort.DescribeWeek(week), L.WeekTitle, L.WeekHelp)
     end
 
-    function F.CleanupList()
+    function F.CleanupList(limit)
         local level = addon.Client.Level()
+        local grouped = IsInGroup ~= nil and IsInGroup() == true
         return Comfort.Cleanup(S.eligibleQuests, function(quest)
             local measured = S.questMeasurements and S.questMeasurements[quest.id]
             return {difficulty = addon.QuestPrioritizer.GetDifficulty(quest, level), yards = measured and measured.yards,
-                xp = addon.QuestLog.GetTurnInXP(quest), pinned = S.manualQuestID == quest.id}
-        end, 5)
+                xp = addon.QuestLog.GetTurnInXP(quest), pinned = S.manualQuestID == quest.id,
+                groupSolo = (quest.group or quest.elite) and not grouped, nearlyDone = quest.progress and quest.progress.nearly}
+        end, limit or 5)
     end
-    function F.ShowCleanup()
-        local lines = Comfort.DescribeCleanup(F.CleanupList())
-        addon.ShowTextWindow("cleanup", #lines > 0 and table.concat(lines, "\n") or L.CleanupNone, L.CleanupTitle, L.CleanupHelp)
-    end
+    function F.ShowCleanup() F.ShowLog() end
 
     -- Food and drink stacks in the bags (by the item's "Food" / "Drink" spell) and ammunition.
     function F.SupplyCounts()

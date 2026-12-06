@@ -50,7 +50,7 @@ Schema.insights = {
 -- S.comfort.* (comfort hints).
 Schema.comfort = {"innHinted", "adviceShown", "dungeonLevel",
     "bagWarned", "characterAt", "comfortAt", "deathHinted", "dungeonPrepNoticed", "hearthZones",
-    "knownQuestIDs", "leftoverDue", "leftoverSeen", "logWasFull", "timerStage", "wasResting"
+    "knownQuestIDs", "leftoverDue", "leftoverSeen", "log", "logWasFull", "timerStage", "wasResting"
 }
 
 -- Area of a top-level field, or nil.
