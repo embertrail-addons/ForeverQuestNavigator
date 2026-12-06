@@ -89,6 +89,9 @@ function Advice.ZoneValue(zone, ctx)
     end
     local log = ctx.logXP and ctx.logXP[zone.id]
     if log then xp, quests = xp + (log.xp or 0), quests + (log.quests or 0) end
+    -- Group: quests your FQN group mates have there make the zone better for all of you.
+    local group = ctx.group and ctx.group[zone.id] or 0
+    if group > 0 then xp = xp + group * Advice.EstimateXP(ctx.level, ctx.level) * .5 end
     local travel, kind, node = 0, "here", nil
     if zone.id ~= ctx.current then
         if ctx.travel then travel, kind, node = ctx.travel(zone)
@@ -99,7 +102,7 @@ function Advice.ZoneValue(zone, ctx)
     end
     local minutes = quests * Advice.MINUTES_PER_QUEST + travel
     return {zone = zone, xp = math.floor(xp), quests = quests, take = take, minutes = minutes,
-        travel = {minutes = travel, kind = kind, node = node},
+        travel = {minutes = travel, kind = kind, node = node}, group = group,
         perHour = minutes > 0 and math.floor(xp * 60 / minutes) or 0}
 end
 

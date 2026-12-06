@@ -53,6 +53,24 @@ function addon.NavigatorAdvice.Install(S, F)
         return byZone
     end
 
+    -- Quests of your FQN group mates per zone (Questie's zoneOrSort of each quest).
+    function F.GroupZones(zones)
+        local byArea, counts = {}, nil
+        for _, zone in ipairs(zones or {}) do byArea[zone.id] = zone end
+        local source
+        for _, peer in pairs(addon.GroupSync.peers or {}) do
+            for _, quest in ipairs(peer.state and peer.state.quests or {}) do
+                source = source or addon.ZoneAtlas.QuestieSource(C_QuestLog)
+                local ok, area = pcall(function() return source and source.field(quest.id, "zoneOrSort") end)
+                if ok and type(area) == "number" and byArea[area] then
+                    counts = counts or {}
+                    counts[area] = (counts[area] or 0) + 1
+                end
+            end
+        end
+        return counts
+    end
+
     -- The comparison, cached until zones, level, log or zone change.
     function F.ZoneAdvice()
         local zones = S.atlasRunner and S.atlasRunner.zones
@@ -66,7 +84,9 @@ function addon.NavigatorAdvice.Install(S, F)
             signature = (signature * 31 + quest.id) % 2147483647
             if quest.readyToTurnIn then ready = ready + 1 end
         end
-        local key = tostring(zones) .. ":" .. level .. ":" .. signature .. ":" .. ready .. ":" .. tostring(here and here.id) .. ":" .. tostring(grouped)
+        local mates = 0
+        for _ in pairs(addon.GroupSync.peers or {}) do mates = mates + 1 end
+        local key = tostring(zones) .. ":" .. level .. ":" .. signature .. ":" .. ready .. ":" .. tostring(here and here.id) .. ":" .. tostring(grouped) .. ":" .. mates
         if cached and cached.key == key then return cached.result end
         local source = addon.ZoneAtlas.QuestieSource(C_QuestLog)
         for _, zone in ipairs(zones) do
@@ -75,6 +95,7 @@ function addon.NavigatorAdvice.Install(S, F)
         local faction = UnitFactionGroup and UnitFactionGroup("player")
         local result = Advice.Compare(zones, {level = level, grouped = grouped, current = here and here.id,
             continent = here and here.continent, logXP = LogXP(zones, level), travel = F.TravelTo(here, faction),
+            group = F.GroupZones(zones),
             hostile = function(zone) return addon.ZoneFacts.Hostile(zone, faction) end})
         result.here = here
         -- Zones that fit your level but where Questie knows no quests (e.g. new Forever zones).

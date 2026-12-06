@@ -140,6 +140,7 @@ end
 -- Recommended level of an atlas dungeon zone (by area ID, else English or German name), or nil.
 function Facts.Dungeon(zone, faction)
     if not zone then return end
+    if zone.factOnly then return zone.recommended end
     for _, dungeon in ipairs(Facts.dungeons) do
         if (dungeon.area and dungeon.area == zone.id) or dungeon.name == zone.name or (dungeon.de and dungeon.de == zone.name) then
             return DungeonLevel(dungeon, faction)
@@ -153,6 +154,25 @@ function Facts.DungeonFit(recommended, level)
     if recommended > level + 2 then return "later" end
     if recommended < level - 3 then return "past" end
     return "now"
+end
+
+-- Dungeons of the facts table that the atlas (Questie) does not know, as atlas-like zones
+-- for the dungeon list: {id (negative), name, dungeon, factOnly, recommended level}.
+function Facts.MissingDungeons(zones, faction)
+    local known = {}
+    for _, zone in ipairs(zones or {}) do
+        if zone.dungeon then known[zone.id] = true known[zone.name] = true end
+    end
+    local list = {}
+    for index, dungeon in ipairs(Facts.dungeons) do
+        local german = dungeon.de and GetLocale and GetLocale() == "deDE" and dungeon.de or nil
+        local name = german or dungeon.name
+        if not (dungeon.area and known[dungeon.area]) and not known[dungeon.name] and not (dungeon.de and known[dungeon.de]) then
+            list[#list + 1] = {id = -index, name = name, dungeon = true, factOnly = true, total = 0, completed = 0, inLog = 0,
+                fitting = 0, soon = 0, available = {}, logList = {}, locked = {}, chains = {}, recommended = DungeonLevel(dungeon, faction)}
+        end
+    end
+    return list
 end
 
 -- Dungeons that newly fit at `level` compared with `previous`.

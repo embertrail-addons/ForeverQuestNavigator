@@ -290,16 +290,24 @@ end
 function Atlas.Givers(source, zone, limit)
     local givers = {}
     local mapID = zone.mapID
-    if not (source and source.npc and mapID) then return givers end
+    if not (source and source.npc and (mapID or zone.dungeon)) then return givers end
     for _, quest in ipairs(zone.available or {}) do
         local startedBy = source.field(quest.id, "startedBy")
         for _, npcID in ipairs(type(startedBy) == "table" and type(startedBy[1]) == "table" and startedBy[1] or {}) do
             local spawns = source.npc(npcID, "spawns")
             local points = type(spawns) == "table" and spawns[zone.id]
+            local giverMap = mapID
+            -- Dungeon quests are given outside: take the first spawn in another zone.
+            if type(points) ~= "table" and type(spawns) == "table" and source.uiMap then
+                for area, list in pairs(spawns) do
+                    local other = source.uiMap(area)
+                    if other and type(list) == "table" and list[1] then points, giverMap = list, other break end
+                end
+            end
             local point = type(points) == "table" and points[1]
             local x, y = point and Number(point[1]), point and Number(point[2])
-            if x and y and x > 0 and y > 0 then
-                givers[#givers + 1] = {questID = quest.id, title = quest.title, mapID = mapID, x = x / 100, y = y / 100}
+            if x and y and x > 0 and y > 0 and giverMap then
+                givers[#givers + 1] = {questID = quest.id, title = quest.title, mapID = giverMap, x = x / 100, y = y / 100}
                 break
             end
         end

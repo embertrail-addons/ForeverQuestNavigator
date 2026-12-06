@@ -295,6 +295,10 @@ local function Create()
         end
         local level = input.level
         local shown = Atlas.Filter(zones, self.filter, level)
+        -- Dungeons Questie does not know yet come from the zone facts (level only).
+        if self.filter == "dungeons" and addon.ZoneFacts then
+            for _, extra in ipairs(addon.ZoneFacts.MissingDungeons(zones, input.faction)) do shown[#shown + 1] = extra end
+        end
         self.status:SetShown(#shown == 0)
         self.status:SetText(L.AtlasNothing)
         -- Level plan.

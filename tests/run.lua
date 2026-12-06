@@ -1377,10 +1377,19 @@ test("Zone atlas: availability, chains, level plan, finished zones, givers and t
     page.filters[3].scripts.OnClick(page.filters[3])
     equal(page.filter, "all") equal(page.slots[2].row.label.text:find("Elwynn", 1, true) ~= nil, true)
     page.filters[4].scripts.OnClick(page.filters[4])
-    equal(page.detail.title.text, "The Deadmines") equal(page.plan:IsShown(), false)
-    -- Dungeons: sections by fit, the recommended level as chip and tile, group members with quests.
-    equal(page.slots[1].section.label.text, L.DungeonsLater .. "  ·  1")
-    equal(page.slots[2].row.chip.label.text, L.DungeonLevelChip:format(16))
+    equal(page.plan:IsShown(), false)
+    -- Dungeons: sections by fit, sorted by recommended level; dungeons Questie does not know
+    -- come from the zone facts (Ragefire Chasm, 12, is first here).
+    equal(page.detail.title.text, "Ragefire Chasm")
+    local function DungeonRow(name)
+        for _, slot in ipairs(page.slots) do
+            if slot.row.data and slot.row.data.zone and slot.row.data.zone.name == name then return slot.row end
+        end
+    end
+    assert(page.slots[1].section.label.text:find(L.DungeonsNow, 1, true), "Ragefire (12) fits level 13")
+    equal(DungeonRow("The Deadmines").chip.label.text, L.DungeonLevelChip:format(16))
+    page.selectedID = 1581 page:Refresh()
+    equal(page.detail.title.text, "The Deadmines")
     equal(page.tiles[1].caption.text, L.DungeonRecommended) equal(page.tiles[1].value.text, "16")
     equal(page.detail.groupLine:IsShown(), false)
     local dungeonSource = page.source
@@ -1393,8 +1402,8 @@ test("Zone atlas: availability, chains, level plan, finished zones, givers and t
         return input
     end
     page:Refresh()
-    equal(page.slots[1].section.label.text, L.DungeonsNow .. "  ·  1")
-    assert(page.slots[2].row.label.text:find(L.DungeonGroupShort:format(1), 1, true))
+    assert(page.slots[1].section.label.text:find(L.DungeonsNow, 1, true))
+    assert(DungeonRow("The Deadmines").label.text:find(L.DungeonGroupShort:format(1), 1, true))
     equal(page.tiles[3].value.text, "1") equal(page.detail.groupLine.text, L.DungeonGroupLine:format("Anna 2"))
     page.source = dungeonSource
     -- "Where next": verdict, here against there, the plan with Guide me, and the ranking.
