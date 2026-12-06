@@ -155,3 +155,73 @@ function Advice.Describe(result)
 end
 
 function Advice.VerdictText(verdict) return addon.L["Pickup_" .. verdict] end
+
+-- The road to the level cap in blocks of `size` levels (default 4): for each block the two
+-- zones whose own range covers it with the most quests left (no hostile zones, no cities),
+-- the dungeons whose recommended level falls into it, and hours at `perHour` XP.
+-- ctx = {level, xp, maxLevel, perHour, faction}. Returns {{from, to, zones, dungeons, hours}}.
+function Advice.Roadmap(zones, ctx)
+    local Facts = addon.ZoneFacts
+    local road = {}
+    if not (Facts and Number(ctx.level)) then return road end
+    local size, cap = ctx.size or 4, ctx.maxLevel or 60
+    local from = ctx.level
+    while from < cap do
+        local to = math.min(cap, from + size)
+        local middle = (from + to) / 2
+        local candidates = {}
+        for _, zone in ipairs(zones or {}) do
+            local facts = not zone.dungeon and Facts.Zone(zone)
+            if facts and facts.min and not facts.city and not Facts.Hostile(zone, ctx.faction)
+                and facts.min <= middle and facts.max >= middle then
+                candidates[#candidates + 1] = {zone = zone, left = (zone.total or 0) - (zone.completed or 0)}
+            end
+        end
+        table.sort(candidates, function(a, b) if a.left ~= b.left then return a.left > b.left end return a.zone.name < b.zone.name end)
+        local picked = {}
+        for index = 1, math.min(2, #candidates) do picked[index] = candidates[index].zone end
+        local dungeons = {}
+        for _, dungeon in ipairs(Facts.DungeonsFor(middle, ctx.faction, ctx.names)) do
+            if dungeon.level >= from and dungeon.level < to then dungeons[#dungeons + 1] = dungeon end
+        end
+        local xp = Facts.XPBetween(from, from == ctx.level and ctx.xp or 0, to)
+        road[#road + 1] = {from = from, to = to, zones = picked, dungeons = dungeons,
+            hours = Number(ctx.perHour) and ctx.perHour > 0 and xp / ctx.perHour or nil}
+        from = to
+    end
+    return road
+end
+
+-- Order for a turn-in round: start with the closest stop, then always the nearest from the
+-- last one. points = {{key, yards (from you), point}}; distance(a, b) -> yards or nil.
+-- hearth = {point, far = yards}: a stop farther than `far` that lies within 300 yards of your
+-- hearthstone goes last and is marked (use the hearthstone for it). Returns the keys in order
+-- and the key to reach by hearthstone (or nil).
+function Advice.RoundOrder(points, distance, hearth)
+    local left, order = {}, {}
+    for _, entry in ipairs(points or {}) do left[#left + 1] = entry end
+    local byHearth
+    if hearth and hearth.point and distance then
+        for index, entry in ipairs(left) do
+            local near = entry.point and distance(entry.point, hearth.point)
+            if Number(near) and near <= 300 and Number(entry.yards) and entry.yards > (hearth.far or 1500) then
+                byHearth = table.remove(left, index)
+                break
+            end
+        end
+    end
+    local previous
+    while #left > 0 do
+        local best, cost
+        for index, entry in ipairs(left) do
+            local yards = previous and entry.point and previous.point and distance and distance(previous.point, entry.point)
+            if not Number(yards) then yards = entry.yards end
+            if Number(yards) and (not cost or yards < cost) then best, cost = index, yards end
+        end
+        best = best or 1
+        previous = table.remove(left, best)
+        order[#order + 1] = previous.key
+    end
+    if byHearth then order[#order + 1] = byHearth.key end
+    return order, byHearth and byHearth.key or nil
+end

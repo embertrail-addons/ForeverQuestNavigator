@@ -40,6 +40,22 @@ function addon.NavigatorHub.Install(S, F)
                 table.sort(texts)
                 return texts
             end,
+            -- Turn-in round over the ready quests (their turn-in points), with the hearthstone.
+            round = function(entries)
+                local points, first = {}, nil
+                for _, entry in ipairs(entries) do
+                    local destination = F.GetQuestDestination(entry.id)
+                    local point = destination and destination.target
+                    points[#points + 1] = {key = entry.id, yards = entry.yards, point = point}
+                    first = first or point
+                end
+                local metric = first and addon.QuestLocation.GetDistanceMetric(C_Map, first)
+                local character = ForeverQuestNavigatorCharacterDB
+                local hearth = character and character.hearth
+                local hearthPoint = hearth and hearth.mapID and hearth.x and {mapID = hearth.mapID, x = hearth.x, y = hearth.y} or nil
+                return addon.ZoneAdvice.RoundOrder(points, metric and function(a, b) return metric(a, b) end,
+                    hearthPoint and {point = hearthPoint, far = 1500})
+            end,
             target = function(entry)
                 if entry.kind == "offer" then return entry.offer.marker end
                 local destination = F.GetQuestDestination(entry.id)
@@ -183,7 +199,7 @@ function addon.NavigatorHub.Install(S, F)
             details = function() if S.tracker and S.tracker.OpenDetails then S.tracker:OpenDetails() end end,
             notes = F.ShowNotepad, feedback = F.ShowFeedback, automatic = F.ShowPlanning, zones = function() F.ShowZones() end,
             chains = function() F.ShowChains() end, notices = function() addon.ShowNotices() end,
-            advice = function() F.ShowAdvicePage() end,
+            advice = function() F.ShowAdvicePage() end, road = function() F.ShowRoad() end,
             access = F.ShowAccessManager, detour = function() addon.OpenDetourTools() end,
             session = F.ShowSession, history = function() addon.ShowUndoHistory(addon.Undo) end,
             changes = function()

@@ -119,6 +119,7 @@ UI\SearchPage.lua
 UI\AtlasPage.lua
 UI\ChainsPage.lua
 UI\AdvicePage.lua
+UI\RoadPage.lua
 UI\NoticesPage.lua
 UI\AtlasMapLayer.lua
 UI\AdjustmentsPage.lua

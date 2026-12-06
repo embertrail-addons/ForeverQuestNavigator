@@ -110,7 +110,7 @@ function Atlas.Zone(source, areaID, name, category, level, log)
     local ids = source.quests(areaID) or {}
     local zone = {id = areaID, name = name, category = category, total = 0, completed = 0, inLog = 0,
         available = {}, fitting = 0, soon = 0, dungeon = source.dungeon and source.dungeon(areaID) or category == 9,
-        logList = {}}
+        logList = {}, locked = {}}
     local minimum, maximum
     for id in pairs(ids) do
         local questLevel, required = Number(source.field(id, "questLevel")), Number(source.field(id, "requiredLevel"))
@@ -128,6 +128,10 @@ function Atlas.Zone(source, areaID, name, category, level, log)
             if fits then zone.fitting = zone.fitting + 1 end
         elseif required and level and required > level and required <= level + 2 then
             zone.soon = zone.soon + 1
+        elseif #zone.locked < 12 and questLevel and level and (not required or required <= level)
+            and questLevel >= level - 4 and questLevel <= level + 3 then
+            -- Fits your level but Questie says not doable yet: usually a missing pre-quest.
+            zone.locked[#zone.locked + 1] = {id = id, level = questLevel, title = source.field(id, "name")}
         end
     end
     table.sort(zone.available, function(a, b)
@@ -302,6 +306,25 @@ function Atlas.Givers(source, zone, limit)
         if #givers >= (limit or 12) then break end
     end
     return givers
+end
+
+-- Why a quest is not available yet: the first pre-quest you have not completed (Questie's
+-- preQuestSingle - one of them - and preQuestGroup - all of them). Returns the pre-quest's
+-- {id, title} or nil when Questie names none (reputation, profession, class ...).
+function Atlas.MissingPreQuest(source, questID)
+    if not (source and source.field) then return end
+    for _, field in ipairs({"preQuestGroup", "preQuestSingle"}) do
+        local list = source.field(questID, field)
+        if type(list) == "table" then
+            local anyDone = false
+            for _, id in ipairs(list) do if type(id) == "number" and source.completed(id) then anyDone = true end end
+            if not (field == "preQuestSingle" and anyDone) then
+                for _, id in ipairs(list) do
+                    if type(id) == "number" and not source.completed(id) then return {id = id, title = source.field(id, "name")} end
+                end
+            end
+        end
+    end
 end
 
 -- "How to do it" for a quest from Questie: the objective summary, mobs to kill and who

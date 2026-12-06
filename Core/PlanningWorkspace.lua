@@ -87,7 +87,7 @@ function Workspace.New(context, saved)
                 local measurement = data.measurements and data.measurements[stop.id]
                 if measurement and measurement.marker then first = measurement.marker break end
             end
-            self.preview = Tour.Preview(self.plan, data.measurements, first and self.context.metric(first)) return
+            self.preview = Tour.Preview(self.plan, data.measurements, first and self.context.metric(first), self.context.danger) return
         elseif action == "apply" then
             local applied = Tour.ApplyPreview(self.plan, self.preview)
             if not applied then self.status = addon.L.TourPreviewStale end
@@ -110,7 +110,7 @@ function Workspace.New(context, saved)
             local proposed = Tour.New({returnPoint = self.plan.returnPoint})
             for _, stop in ipairs(data.turnInTour and data.turnInTour.stops or {}) do Tour.Add(proposed, stop.quest) end
             local first = proposed.stops[1] and data.measurements and data.measurements[proposed.stops[1].id]
-            self.preview = Tour.Preview(proposed, data.measurements, first and first.marker and self.context.metric(first.marker))
+            self.preview = Tour.Preview(proposed, data.measurements, first and first.marker and self.context.metric(first.marker), self.context.danger)
             self.preview.revision, self.preview.closing = self.plan.revision, true
             return
         end

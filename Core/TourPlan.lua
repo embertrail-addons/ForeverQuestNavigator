@@ -57,7 +57,10 @@ function Tour.Current(plan)
     return plan.running and plan.stops[1] and plan.stops[1].id or nil
 end
 -- Greedy order is only a preview. Unknown positions stay at the end, in order.
-function Tour.Preview(plan, measurements, distance)
+-- danger(questID) -> true for risky stops (elite, group, far above you): with it, each risky
+-- stop costs extra the earlier it comes, so they move to the end when the detour is small.
+Tour.SAFE_PENALTY = 400
+function Tour.Preview(plan, measurements, distance, danger)
     local remaining, ordered, previous = {}, {}, nil
     for _, stop in ipairs(plan.stops) do remaining[#remaining + 1] = CopyStop(stop) end
     while #remaining > 0 do
@@ -79,6 +82,11 @@ function Tour.Preview(plan, measurements, distance)
             local leg = previousPoint and distance and distance(previousPoint, measured.marker) or not previousPoint and measured.yards
             if not leg then return end
             total, previousPoint = total + leg, measured.marker
+        end
+        if danger then
+            for index, stop in ipairs(stops) do
+                if danger(stop.id) then total = total + (#stops - index) * Tour.SAFE_PENALTY end
+            end
         end
         if plan.returnPoint and previousPoint then
             local leg = distance and distance(previousPoint, plan.returnPoint)

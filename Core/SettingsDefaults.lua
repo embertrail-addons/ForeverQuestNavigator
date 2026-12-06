@@ -42,7 +42,7 @@ function Defaults.Normalize(settings, limits, isNew)
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",
-        "lockNavigationPosition", "minimapArrow", "autoFade", "colorblindColors", "largeControls", "collapseQuestieTracker", "minimapStatus"}) do
+        "lockNavigationPosition", "minimapArrow", "autoFade", "colorblindColors", "largeControls", "collapseQuestieTracker", "minimapStatus", "safeRouteOrder"}) do
         settings[key] = Off(settings[key])
     end
     settings.accentColor = ({ember = true, frost = true, nature = true, arcane = true})[settings.accentColor] and settings.accentColor or "theme"

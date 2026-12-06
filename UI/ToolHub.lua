@@ -22,7 +22,8 @@ function Hub.Configure(actions, options)
         {key = "next", label = L.HubNext, pages = {Definition("next", L.HubNow, L.NextUpTitle),
             Definition("finder", L.HubAllQuests, L.QuestWorkspace)}},
         {key = "atlas", label = L.HubAtlas, pages = {Definition("zones", L.HubAtlas, L.AtlasTitle),
-            Definition("advice", L.HubAdvice, L.AdviceTitle), Definition("chains", L.HubChains, L.ChainsTitle)}},
+            Definition("advice", L.HubAdvice, L.AdviceTitle), Definition("road", L.HubRoad, L.RoadTitle),
+            Definition("chains", L.HubChains, L.ChainsTitle)}},
         {key = "route", label = L.HubRoute, pages = {
             Definition("tour", L.HubTour, L.QuestWorkspace, true), Definition("automatic", L.HubSuggestions, L.PlanningOverview, true),
             Definition("outing", L.HubOutingPage, L.ExcursionTitle, true), Definition("adventure", L.HubAdventure, L.AdventureTitle, true),

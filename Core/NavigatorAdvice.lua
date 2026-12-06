@@ -134,6 +134,35 @@ function addon.NavigatorAdvice.Install(S, F)
         end
     end
 
+    -- Your XP per hour: this session's rate, else the median of earlier sessions.
+    function F.XPPerHour()
+        local rate = S.session and S.session:Summary(F.SessionTime()).xpPerHour
+        if rate then return rate end
+        local character = ForeverQuestNavigatorCharacterDB
+        local rates = {}
+        for _, entry in ipairs(character and character.sessionHistory or {}) do
+            if addon.Client.Number(entry.xpPerHour) and entry.xpPerHour > 0 then rates[#rates + 1] = entry.xpPerHour end
+        end
+        table.sort(rates)
+        return rates[math.floor((#rates + 1) / 2)]
+    end
+
+    -- Road to 60: blocks of four levels with zones, dungeons and hours.
+    function F.ShowRoad()
+        local runner = F.AtlasRunner()
+        if runner.zones == nil and not runner:Busy() then runner:Invalidate() end
+        addon.ShowRoadPage(function()
+            local zones = S.atlasRunner and S.atlasRunner.zones
+            local level = addon.Client.Level()
+            local maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60
+            local perHour = F.XPPerHour()
+            if not (zones and level) then return {unavailable = not addon.QuestieIntegration.IsReady()} end
+            local road = Advice.Roadmap(zones, {level = level, xp = addon.Client.XP(), maxLevel = maxLevel, perHour = perHour,
+                faction = UnitFactionGroup and UnitFactionGroup("player")})
+            return {road = road, level = level, maxLevel = maxLevel, perHour = perHour}
+        end, {zone = function(zone) F.ShowZones(zone.id) end})
+    end
+
     -- Pickup verdicts for one zone, "take" limited to free log slots.
     function F.PickupAdvice(zone)
         local level = addon.Client.Level()

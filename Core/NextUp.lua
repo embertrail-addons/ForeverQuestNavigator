@@ -63,6 +63,24 @@ function NextUp.Build(input)
                 recommended = offer.recommended, icon = NextUp.ICON_ACCEPT}
         end
     end
+    -- Turn-in round: the best walking order, numbered; one stop may be "by hearthstone".
+    if #ready > 1 and input.round then
+        local order, byHearth = input.round(ready)
+        if order then
+            local byID = {}
+            for _, entry in ipairs(ready) do byID[entry.id] = entry end
+            local ordered = {}
+            for position, id in ipairs(order) do
+                local entry = byID[id]
+                if entry then
+                    entry.title = position .. ". " .. entry.title
+                    if id == byHearth then entry.chip, entry.chipRole = L.RoundHearth, "xp" end
+                    ordered[#ordered + 1] = entry
+                end
+            end
+            if #ordered == #ready then ready = ordered end
+        end
+    end
     local sections = {}
     if #ready > 0 then sections[#sections + 1] = {title = L.NextUpReady, entries = ready} end
     if #group > 0 then sections[#sections + 1] = {title = L.NextUpGroup, entries = group} end

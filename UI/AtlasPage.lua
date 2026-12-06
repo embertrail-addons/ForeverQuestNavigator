@@ -127,6 +127,10 @@ local function Create()
     detail.logLine = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
     detail.logLine:SetWidth(DETAIL_WIDTH) detail.logLine:SetJustifyH("LEFT") detail.logLine:SetMaxLines(3)
     addon.UI.Theme.Bind(detail.logLine, "xp", nil, "text")
+    -- Quests that fit your level but are still locked, and why.
+    detail.lockedSection = Kit.Section(frame) detail.lockedSection:SetWidth(DETAIL_WIDTH) detail.lockedSection:Set(L.LockedTitle)
+    detail.locked = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
+    detail.locked:SetWidth(DETAIL_WIDTH) detail.locked:SetJustifyH("LEFT") detail.locked:SetMaxLines(3)
     -- Dungeons: who in your group has quests for it.
     detail.groupLine = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")
     detail.groupLine:SetWidth(DETAIL_WIDTH) detail.groupLine:SetJustifyH("LEFT") detail.groupLine:SetMaxLines(2)
@@ -240,6 +244,18 @@ local function Create()
             detail.groupLine:ClearAllPoints() detail.groupLine:SetPoint("TOPLEFT", DETAIL_LEFT, -(y + 2))
             detail.groupLine:SetText(L.DungeonGroupLine:format(table.concat(mates, " · ")))
             y = y + detail.groupLine:GetStringHeight() + 6
+        end
+        -- Still locked: up to three quests with the pre-quest they need.
+        local lockedLines = self.input and self.input.locked and self.input.locked(zone) or {}
+        detail.lockedSection:SetShown(#lockedLines > 0) detail.locked:SetShown(#lockedLines > 0)
+        if #lockedLines > 0 then
+            y = y + 4
+            detail.lockedSection:ClearAllPoints() detail.lockedSection:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
+            detail.lockedSection:Set(L.LockedTitle, #(zone.locked or {}))
+            y = y + Kit.SECTION_HEIGHT + 2
+            detail.locked:ClearAllPoints() detail.locked:SetPoint("TOPLEFT", DETAIL_LEFT, -y)
+            detail.locked:SetText(table.concat(lockedLines, "\n"))
+            y = y + detail.locked:GetStringHeight() + 6
         end
         local chains = zone.chains or {}
         detail.chainsSection:SetShown(#chains > 0) detail.chains:SetShown(#chains > 0)

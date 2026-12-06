@@ -241,6 +241,9 @@ function addon.SettingsController.Register(context)
     local supplies = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_SUPPLIES_HINT", "suppliesHint", settings,
         Settings.VarType.Boolean, L.SuppliesHint, true)
     Checkbox(category, supplies, L.SuppliesHintHelp)
+    local safeOrder = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_SAFE_ORDER", "safeRouteOrder", settings,
+        Settings.VarType.Boolean, L.SafeRouteOrder, false)
+    Checkbox(category, safeOrder, L.SafeRouteOrderHelp)
     local zoneAdvice = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_ZONE_ADVICE", "zoneAdvice", settings,
         Settings.VarType.Boolean, L.ZoneAdviceSetting, true)
     zoneAdvice:SetValueChangedCallback(ScheduleRefresh)

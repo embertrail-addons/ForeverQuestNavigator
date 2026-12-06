@@ -23,5 +23,6 @@ function addon.PlanningRuntime.New(character, settings, actions)
         end,
         cancelReturn = actions.cancelReturn, changed = actions.changed, position = Position,
         metric = function(marker) return addon.QuestLocation.GetDistanceMetric(C_Map, marker) end,
+        danger = actions.danger,
     }, settings.rememberNavigation ~= false and character.navigationPlan or nil)
 end

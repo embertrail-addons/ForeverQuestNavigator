@@ -1716,7 +1716,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                     hearthHint = "FOREVERQUESTNAVIGATOR_HEARTH_HINT", minimapStatus = "FOREVERQUESTNAVIGATOR_MINIMAP_STATUS",
                     accentColor = "FOREVERQUESTNAVIGATOR_ACCENT",
                     suppliesHint = "FOREVERQUESTNAVIGATOR_SUPPLIES_HINT", cleanupHint = "FOREVERQUESTNAVIGATOR_CLEANUP_HINT",
-                    zoneAdvice = "FOREVERQUESTNAVIGATOR_ZONE_ADVICE",
+                    zoneAdvice = "FOREVERQUESTNAVIGATOR_ZONE_ADVICE", safeRouteOrder = "FOREVERQUESTNAVIGATOR_SAFE_ORDER",
                 })[key])
                 local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                     fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
@@ -1778,7 +1778,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                     hearthHint = "Hearthstone hint at inns", minimapStatus = "Status under the minimap",
                     accentColor = "Accent colour",
                     suppliesHint = "Supplies check when leaving town", cleanupHint = "Cleanup tip when the quest log is full",
-                    zoneAdvice = "Suggest better zones",
+                    zoneAdvice = "Suggest better zones", safeRouteOrder = "Risky quests last in tours",
                 })[key])
                 local expectedDefault = true
                 if key == "repeatablePolicy" then expectedDefault = "show" end
@@ -1787,7 +1787,7 @@ test("TOC startup and quest events update the tracker with or without optional a
                 if key == "reducedColors" then expectedDefault = false end
                 if key == "groupQuestHints" then expectedDefault = false end
                 if key == "minimapArrow" or key == "showTargetMarks" or key == "compactBar" or key == "autoFade" or key == "colorblindColors"
-                    or key == "largeControls" or key == "collapseQuestieTracker" or key == "minimapStatus" then expectedDefault = false end
+                    or key == "largeControls" or key == "collapseQuestieTracker" or key == "minimapStatus" or key == "safeRouteOrder" then expectedDefault = false end
                 if key == "accentColor" then expectedDefault = "theme" end
                 if key == "simpleNavigator" then expectedDefault = false end
                 if key == "opacityPercent" then expectedDefault = 80 end

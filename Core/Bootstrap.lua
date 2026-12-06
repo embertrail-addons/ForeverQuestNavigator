@@ -1944,6 +1944,14 @@ end
 local function InitializeWorkspace(character)
     S.workspace = addon.PlanningRuntime.New(character, S.settings, {
         priority = function() return S.manualQuestID, S.heldQuest end,
+        -- Safe route order (setting): risky quests go last when the detour is small.
+        danger = function(id)
+            if S.settings.safeRouteOrder ~= true then return false end
+            for _, quest in ipairs(S.eligibleQuests or {}) do
+                if quest.id == id then return addon.Comfort.Danger(quest, addon.Client.Level()) ~= nil end
+            end
+            return false
+        end,
         read = function()
             return {quests = addon.QuestLog.Read(C_QuestLog), offers = S.nearbyOffers, skipped = S.skippedQuestIDs,
                 measurements = S.questMeasurements, turnInTour = S.navigationSnapshot and S.navigationSnapshot.turnInTour,

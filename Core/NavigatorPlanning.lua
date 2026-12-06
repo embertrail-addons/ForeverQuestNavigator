@@ -155,6 +155,7 @@ function addon.NavigatorPlanning.Install(S, F)
         S.atlasDriver = addon.CreateAtlasDriver(S.atlasRunner, function()
             return (S.atlasPage and S.atlasPage:IsShown()) or (S.chainsPage and S.chainsPage:IsShown())
                 or (addon.UI.AdvicePage ~= nil and addon.UI.AdvicePage:IsShown())
+                or (addon.UI.RoadPage ~= nil and addon.UI.RoadPage:IsShown())
                 or S.atlasRunner.zones ~= nil or (addon.AtlasMapLayer and addon.AtlasMapLayer.wanted)
         end)
         if addon.AtlasMapLayer then
@@ -193,6 +194,18 @@ function addon.NavigatorPlanning.Install(S, F)
                 advice = F.ZoneAdvice and S.settings.zoneAdvice ~= false and F.ZoneAdvice() or nil,
                 faction = UnitFactionGroup and UnitFactionGroup("player"),
                 dungeonGroup = F.DungeonPrep,
+                -- "Title · needs: Pre-quest" for up to three locked quests of a zone.
+                locked = function(zone)
+                    local source = addon.ZoneAtlas.QuestieSource(C_QuestLog)
+                    local lines = {}
+                    for _, quest in ipairs(zone.locked or {}) do
+                        if #lines >= 3 then break end
+                        local ok, pre = pcall(addon.ZoneAtlas.MissingPreQuest, source, quest.id)
+                        local reason = ok and pre and L.LockedNeeds:format(pre.title or L.QuestNumber:format(pre.id)) or L.LockedOther
+                        lines[#lines + 1] = ("%s · %s"):format(quest.title or L.QuestNumber:format(quest.id), reason)
+                    end
+                    return lines
+                end,
                 pickups = F.PickupAdvice,
                 level = addon.Client.Level(), maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60,
                 player = function(mapID)
