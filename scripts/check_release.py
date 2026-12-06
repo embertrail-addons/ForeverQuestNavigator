@@ -14,6 +14,10 @@ PLACEHOLDER = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?[sdifgx]|%%")
 ESCAPE = re.compile(r"\|[TtcrnH]")
 
 
+# English and German are the base texts, checked for parity in check().
+BASE_FILES = ("enUS.lua", "deDE.lua")
+
+
 def check_locales(root, english_block, english_keys):
     """Every Locales/<code>.lua (listed in the TOC) must hold every English key, no unknown ones,
     and the same printf placeholders and WoW escape codes as the English text."""
@@ -26,6 +30,8 @@ def check_locales(root, english_block, english_keys):
     if on_disk != listed:
         raise ValueError(f"Locale files and TOC differ: {on_disk} vs {listed}")
     for name in files:
+        if Path(name.replace("\\", "/")).name in BASE_FILES:
+            continue
         text = (root / name.replace("\\", "/")).read_text(encoding="utf-8")
         found = dict(LINE.findall(text))
         names = re.findall(r"^    ([A-Za-z_][A-Za-z_0-9]*) =", text, re.M)
@@ -64,9 +70,13 @@ def check(root, tag=None):
     changes = changelog.read_text(encoding="utf-8").strip()
     if not changes or version not in changes.splitlines()[0]:
         raise ValueError("Version-specific changelog must name the version in its heading")
-    locale = (root / "Core/Locale.lua").read_text(encoding="utf-8")
-    english, german = locale.split("local german = setmetatable({", 1)
-    german = german.split("}, { __index = english })", 1)[0]
+    if (root / "Locales/enUS.lua").exists():
+        english = (root / "Locales/enUS.lua").read_text(encoding="utf-8")
+        german = (root / "Locales/deDE.lua").read_text(encoding="utf-8")
+    else:
+        locale = (root / "Core/Locale.lua").read_text(encoding="utf-8")
+        english, german = locale.split("local german = setmetatable({", 1)
+        german = german.split("}, { __index = english })", 1)[0]
     keys = [re.findall(r"^    ([A-Za-z_][A-Za-z_0-9]*)\s*=", block, re.M) for block in (english, german)]
     for language, names in zip(("English", "German"), keys):
         duplicates = [key for key, count in Counter(names).items() if count > 1]

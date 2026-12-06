@@ -9,8 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def locale_keys():
-    text = (ROOT / "Core" / "Locale.lua").read_text(encoding="utf-8")
-    english = text.split("local german", 1)[0]
+    english = (ROOT / "Locales" / "enUS.lua").read_text(encoding="utf-8")
     return sorted(set(re.findall(r"^    (\w+) = ", english, re.M)))
 
 

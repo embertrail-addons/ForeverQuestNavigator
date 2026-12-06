@@ -37,7 +37,7 @@ def replay_source(path):
     if len(fixture.get("quests", [])) > 1000:
         raise ValueError("Too many quests")
     return '''local addon = {}
-for _, file in ipairs({"Core/Locale.lua", "Navigation/QuestPrioritizer.lua", "Navigation/TravelSupport.lua", "Core/RegressionFixture.lua"}) do
+for _, file in ipairs({"Locales/enUS.lua", "Locales/deDE.lua", "Core/Locale.lua", "Navigation/QuestPrioritizer.lua", "Navigation/TravelSupport.lua", "Core/RegressionFixture.lua"}) do
     assert(loadfile(file))("ForeverQuestNavigator", addon)
 end
 assert(addon.RegressionFixture.Replay(''' + lua_data(fixture) + '''))

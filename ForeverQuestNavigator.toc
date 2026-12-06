@@ -17,6 +17,8 @@
 ## SavedVariables: ForeverQuestNavigatorDB
 ## SavedVariablesPerCharacter: ForeverQuestNavigatorCharacterDB
 
+Locales\enUS.lua
+Locales\deDE.lua
 Core\Locale.lua
 Locales\frFR.lua
 Locales\esES.lua
