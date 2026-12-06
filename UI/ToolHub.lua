@@ -6,6 +6,12 @@ addon.UI.ToolHub = Hub
 local function Demo() return addon.DemoMode and addon.DemoMode.IsActive() end
 -- Sidebar width and navigation spacing.
 local SIDEBAR, NAV_TOP, NAV_STEP = 160, 88, 30
+-- Every page sits in one fixed content area, so the window keeps its size when you switch
+-- pages (narrower pages are centred). Taller pages only grow the window downwards.
+local CONTENT_WIDTH, MIN_HEIGHT = 650, 600
+Hub.CONTENT_WIDTH = CONTENT_WIDTH
+-- Groups pinned to the bottom of the sidebar (settings, help), from the bottom up.
+local BOTTOM_NAV = 76
 -- One icon per sidebar group.
 local ICONS = {next = "Interface\\Icons\\INV_Misc_Spyglass_03", atlas = "Interface\\Icons\\INV_Misc_Map_01",
     route = "Interface\\Icons\\Ability_Rogue_Sprint", history = "Interface\\Icons\\INV_Misc_PocketWatch_01",
@@ -20,7 +26,7 @@ function Hub.Configure(actions, options)
     -- live in a hidden group without tabs.
     Hub.groups = {
         {key = "next", label = L.HubNext, pages = {Definition("next", L.HubNow, L.NextUpTitle),
-            Definition("finder", L.HubAllQuests, L.QuestWorkspace)}},
+            Definition("finder", L.HubAllQuests, L.QuestWorkspace), Definition("log", L.HubLog, L.LogTitle)}},
         {key = "atlas", label = L.HubAtlas, pages = {Definition("zones", L.HubAtlas, L.AtlasTitle),
             Definition("advice", L.HubAdvice, L.AdviceTitle), Definition("road", L.HubRoad, L.RoadTitle),
             Definition("chains", L.HubChains, L.ChainsTitle)}},
@@ -29,17 +35,17 @@ function Hub.Configure(actions, options)
             Definition("outing", L.HubOutingPage, L.ExcursionTitle, true), Definition("adventure", L.HubAdventure, L.AdventureTitle, true),
             Definition("detour", L.HubDetour, L.TemporaryDetour, true)}},
         {key = "history", label = L.HubHistory, pages = {
-            Definition("notices", L.HubNotices, L.NoticesTitle), Definition("session", L.HubSession, L.SessionTitle, true),
+            Definition("session", L.HubSession, L.SessionTitle), Definition("notices", L.HubNotices, L.NoticesTitle),
             Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
-        {key = "settings", label = L.Settings, pages = {
-            Definition("settings", L.HubOptions, L.QuickSettings), Definition("profiles", L.HubAppearance, L.AppearanceProfiles)}},
-        {key = "help", label = L.HubHelp, pages = {Definition("help", L.HubOverview, L.HubHelpTitle)}},
+        {key = "settings", label = L.Settings, bottom = true, pages = {Definition("settings", L.HubOptions, L.QuickSettings)}},
+        {key = "help", label = L.HubHelp, bottom = true, pages = {Definition("help", L.HubOverview, L.HubHelpTitle),
+            Definition("commands", L.HubCommands, L.CommandMenuTitle), Definition("whatsnew", L.HubWhatsNew, L.WhatsNew),
+            Definition("perf", L.HubPerf, L.PerformanceTitle, true)}},
         {key = "more", label = L.HubSearch, hidden = true, pages = {
             Definition("search", L.HubSearch, L.HubSearchTitle), Definition("details", L.DetailsShort, L.NavigatorDetails),
             Definition("notes", L.HubNotes, L.QuestNotepad), Definition("feedback", L.HubFeedback, L.FeedbackManager),
             Definition("access", L.HubAccess, L.AccessManager), Definition("share", L.HubShare, L.DisplayTransfer),
-            Definition("commands", L.HubCommands, L.CommandMenuTitle), Definition("whatsnew", L.HubWhatsNew, L.WhatsNew),
-            Definition("history", L.HubChanges, L.ChangeHistory), Definition("perf", L.PerformanceTitle, L.PerformanceTitle)}},
+            Definition("profiles", L.HubAppearance, L.AppearanceProfiles), Definition("history", L.HubChanges, L.ChangeHistory)}},
     }
     for _, group in ipairs(Hub.groups) do for _, page in ipairs(group.pages) do page.group = group Hub.pages[page.key] = page end end
     Hub.ready = true
@@ -55,12 +61,20 @@ function Hub.VisiblePages(group, activeKey)
 end
 function Hub.LayoutNavigation(activeKey)
     if not Hub.root then return end
-    local row = 0
+    local row, bottom = 0, 0
+    for index = #Hub.groups, 1, -1 do
+        local group = Hub.groups[index]
+        local button = Hub.root.navigation[group.key]
+        if button and group.bottom then
+            button:ClearAllPoints() button:SetPoint("BOTTOMLEFT", 10, BOTTOM_NAV + bottom * NAV_STEP)
+            bottom = bottom + 1
+        end
+    end
     for _, group in ipairs(Hub.groups) do
         local button = Hub.root.navigation[group.key]
         local visible = button ~= nil and #Hub.VisiblePages(group, activeKey) > 0
         if button then button:SetShown(visible) end
-        if visible then
+        if visible and not group.bottom then
             button:ClearAllPoints() button:SetPoint("TOPLEFT", 10, -NAV_TOP - row * NAV_STEP)
             row = row + 1
         end
@@ -83,7 +97,7 @@ function Hub.Resize()
         ratio = (root.GetEffectiveScale and root:GetEffectiveScale() or 1) / parentScale
         if left and top then left, top = left * ratio, top * ratio end
     end
-    local width, height = frame:GetWidth() + 190, math.max(480, frame:GetHeight() + 46)
+    local width, height = CONTENT_WIDTH + SIDEBAR + 30, math.max(MIN_HEIGHT, frame:GetHeight() + 46)
     root:SetSize(width, height)
     local availableWidth = UIParent and UIParent.GetWidth and UIParent:GetWidth() or 1024
     local availableHeight = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 768
@@ -164,13 +178,13 @@ local function EnsureRoot()
     root.subheading:SetPoint("TOPLEFT", 14, -36) root.subheading:SetText("Forever Quest Navigator")
     -- Title of the shown page above its content, with a hairline under it.
     root.pageTitle = addon.UI.CreateLabel(root, "GameFontNormal")
-    root.pageTitle:SetPoint("TOPLEFT", SIDEBAR + 16, -12) root.pageTitle:SetPoint("TOPRIGHT", -48, -12)
+    root.pageTitle:SetPoint("TOPLEFT", SIDEBAR + 44, -12) root.pageTitle:SetPoint("TOPRIGHT", -48, -12)
     root.pageTitle:SetJustifyH("LEFT") root.pageTitle:SetMaxLines(1)
     root.pageLine = addon.UI.Kit.Divider(root)
     root.pageLine:SetPoint("TOPLEFT", SIDEBAR + 1, -31) root.pageLine:SetPoint("TOPRIGHT", -1, -31)
     root.close = addon.UI.CreateUtilityButton(root, "×", 28, function() root:Hide() end)
     root.close:SetPoint("TOPRIGHT", -10, -10)
-    root.back = addon.UI.CreateUtilityButton(root, L.HubBack, 140, function()
+    root.back = addon.UI.CreateUtilityButton(root, "<", 24, function()
         local entry = table.remove(Hub.history)
         if entry then
             Hub.restoring = true
@@ -179,7 +193,8 @@ local function EnsureRoot()
             Hub.restoring = nil
         end
     end)
-    root.back:SetPoint("BOTTOMLEFT", 10, 136) root.back:SetSize(90, 20)
+    root.back:SetPoint("TOPLEFT", SIDEBAR + 12, -8) root.back:SetSize(24, 20)
+    if addon.UI.BindTooltip then addon.UI.BindTooltip(root.back, function() return L.HubBack end) end
     -- Search across quests, commands and settings.
     root.search = CreateFrame("EditBox", nil, root, "InputBoxTemplate")
     root.search:SetSize(SIDEBAR - 30, 20) root.search:SetPoint("TOPLEFT", 20, -56)
@@ -196,11 +211,11 @@ local function EnsureRoot()
     -- Level progress above the help text.
     if addon.UI.Kit.LevelBar then
         root.levelBar = addon.UI.Kit.LevelBar(root, SIDEBAR - 28)
-        root.levelBar:SetPoint("BOTTOMLEFT", 14, 84)
+        root.levelBar:SetPoint("BOTTOMLEFT", 14, 14)
     end
     -- Today's goal (/fqn goal or the session page) above the level bar.
     root.goal = addon.UI.CreateLabel(root, "GameFontHighlightSmall")
-    root.goal:SetPoint("BOTTOMLEFT", 14, 110) root.goal:SetWidth(SIDEBAR - 24)
+    root.goal:SetPoint("BOTTOMLEFT", 14, 40) root.goal:SetWidth(SIDEBAR - 24)
     root.goal:SetJustifyH("LEFT") root.goal:SetMaxLines(2)
     function root:UpdateGoal()
         local text = Hub.options and Hub.options.goal and Hub.options.goal()
@@ -218,8 +233,6 @@ local function EnsureRoot()
             self:UpdateGoal()
         end
     end)
-    -- Back is navigation history, not a section: show it as a quiet link.
-    if addon.UI.StyleLink then addon.UI.StyleLink(root.back) end
     root.navigation = {}
     for index, group in ipairs(Hub.groups) do
         local key = group.key
@@ -232,7 +245,7 @@ local function EnsureRoot()
             for _, page in ipairs(visible) do if page.key == target then allowed = true end end
             Hub.Open(allowed and target or (visible[1] or group.pages[1]).key)
         end)
-        button:SetPoint("TOPLEFT", 10, -NAV_TOP - (index - 1) * NAV_STEP)
+        button:SetPoint("TOPLEFT", 10, -NAV_TOP - (index - 1) * NAV_STEP) -- placed by LayoutNavigation
         button:SetSize(SIDEBAR - 20, 24)
         button.selection = button:CreateTexture(nil, "ARTWORK")
         button.selection:SetPoint("TOPLEFT") button.selection:SetPoint("BOTTOMLEFT") button.selection:SetWidth(2)
@@ -258,9 +271,9 @@ local function EnsureRoot()
         for _, edge in ipairs(button.outline or {}) do edge:SetAlpha(0) end
         root.tabs[index] = button
     end
-    root.hint = addon.UI.CreateLabel(root, "GameFontDisableSmall")
-    root.hint:SetPoint("BOTTOMLEFT", 14, 16) root.hint:SetWidth(SIDEBAR - 24) root.hint:SetJustifyH("LEFT")
-    root.hint:SetMaxLines(8) root.hint:SetText(L.HubNavigationHelp .. "\n" .. L.HubScaleHint)
+    -- A hairline between the main sections and the ones pinned to the bottom.
+    root.bottomLine = addon.UI.Kit.Divider(root)
+    root.bottomLine:SetPoint("BOTTOMLEFT", 12, BOTTOM_NAV + 2 * NAV_STEP + 4) root.bottomLine:SetWidth(SIDEBAR - 24)
     root:SetScript("OnHide", function()
         if addon.CoachMarks then addon.CoachMarks.HideAll() end
         Hub.coaching = nil
@@ -301,7 +314,8 @@ function Hub.Present(frame, key)
     Hub.lastPages = Hub.lastPages or {} Hub.lastPages[page.group.key] = key
     frame.hubPage, frame.embedded = key, true
     -- Embedded pages hide their own heading, so they start 24 px higher, right below the tabs.
-    frame:SetParent(Hub.root) frame:ClearAllPoints() frame:SetPoint("TOPLEFT", 174, -32)
+    frame:SetParent(Hub.root) frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", 174 + math.max(0, math.floor((CONTENT_WIDTH - frame:GetWidth()) / 2)), -32)
     if frame.closeButton then frame.closeButton:Hide() end
     -- The tab already names the page; the panel's own heading would repeat it.
     if frame.heading then frame.heading:Hide() end
@@ -318,18 +332,18 @@ function Hub.Present(frame, key)
     -- Hidden pages show no tabs; the page title names them.
     local pages = page.group.hidden and {page} or Hub.VisiblePages(page.group, key)
     local count = #pages
-    local width = (frame:GetWidth() - 20 - (count - 1) * 6) / count
+    local width = math.min(150, (CONTENT_WIDTH - 20 - (count - 1) * 6) / count)
     for index, button in ipairs(Hub.root.tabs) do
         local entry = pages[index]
         button:SetShown(entry ~= nil and count > 1)
         if entry then
-            button:SetWidth(width) button:ClearAllPoints() button:SetPoint("TOPLEFT", 184 + (index - 1) * (width + 6), -38)
+            button:SetWidth(width) button:ClearAllPoints() button:SetPoint("TOPLEFT", SIDEBAR + 16 + (index - 1) * (width + 6), -38)
             button:SetText(entry.label) button.selection:SetShown(entry.key == key)
             if button.textLabel then button.textLabel:SetTextColor(addon.UI.Theme.Color(entry.key == key and "heading" or "muted")) end
             button:SetScript("OnClick", function() Hub.Open(entry.key) end)
         end
     end
-    Hub.root.back:SetEnabled(#Hub.history > 0)
+    Hub.root.back:SetEnabled(#Hub.history > 0) Hub.root.back:SetAlpha(#Hub.history > 0 and 1 or .35)
     Hub.root.pageTitle:SetText(page.title or page.label)
     Hub.root:Show() frame:Show()
     if Hub.root.levelBar then Hub.root.levelBar:Update() end
@@ -366,7 +380,7 @@ function addon.ShowUXHelp(actions)
         help.hubPage = "help"
         help.body = addon.UI.CreateLabel(help, "GameFontHighlightSmall")
         help.body:SetPoint("TOPLEFT", 18, -50) help.body:SetPoint("TOPRIGHT", -18, -50)
-        help.body:SetJustifyH("LEFT") help.body:SetMaxLines(30) help.body:SetText(L.HubHelpBody)
+        help.body:SetJustifyH("LEFT") help.body:SetMaxLines(30) help.body:SetText(L.HubHelpBody .. "\n\n" .. L.HubNavigationHelp .. "\n" .. L.HubScaleHint)
         help.newsSection = Kit.Section(help) help.newsSection:SetWidth(564)
         help.news = addon.UI.CreateLabel(help, "GameFontHighlightSmall")
         help.news:SetWidth(560) help.news:SetJustifyH("LEFT") help.news:SetMaxLines(8)

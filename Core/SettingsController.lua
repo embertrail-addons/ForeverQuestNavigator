@@ -1,6 +1,8 @@
 local _, addon = ...
 local L = addon.L
 addon.SettingsController = {}
+-- Categories of the settings page in menu order ("basic" = the essentials); see CATEGORY below.
+addon.SettingsCategoryOrder = {"basic", "general", "window", "way", "advice", "hints", "group", "look"}
 
 function addon.SettingsController.Register(context)
     local settings = context.settings
@@ -22,15 +24,42 @@ function addon.SettingsController.Register(context)
     addon.SettingsController.catalog = catalog
     -- Essentials shown first; search and "Show all settings" reach every other option.
     local basic = { simpleNavigator = true, opacityPercent = true, fontPercent = true, toastNotices = true,
-        showQuestieOffers = true, showTargetMarks = true, language = true, theme = true }
+        showQuestieOffers = true, showTargetMarks = true, language = true, theme = true, zoneAdvice = true,
+        groupSync = true, showDirectionArrow = true, detailMode = true }
+    -- Category of each setting on the settings page and in the game's Options (subcategories).
+    -- Unlisted settings go to "general"; the order is addon.SettingsCategoryOrder.
+    local CATEGORY = {
+        language = "general", showUpdateNotes = "general", rememberNavigation = "general", toastNotices = "general",
+        minimapStatus = "general", questSounds = "general", simpleNavigator = "general",
+        detailMode = "window", navigatorView = "window", trackerWidth = "window", trackerMaxHeight = "window",
+        opacityPercent = "window", fontPercent = "window", acceptedRows = "window", offerRows = "window",
+        allowTrackerResize = "window", lockTrackerPosition = "window", compactBar = "window", adaptiveLayout = "window",
+        autoFade = "window", compactWhileMounted = "window", collapseQuestieTracker = "window", showQuestXP = "window",
+        iconLabels = "window", allGoals = "window", showQuestRewards = "window", showRewardComparison = "window",
+        difficultyWords = "window",
+        showDirectionArrow = "way", showScreenArrow = "way", minimapArrow = "way", lockNavigationPosition = "way",
+        showRouteMarkers = "way", showRouteLine = "way", showTravelTime = "way", showArrivalTime = "way",
+        quietNavigation = "way", quietInstances = "way", showTravelPreparation = "way",
+        showLevelHints = "advice", zoneAdvice = "advice", repeatablePolicy = "advice", safeRouteOrder = "advice",
+        showQuestieOffers = "advice", questieOfferRadius = "advice", useQuestieKillLocations = "advice",
+        bagWarning = "hints", leftoverItems = "hints", hearthHint = "hints", suppliesHint = "hints", cleanupHint = "hints",
+        logSpaceHint = "hints", upgradeHint = "hints", classQuestHint = "hints",
+        groupQuestHints = "group", groupSync = "group", showTargetMarks = "group", nameplateMarks = "group",
+        theme = "look", accentColor = "look", hubScale = "look", highContrast = "look", colorblindColors = "look",
+        reducedColors = "look", largeControls = "look",
+    }
+    addon.SettingsController.CATEGORY = CATEGORY
+    local Owner -- category or subcategory of the game's Options for a setting (set below)
     local logicKeys = {repeatablePolicy=true, showQuestieOffers=true, questieOfferRadius=true, useQuestieKillLocations=true,
         rememberNavigation=true}
     local ranges = { questieOfferRadius = {50, MAX_OFFER_RADIUS, 50}, opacityPercent = {0, 100, 5},
         fontPercent = {80, 140, 10}, acceptedRows = {2, 5, 1}, offerRows = {2, 5, 1},
         trackerMaxHeight = {360, 1000, 20}, trackerWidth = {330, 640, 10}, hubScale = {70, 130, 10} }
     local function RegisterSetting(owner, variable, key, db, kind, name, default)
+        owner = Owner and Owner(key) or owner
         local control = Settings.RegisterAddOnSetting(owner, variable, key, db, kind, name, default)
         local entry = { key = key, name = name, control = control, basic = basic[key], section = currentSection,
+            category = CATEGORY[key] or "general", owner = owner,
             effect = logicKeys[key] and "logic" or "view",
             kind = kind == Settings.VarType.Boolean and "boolean" or kind }
         if key == "language" then
@@ -50,17 +79,28 @@ function addon.SettingsController.Register(context)
     end
     local function Checkbox(owner, control, help)
         byControl[control].help = help
-        return Settings.CreateCheckbox(owner, control, help)
+        return Settings.CreateCheckbox(byControl[control].owner or owner, control, help)
     end
     local function Slider(owner, control, options, help)
         byControl[control].help = help
-        return Settings.CreateSlider(owner, control, options, help)
+        return Settings.CreateSlider(byControl[control].owner or owner, control, options, help)
     end
     local function Dropdown(owner, control, options, help)
         byControl[control].help = help
-        return Settings.CreateDropdown(owner, control, options, help)
+        return Settings.CreateDropdown(byControl[control].owner or owner, control, options, help)
     end
     local category = Settings.RegisterVerticalLayoutCategory("Forever Quest Navigator")
+    -- The game's Options show the same categories as the settings page: "general" on the main
+    -- page, the others as subcategories (standard controls only, see below).
+    local subcategories = {}
+    if Settings.RegisterVerticalLayoutSubcategory then
+        for _, id in ipairs(addon.SettingsCategoryOrder or {}) do
+            if id ~= "basic" and id ~= "general" then
+                subcategories[id] = Settings.RegisterVerticalLayoutSubcategory(category, L["SettingsCat_" .. id])
+            end
+        end
+    end
+    Owner = function(key) return subcategories[CATEGORY[key] or "general"] or category end
     -- Only standard controls go into the game's Options. Custom entries (section headers, buttons)
     -- were evaluated by the Options search with FQN's taint and made WoW block IsUserOAuthed()
     -- ("ADDON_ACTION_FORBIDDEN"). Their actions stay available in /fqn tools and as commands.

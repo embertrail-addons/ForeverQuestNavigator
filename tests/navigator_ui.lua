@@ -1045,11 +1045,11 @@ return function(test, equal, near, mockUI, loadAddon)
                 effect = "view", kind = "boolean", control = {SetValue = function() end}}
         end
         local window = addon.ShowQuickSettings(entries, settings, function() end)
-        equal(#window.rows, 8) equal(window.rows[1].help.text, "Help 1") equal(window.rows[8]:IsShown(), true)
+        equal(#window.rows, 11) equal(window.rows[1].help.text, "Help 1") equal(window.rows[11]:IsShown(), true)
         assert(window.placeholder:IsShown()) assert(window.pageLabel.text:find("12", 1, true))
         window.scripts.OnMouseWheel(window, -1)
         equal(window.rows[1].entry.key, "k2")
-        window:Scroll(50) equal(window.rows[1].entry.key, "k5") equal(window.next.enabled, false)
+        window:Scroll(50) equal(window.rows[1].entry.key, "k2") equal(window.next.enabled, false)
         window.search:SetText("Setting 1") window.search.scripts.OnTextChanged(window.search)
         equal(window.offset, 0) equal(window.placeholder:IsShown(), false)
     end)
