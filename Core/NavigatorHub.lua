@@ -200,6 +200,7 @@ function addon.NavigatorHub.Install(S, F)
             notes = F.ShowNotepad, feedback = F.ShowFeedback, automatic = F.ShowPlanning, zones = function() F.ShowZones() end,
             chains = function() F.ShowChains() end, notices = function() addon.ShowNotices() end,
             advice = function() F.ShowAdvicePage() end, road = function() F.ShowRoad() end,
+            perf = function() addon.ShowPerfPage() end,
             access = F.ShowAccessManager, detour = function() addon.OpenDetourTools() end,
             session = F.ShowSession, history = function() addon.ShowUndoHistory(addon.Undo) end,
             changes = function()

@@ -1518,6 +1518,13 @@ function addon.CreateQuestTracker(settings, actions, version)
         -- Zone goal after the log numbers.
         if value.goal then text = text .. "  ·  " .. addon.UI.Theme.Text("accent", value.goal) end
         if self.adviceText then text = text .. "  ·  " .. addon.UI.Theme.Text("xp", self.adviceText) end
+        local fraction = value.goalFraction
+        progressLine.goalTrack:SetShown(fraction ~= nil) progressLine.goalFill:SetShown(fraction ~= nil)
+        if fraction then
+            local width = progressLine:GetWidth()
+            if not width or width <= 0 then width = 300 end
+            progressLine.goalFill:SetWidth(math.max(1, width * math.max(0, math.min(1, fraction))))
+        end
         progressLine:SetText(text)
         UpdateHeight()
     end
@@ -1586,6 +1593,14 @@ function addon.CreateQuestTracker(settings, actions, version)
     progressLine:GetFontString():SetMaxLines(1)
     progressLine:SetHeight(18)
     progressLine:Hide()
+    -- Zone goal as a thin bar along the bottom of the progress line.
+    progressLine.goalTrack = progressLine:CreateTexture(nil, "BACKGROUND")
+    progressLine.goalTrack:SetPoint("BOTTOMLEFT", 0, 1) progressLine.goalTrack:SetPoint("BOTTOMRIGHT", 0, 1)
+    progressLine.goalTrack:SetHeight(2) addon.UI.Theme.Bind(progressLine.goalTrack, "separator", .6)
+    progressLine.goalFill = progressLine:CreateTexture(nil, "ARTWORK")
+    progressLine.goalFill:SetPoint("BOTTOMLEFT", 0, 1) progressLine.goalFill:SetHeight(2)
+    addon.UI.Theme.Bind(progressLine.goalFill, "accent", 1)
+    progressLine.goalTrack:Hide() progressLine.goalFill:Hide()
     addon.UI.BindTooltip(progressLine, function()
         local detail = L.QuestProgressHelp
         if progressData and progressData.unknown > 0 then

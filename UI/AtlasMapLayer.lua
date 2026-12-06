@@ -166,7 +166,9 @@ function Layer.Refresh()
     local level = addon.Client.Level()
     -- Nothing changed since the last pass (same map, zoom, data, filter, route): keep the badges.
     local canvas = shown and map.GetCanvas and map:GetCanvas()
-    local signature = tostring(mapID) .. ":" .. tostring(zones) .. ":" .. filter .. ":" .. tostring(level) .. ":"
+    local advice = Layer.advice and Layer.advice()
+    local adviceKey = advice and advice.switch and advice.here and advice.best and (advice.here.id .. ">" .. advice.best.zone.id) or "-"
+    local signature = adviceKey .. ":" .. tostring(mapID) .. ":" .. tostring(zones) .. ":" .. filter .. ":" .. tostring(level) .. ":"
         .. tostring(Layer.route) .. ":" .. tostring(canvas and canvas.GetScale and canvas:GetScale()) .. ":"
         .. tostring(canvas and canvas:GetWidth())
     if shown and signature == Layer.signature then return Layer.count or 0 end
@@ -196,6 +198,25 @@ function Layer.Refresh()
         end
     end
     for index = count + 1, #Layer.badges do Layer.badges[index]:Hide() end
+    -- Where next: a line from this zone to the recommended one when both are on this continent.
+    local drawn = false
+    if adviceKey ~= "-" and shown and Continent(mapID) and canvas and canvas.CreateLine then
+        local fromX, fromY = Layer.Center(advice.here.mapID, mapID)
+        local toX, toY = Layer.Center(advice.best.zone.mapID, mapID)
+        local width, height = canvas:GetWidth(), canvas:GetHeight()
+        if fromX and toX and width and width > 0 then
+            Layer.adviceLine = Layer.adviceLine or canvas:CreateLine(nil, "OVERLAY", nil, 6)
+            local line = Layer.adviceLine
+            local scale = 1 / ((canvas.GetScale and canvas:GetScale()) or 1)
+            if line.SetThickness then line:SetThickness(5 * math.max(.5, math.min(4, scale))) end
+            if line.SetColorTexture then local r, g, b = addon.UI.Theme.Color("accent") line:SetColorTexture(r, g, b, .8) end
+            line:SetStartPoint("TOPLEFT", canvas, fromX * width, -fromY * height)
+            line:SetEndPoint("TOPLEFT", canvas, toX * width, -toY * height)
+            line:Show()
+            drawn = true
+        end
+    end
+    if Layer.adviceLine and not drawn then Layer.adviceLine:Hide() end
     -- Zone map: one summary card.
     local zone
     if shown and filter ~= "off" and ZoneMap(mapID) then

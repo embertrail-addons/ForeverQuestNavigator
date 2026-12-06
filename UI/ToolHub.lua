@@ -39,7 +39,7 @@ function Hub.Configure(actions, options)
             Definition("notes", L.HubNotes, L.QuestNotepad), Definition("feedback", L.HubFeedback, L.FeedbackManager),
             Definition("access", L.HubAccess, L.AccessManager), Definition("share", L.HubShare, L.DisplayTransfer),
             Definition("commands", L.HubCommands, L.CommandMenuTitle), Definition("whatsnew", L.HubWhatsNew, L.WhatsNew),
-            Definition("history", L.HubChanges, L.ChangeHistory)}},
+            Definition("history", L.HubChanges, L.ChangeHistory), Definition("perf", L.PerformanceTitle, L.PerformanceTitle)}},
     }
     for _, group in ipairs(Hub.groups) do for _, page in ipairs(group.pages) do page.group = group Hub.pages[page.key] = page end end
     Hub.ready = true

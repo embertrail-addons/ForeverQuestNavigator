@@ -233,6 +233,14 @@ function addon.NavigatorAdvice.Install(S, F)
         if #fresh > 0 then addon.Notice(L.DungeonNewFit:format(addon.ZoneFacts.DescribeDungeons(fresh))) end
     end
 
+    -- The world map draws a line to the recommended zone (setting "Suggest better zones").
+    if addon.AtlasMapLayer then
+        addon.AtlasMapLayer.advice = function()
+            if S.settings.zoneAdvice == false then return nil end
+            return F.ZoneAdvice()
+        end
+    end
+
     -- /fqn where and the Zones section's "Where next" tab: the comparison as a page.
     function F.ShowAdvicePage()
         local runner = F.AtlasRunner()

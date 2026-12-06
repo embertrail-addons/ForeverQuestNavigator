@@ -120,6 +120,7 @@ UI\AtlasPage.lua
 UI\ChainsPage.lua
 UI\AdvicePage.lua
 UI\RoadPage.lua
+UI\PerfPage.lua
 UI\NoticesPage.lua
 UI\AtlasMapLayer.lua
 UI\AdjustmentsPage.lua
