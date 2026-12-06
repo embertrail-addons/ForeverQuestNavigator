@@ -80,6 +80,8 @@ local function Goals(db, id, zones, phase, mapID)
     end
     return goals, markers
 end
+-- Goals and target markers of any quest from Questie's database (also used to help group mates).
+Demo.Goals = Goals
 function Demo.Read(db, zones, phase, mapAPI, preset, xp)
     if not (db and db.Quest and db.Npc and db.Object and zones and mapAPI and mapAPI.GetMapWorldSize) then return end
     local records, mapID = {}, nil

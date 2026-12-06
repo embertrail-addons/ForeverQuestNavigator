@@ -121,3 +121,16 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] In a group: Where next lists a dungeon (tag "Dungeon", recommended level) but never as the zone to switch to.
 - [ ] Next up with ready turn-ins: the world map draws the turn-in round (when no outing is running).
 - [ ] Group with another FQN user: mates show "done" or "(now)" on shared quests; as leader the first outing shows the "share your route" notice.
+
+## Navi and helping group mates
+- [ ] Shown quest far away (> 800 yd) with a known flight master near you and one near the target: the arrow leads to the flight master first ("Flight master: <name>"), the status reads "To the flight master in X, fly to Y · about n min".
+- [ ] At the flight master the status says "Talk to the flight master: fly to Y"; the flight map names Y with minutes and Y's button has a glow (if the flight map has buttons).
+- [ ] After landing, the arrow points to the quest again. Second flight on the same route: the minutes match the real flight time.
+- [ ] Short ways or flights that save little: no flight master stop. Settings -> Way -> "Navi: use flights" off: never a flight master stop.
+- [ ] Hearthstone ready and the inn close to the target: status suggests the hearthstone (setting "Navi: use the hearthstone").
+- [ ] An unknown flight point on the way: one notice "Flight point X is on your way".
+- [ ] Removing the flight master stop by hand: no new stop for this quest; the next quest gets the navi again.
+- [ ] Group with an FQN mate who has a quest you lack: Main window -> Next -> Group (/fqn mates) lists it with the mate and live progress.
+- [ ] Click it: banner "You help Anna: ..." and the tips (kills count / let them loot / only they can use objects); the arrow leads to the nearest target; its mobs are marked on nameplates.
+- [ ] Mate finishes the quest or leaves: notice and the arrow goes back to your quests. "Stop helping" ends it too.
+- [ ] Section "You could take these too": click sends a share request; the mate sees "Share a quest" with a Share button, and Share uses the game's quest sharing.

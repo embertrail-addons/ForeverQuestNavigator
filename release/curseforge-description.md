@@ -53,7 +53,7 @@ Short notice cards at the top of the screen: quest ready to turn in, turn-ins ne
 
 *   Quests your group members also have get their own section in "Next up"; the navigator shows mates on your quest with their distance.
 *   **Share with group** offers a quest to party members; your tour order can be shared too, and members confirm before anything changes.
-*   **What is sent:** with "Share quest progress with my group" on (default), FQN sends your active quest IDs, objective counts (for example 3/5) and your current target quest to your own party or raid only, at most every 3 seconds and never during combat. Nothing is saved, and a member's data is dropped when they leave. With the setting off, FQN sends no addon messages.
+*   **What is sent:** with "Share quest progress with my group" on (default), FQN sends your active quest IDs, objective counts (for example 3/5) and your current target quest to your own party or raid only, at most every 3 seconds and never during combat. A click on a quest you could take too sends a share request (quest ID and that member's name). Nothing is saved, and a member's data is dropped when they leave. With the setting off, FQN sends no addon messages.
 
 ## Make it yours
 

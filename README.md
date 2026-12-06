@@ -146,7 +146,7 @@ Other tools include a zone overview, shared quest/item targets, ready turn-in pl
 
 ## Problems and screenshots
 
-Use `/fqn problem` for a copyable report with version, quest ID, target position and selected technical state. The report uses an allowlist and excludes character names, personal notes and saved access-route names. Review it before sharing. FQN sends nothing automatically; only group sync (on by default since 0.2.2, can be switched off) sends quest IDs and objective counts to your own party or raid. Include reproduction steps and a Lua error, if available, in a [GitHub issue](https://github.com/embertrail-addons/ForeverQuestNavigator/issues).
+Use `/fqn problem` for a copyable report with version, quest ID, target position and selected technical state. The report uses an allowlist and excludes character names, personal notes and saved access-route names. Review it before sharing. FQN sends nothing automatically; only group sync (on by default since 0.2.2, can be switched off) sends quest IDs and objective counts to your own party or raid; a request to share a quest (quest ID and that member's name) goes out only when you click it. Include reproduction steps and a Lua error, if available, in a [GitHub issue](https://github.com/embertrail-addons/ForeverQuestNavigator/issues).
 
 If Questie is not loaded, check its entry in the game's addon list and `/fqn status`. A missing UI, disabled addon, load error and a missing installation are different conditions.
 

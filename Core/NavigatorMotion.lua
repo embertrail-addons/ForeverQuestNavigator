@@ -25,6 +25,7 @@ function addon.NavigatorMotion.Install(S, F, shared)
         if flying ~= flight.active then
             flight.active = flying
             flight.questID = flying and S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id or nil
+            if F.NaviFlightChanged then F.NaviFlightChanged(flying) end
         end
         S.tracker:SetFlightView(flying, FlightStep(S.shownQuests and S.shownQuests[1]))
         local fighting = InCombatLockdown and InCombatLockdown() == true
@@ -77,9 +78,12 @@ function addon.NavigatorMotion.Install(S, F, shared)
             S.temporaryDetour = addon.TemporaryDetour.New(returnPoint.mapID, returnPoint.x, returnPoint.y, returnPoint.name)
             S.temporaryDetour.tourReturn = true
         end
+        -- Helping a mate or the navi (flight master first) may set the stop the arrow leads to.
+        if F.HelpUpdate then F.HelpUpdate() end
+        if F.NaviUpdate then F.NaviUpdate() end
         if S.temporaryDetour then
             S.detourMeasurement = addon.TemporaryDetour.Measure(C_Map, S.temporaryDetour)
-            if S.detourMeasurement and S.detourMeasurement.yards <= 12 and not S.temporaryDetour.excursion and not flight.active and not (IsInInstance and IsInInstance()) then
+            if S.detourMeasurement and S.detourMeasurement.yards <= 12 and not S.temporaryDetour.excursion and not S.temporaryDetour.navi and not S.temporaryDetour.helping and not flight.active and not (IsInInstance and IsInInstance()) then
                 if S.temporaryDetour.tourReturn and S.workspace then S.workspace:Arrived() end
                 S.temporaryDetour, S.detourMeasurement = nil, nil
                 S.tracker:SetDetour(nil)
@@ -119,9 +123,13 @@ function addon.NavigatorMotion.Install(S, F, shared)
         if S.temporaryDetour then
             arrived = false
             status = flight.active and L.FlightGeneric or inInstance and L.NavigationInstance or not S.detourMeasurement and L.NavigationUnknown
-                or S.temporaryDetour.tourReturn and L.ReturnJourney
+                or S.temporaryDetour.status or S.temporaryDetour.tourReturn and L.ReturnJourney
                 or S.temporaryDetour.excursion and (L.ExcursionCurrent .. ": " .. S.temporaryDetour.name) or L.DetourActive
         end
+        -- Navi without a stop (hearthstone first): the way to take replaces the plain status.
+        local navi = S.insights.navi
+        if not S.temporaryDetour and not arrived and not working and not flight.active and navi and navi.status
+            and navi.questID == (active and active.id) then status = navi.status end
         if arrived or working or inInstance or flight.active then right, forward = nil, nil end
         if S.navigationSnapshot then S.navigationSnapshot.arrived, S.navigationSnapshot.flying = arrived or working, flight.active end
         S.tracker:SetJourneyPhase(flight.active and "flight" or active and active.readyToTurnIn and "turnIn" or (arrived or working) and "work" or "travel")

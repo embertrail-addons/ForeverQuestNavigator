@@ -43,6 +43,7 @@ local function FindParentMap(mapAPI, parentID, wantedType)
         parentID = parent.parentMapID
     end
 end
+QuestLocation.FindParentMap = FindParentMap
 
 local function GetTargetMaps(mapAPI, mapType, mapInfo, localMaps, acrossZones)
     if not (acrossZones and mapInfo.mapType == mapType.Zone and mapAPI.GetMapChildrenInfo

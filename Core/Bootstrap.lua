@@ -578,6 +578,8 @@ addon.NavigatorHub.Install(S, F)
 addon.NavigatorAdvice.Install(S, F)
 addon.NavigatorComfort.Install(S, F)
 addon.NavigatorLog.Install(S, F)
+addon.NavigatorNavi.Install(S, F)
+addon.NavigatorHelp.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({
@@ -953,7 +955,8 @@ addon.EventController.Bind(events, {
     taxi = function(event)
         addon.NoticeQueue.Pump()
         if event == "TAXIMAP_OPENED" then flight.taxiMapOpen = true end
-        if event == "TAXIMAP_CLOSED" or event == "PLAYER_ENTERING_WORLD" then flight.taxiMapOpen = false end
+        if event == "TAXIMAP_CLOSED" or event == "PLAYER_ENTERING_WORLD" then flight.taxiMapOpen = false F.NaviTaxiClosed() end
+        if event == "TAXIMAP_OPENED" then F.NaviTaxiOpened() end
         if flight.taxiMapOpen and (event == "TAXIMAP_OPENED" or event == "TAXI_NODE_STATUS_CHANGED") then
             ConfirmFlightPoints()
         end
@@ -975,6 +978,7 @@ addon.EventController.Bind(events, {
     addonMessage = function(prefix, text, _, sender)
         if prefix ~= addon.GroupSync.PREFIX or not (S.settings and S.settings.groupSync) then return end
         local name = Ambiguate and type(sender) == "string" and Ambiguate(sender, "none") or sender
+        if type(text) == "string" and text:sub(1, 3) == "H1|" then F.ReceiveAsk(name, text) return end
         if type(text) == "string" and text:sub(1, 3) == "T1|" then
             local stops = F.GroupMembers()[name] and addon.GroupSync.DecodeTour(text)
             if stops then addon.NoticeQueue.Push("tourOffer", 35, function() return addon.ShowTourOffer(name, stops, F.AdoptTour) end) end

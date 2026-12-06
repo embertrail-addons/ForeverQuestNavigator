@@ -43,7 +43,7 @@ function addon.SettingsController.Register(context)
         showLevelHints = "advice", zoneAdvice = "advice", repeatablePolicy = "advice", safeRouteOrder = "advice",
         showQuestieOffers = "advice", questieOfferRadius = "advice", useQuestieKillLocations = "advice",
         bagWarning = "hints", leftoverItems = "hints", hearthHint = "hints", suppliesHint = "hints", cleanupHint = "hints",
-        logSpaceHint = "hints", upgradeHint = "hints", classQuestHint = "hints",
+        logSpaceHint = "hints", upgradeHint = "hints", classQuestHint = "hints", naviFlights = "way", naviHearth = "way",
         groupQuestHints = "group", groupSync = "group", showTargetMarks = "group", nameplateMarks = "group",
         theme = "look", accentColor = "look", hubScale = "look", highContrast = "look", colorblindColors = "look",
         reducedColors = "look", largeControls = "look",
@@ -300,6 +300,13 @@ function addon.SettingsController.Register(context)
     local classQuests = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_CLASS_QUEST_HINT", "classQuestHint", settings,
         Settings.VarType.Boolean, L.ClassQuestHint, true)
     Checkbox(category, classQuests, L.ClassQuestHintHelp)
+    local naviFlights = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_NAVI_FLIGHTS", "naviFlights", settings,
+        Settings.VarType.Boolean, L.NaviFlights, true)
+    naviFlights:SetValueChangedCallback(ScheduleRefresh)
+    Checkbox(category, naviFlights, L.NaviFlightsHelp)
+    local naviHearth = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_NAVI_HEARTH", "naviHearth", settings,
+        Settings.VarType.Boolean, L.NaviHearthSetting, true)
+    Checkbox(category, naviHearth, L.NaviHearthSettingHelp)
     local minimapStatus = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_MINIMAP_STATUS", "minimapStatus", settings,
         Settings.VarType.Boolean, L.MinimapStatus, false)
     minimapStatus:SetValueChangedCallback(function(_, value) if not value and addon.MinimapStatus then addon.MinimapStatus.Set(nil) end ScheduleRefresh() end)

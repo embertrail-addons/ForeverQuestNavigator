@@ -703,6 +703,10 @@ function addon.NavigatorPlanning.Install(S, F)
                 return true
             end,
             cancel = function()
+                -- Removing the navi stop turns the navi off for this quest; removing the help stop ends helping.
+                local detour = S.temporaryDetour
+                if detour and detour.navi then S.insights.naviOff = S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id end
+                if detour and detour.helping and F.StopHelp then F.StopHelp() end
                 if S.temporaryDetour and S.temporaryDetour.tourReturn and S.workspace then S.workspace.plan.running = false S.workspace:Save() end
                 S.temporaryDetour, S.detourMeasurement = nil, nil
                 S.tracker:SetDetour(nil) F.ScheduleRefresh() F.UpdateDirection()

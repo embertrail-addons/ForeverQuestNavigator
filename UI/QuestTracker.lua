@@ -1317,7 +1317,8 @@ function addon.CreateQuestTracker(settings, actions, version)
         local separate = settings.showDirectionArrow ~= false and (settings.displayMode == "arrow" or (frame:IsVisible() and settings.showScreenArrow))
         local hasQuest = activeCheckbox.quest ~= nil or self.detour ~= nil
         if self.detour then
-            navigation.title:SetText(self.detour.excursion and L.ExcursionTitle or self.detour.tourReturn and L.ReturnPoint or L.TemporaryDetour)
+            navigation.title:SetText(self.detour.excursion and L.ExcursionTitle or self.detour.tourReturn and L.ReturnPoint
+                or self.detour.navi and L.NaviTitle or self.detour.helping and L.HelpTitle or L.TemporaryDetour)
             navigation.goal:SetText(self.detour.name)
             navigation.distance:SetText(FormatDistance(self.detourMeasurement))
         elseif quest then navigation.title:SetText(FormatQuestTitle(quest))

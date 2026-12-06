@@ -100,6 +100,14 @@ function addon.NavigatorGroup.Install(S, F, shared)
                     for _, name in ipairs(names) do extra.shared[name] = extra.shared[name] or member end
                 end
             end
+            -- The quest you help a mate with: its mobs are marked too.
+            local helping = S.insights.helping
+            if helping then
+                S.insights.mateMobs = S.insights.mateMobs or {}
+                local names = S.insights.mateMobs[helping.id] or integration.QuestMobNames(helping.id)
+                S.insights.mateMobs[helping.id] = names
+                for _, name in ipairs(names) do extra.shared[name] = helping.member end
+            end
         end
         local entries = addon.TargetMarks.Collect({
             quests = S.eligibleQuests, shownID = shown and shown.id,

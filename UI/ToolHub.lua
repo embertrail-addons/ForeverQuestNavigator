@@ -26,7 +26,8 @@ function Hub.Configure(actions, options)
     -- live in a hidden group without tabs.
     Hub.groups = {
         {key = "next", label = L.HubNext, pages = {Definition("next", L.HubNow, L.NextUpTitle),
-            Definition("finder", L.HubAllQuests, L.QuestWorkspace), Definition("log", L.HubLog, L.LogTitle)}},
+            Definition("finder", L.HubAllQuests, L.QuestWorkspace), Definition("log", L.HubLog, L.LogTitle),
+            Definition("mates", L.HubMates, L.MatesTitle)}},
         {key = "atlas", label = L.HubAtlas, pages = {Definition("zones", L.HubAtlas, L.AtlasTitle),
             Definition("advice", L.HubAdvice, L.AdviceTitle), Definition("road", L.HubRoad, L.RoadTitle),
             Definition("chains", L.HubChains, L.ChainsTitle)}},

@@ -95,6 +95,8 @@ Core\ZoneAtlas.lua
 Core\ZoneAdvice.lua
 Core\ZoneFacts.lua
 Core\QuestShare.lua
+Core\RoutePlanner.lua
+Core\GroupHelp.lua
 Core\Milestones.lua
 Core\Integrations.lua
 Core\DemoData.lua
@@ -126,6 +128,7 @@ UI\ChainsPage.lua
 UI\AdvicePage.lua
 UI\RoadPage.lua
 UI\LogPage.lua
+UI\MatesPage.lua
 UI\PerfPage.lua
 UI\NoticesPage.lua
 UI\AtlasMapLayer.lua
@@ -183,4 +186,6 @@ Core\NavigatorMotion.lua
 Core\NavigatorAdvice.lua
 Core\RefreshPipeline.lua
 Core\NavigatorComfort.lua
+Core\NavigatorNavi.lua
+Core\NavigatorHelp.lua
 Core\Bootstrap.lua

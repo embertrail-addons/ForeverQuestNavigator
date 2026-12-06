@@ -58,3 +58,26 @@ function addon.ShowTourOffer(sender, stops, adopt)
     offer:Show()
     return offer
 end
+
+local ask
+-- A group mate asks you to share a quest. Nothing happens until you click Share.
+function addon.ShowShareAsk(sender, title, share)
+    if not ask then
+        ask = addon.UI.CreateUtilityPanel(420, 170, L.ShareAskTitle, {hub = false})
+        ask.body = addon.UI.CreateLabel(ask, "GameFontHighlightSmall")
+        ask.body:SetPoint("TOPLEFT", 16, -44) ask.body:SetPoint("TOPRIGHT", -16, -44)
+        ask.body:SetJustifyH("LEFT") ask.body:SetMaxLines(4)
+        ask.share = addon.UI.CreateUtilityButton(ask, L.ShareAskButton, 186, function()
+            local action = ask.action
+            ask:Hide()
+            if action then action() end
+        end)
+        ask.share:SetPoint("BOTTOMLEFT", 16, 14)
+        ask.decline = addon.UI.CreateUtilityButton(ask, L.TourOfferDecline, 186, function() ask:Hide() end)
+        ask.decline:SetPoint("BOTTOMRIGHT", -16, 14)
+    end
+    ask.action = share
+    ask.body:SetText(L.ShareAskText:format(tostring(sender), tostring(title)))
+    ask:Show()
+    return ask
+end
