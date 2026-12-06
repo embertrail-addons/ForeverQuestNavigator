@@ -4,7 +4,7 @@ local L = addon.L
 -- with its mean and maximum time and a bar relative to the slowest. Measuring starts with
 -- the page (or /fqn perf on) and costs a little itself.
 local Kit = addon.UI.Kit
-local WIDTH, HEIGHT, TOP = 600, 560, 44
+local WIDTH, HEIGHT = 600, 560
 local ROWS = 18
 local page
 
@@ -21,20 +21,8 @@ function addon.PerfRows(sections)
 end
 
 local function Create()
-    local frame = addon.UI.CreateWindow(WIDTH, HEIGHT, L.PerformanceTitle)
-    frame.hubPage = "perf"
-    frame.summary = addon.UI.CreateLabel(frame, "GameFontDisableSmall")
-    frame.summary:SetPoint("TOPLEFT", 18, -TOP) frame.summary:SetPoint("TOPRIGHT", -18, -TOP)
-    frame.summary:SetJustifyH("LEFT") frame.summary:SetMaxLines(2)
-    frame.section = Kit.Section(frame)
-    frame.section:SetPoint("TOPLEFT", 16, -(TOP + 30)) frame.section:SetWidth(WIDTH - 32)
-    frame.rows = {}
-    for index = 1, ROWS do
-        local row = Kit.Row(frame)
-        row:SetPoint("TOPLEFT", 16, -(TOP + 30 + Kit.SECTION_HEIGHT + 2 + (index - 1) * Kit.ROW_HEIGHT))
-        row:SetWidth(WIDTH - 32)
-        frame.rows[index] = row
-    end
+    local frame = addon.UI.ListPage({key = "perf", title = L.PerformanceTitle, width = WIDTH, height = HEIGHT, rows = ROWS, banner = false})
+    frame.summary = frame.help
     frame.copy = Kit.Button(frame, L.PerfCopy, 170, function()
         addon.ShowTextWindow("performance", addon.Performance:Report(), L.PerformanceTitle, L.PerformanceHelp)
     end)
@@ -53,7 +41,6 @@ local function Create()
         end
     end
     addon.UI.RefreshWhileShown(frame, 1)
-    frame:HookScript("OnShow", function(self) self:Refresh() end)
     return frame
 end
 

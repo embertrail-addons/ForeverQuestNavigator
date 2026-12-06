@@ -2,8 +2,7 @@ local _, addon = ...
 local L = addon.L
 -- "Road to 60" tab of the Zones section: your way to the level cap in blocks of four
 -- levels, with the zones and dungeons for each block and hours at your XP rate.
-local Kit = addon.UI.Kit
-local WIDTH, HEIGHT, TOP = 600, 560, 44
+local WIDTH, HEIGHT = 600, 560
 local ROWS = 9
 local page
 
@@ -22,30 +21,8 @@ function addon.RoadRow(block)
 end
 
 local function Create()
-    local frame = addon.UI.CreateWindow(WIDTH, HEIGHT, L.RoadTitle)
-    frame.hubPage = "road"
-    local banner = CreateFrame("Frame", nil, frame)
-    banner:SetPoint("TOPLEFT", 16, -TOP) banner:SetSize(WIDTH - 32, 28)
-    Kit.Outline(banner, "accent")
-    banner.label = addon.UI.CreateLabel(banner, "GameFontNormal")
-    banner.label:SetPoint("LEFT", 10, 0) banner.label:SetPoint("RIGHT", -10, 0) banner.label:SetJustifyH("LEFT")
-    addon.UI.Theme.Bind(banner.label, "accent", nil, "text")
-    frame.banner = banner
-    frame.help = addon.UI.CreateLabel(frame, "GameFontDisableSmall")
-    frame.help:SetPoint("TOPLEFT", 18, -(TOP + 36)) frame.help:SetPoint("TOPRIGHT", -18, -(TOP + 36))
-    frame.help:SetJustifyH("LEFT") frame.help:SetMaxLines(2)
-    frame.section = Kit.Section(frame)
-    frame.section:SetPoint("TOPLEFT", 16, -(TOP + 64)) frame.section:SetWidth(WIDTH - 32)
-    frame.rows = {}
-    for index = 1, ROWS do
-        local row = Kit.Row(frame)
-        row:SetPoint("TOPLEFT", 16, -(TOP + 64 + Kit.SECTION_HEIGHT + 2 + (index - 1) * Kit.ROW_HEIGHT))
-        row:SetWidth(WIDTH - 32)
-        row:SetScript("OnClick", function(self)
-            if self.data and self.data.zone and frame.actions and frame.actions.zone then frame.actions.zone(self.data.zone) end
-        end)
-        frame.rows[index] = row
-    end
+    local frame = addon.UI.ListPage({key = "road", title = L.RoadTitle, width = WIDTH, height = HEIGHT, rows = ROWS,
+        click = function(page, data) if data.zone and page.actions and page.actions.zone then page.actions.zone(data.zone) end end})
     function frame:Refresh()
         local input = self.source and self.source() or {}
         local road = input.road
@@ -68,7 +45,6 @@ local function Create()
         end
     end
     addon.UI.RefreshWhileShown(frame, 5)
-    frame:HookScript("OnShow", function(self) self:Refresh() end)
     return frame
 end
 

@@ -116,6 +116,7 @@ UI\CoachMarks.lua
 UI\Diagnostics.lua
 UI\ManagementWindows.lua
 UI\ToolHub.lua
+UI\ListPage.lua
 UI\NextUpPage.lua
 UI\SearchPage.lua
 UI\AtlasPage.lua
