@@ -2,7 +2,9 @@
 
 FQN helps you choose and navigate outdoor quests in World of Warcraft Forever. It compares known distance, level suitability, possible XP and supported follow-ups, including targets across zone borders.
 
-**Current release: 0.6.0.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+**Current release: 0.7.0.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+
+0.7.0 shows the objective you just made progress on and keeps all objectives in combat, learns spawn spots and respawn times, warns of crowded camps, plans your play time (`/fqn time`), suggests a quest in the zone you fly to right at take-off, adds a group route and waiting hints, arrow styles and colours, quiet views per situation and an edge bar. [0.7.0 changes](release/curseforge-changelog-0.7.0.md).
 
 0.6.0 guides you like a navigation system (via the nearest flight master or your hearthstone when that is faster, with learned flight times), helps group mates with quests you do not have (Next up → Group, with a request to share), adds the road to level 60, travel times and your group in Where next, locked quests, the turn-in round on the world map, a quest log page and a calmer main window with setting categories. [0.6.0 changes](release/curseforge-changelog-0.6.0.md).
 
