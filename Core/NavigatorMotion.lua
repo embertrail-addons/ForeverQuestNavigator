@@ -197,6 +197,14 @@ function addon.NavigatorMotion.Install(S, F, shared)
         if S.measurableQuestIDs and not S.refreshPending then
             S.movementState = {point = origin, phase = phase, deadline = deadline}
             local performanceStart = addon.Performance:Begin()
+            -- Note which objective of the shown quest just made progress, so the navigator
+            -- follows the mobs you are actually killing.
+            S.insights.objectiveProgress = S.insights.objectiveProgress or {}
+            local watched = S.shownQuests and S.shownQuests[1]
+            for _, questID in pairs({watched and watched.id or false, S.combatQuestID or false}) do
+                if questID then addon.QuestLocation.ObserveProgress(S.insights.objectiveProgress, questID,
+                    C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(questID), F.SessionTime()) end
+            end
             local snapshot = addon.NavigationController.Compute({
                 mapAPI = C_Map, mapType = Enum and Enum.UIMapType, questAPI = C_QuestLog,
                 playerLevel = addon.Client.Level(), questieReady = integration.IsReady(),
@@ -215,6 +223,7 @@ function addon.NavigatorMotion.Install(S, F, shared)
                 distanceMaps = S.distanceMaps,
                 previousObjectives = S.previousObjectives,
                 objectiveLock = S.objectiveLock,
+                progressedObjectives = addon.QuestLocation.ProgressedObjectives(S.insights.objectiveProgress, F.SessionTime()),
                 avoidedObjectives = S.avoidedObjectives,
                 eligibleQuests = S.eligibleQuests,
                 savedAccessPoints = S.savedAccessPoints,

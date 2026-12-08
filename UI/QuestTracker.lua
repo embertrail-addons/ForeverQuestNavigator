@@ -150,6 +150,8 @@ function addon.CreateQuestTracker(settings, actions, version)
     local mountedDismissed = false
     local instanceMode = false
     local function IsQuiet() return flightMode or combatMode or instanceMode or mountedMode end
+    -- In combat every open objective stays: the mob you kill may belong to another one.
+    local function QuietGoals() return flightMode or instanceMode or mountedMode end
     local function IsNarrow() return settings.adaptiveLayout ~= false and frame:GetWidth() / ((settings.fontPercent or 100) / 100) < 340 end
     local function IsCompact() return settings.simpleNavigator or settings.detailMode == "compact" or IsQuiet() or IsNarrow() end
     local function FormatDistance(value) return addon.UI.FormatDistance(value, IsNarrow()) end
@@ -522,8 +524,9 @@ function addon.CreateQuestTracker(settings, actions, version)
             detailsBottom = detailsBottom + objective:GetStringHeight() + 3
         end
         -- allGoals (default on) lists every open objective without a "more objectives" toggle.
+        local quietGoals = QuietGoals()
         local compactGoals = (IsCompact() or settings.collapsed or settings.navigatorView == "goal")
-            and not (settings.allGoals ~= false and not IsQuiet())
+            and not (settings.allGoals ~= false and not quietGoals)
         local hiddenGoals = 0
         finishedToggle:SetShown(finishedCount > 0 and not IsQuiet())
         if finishedCount > 0 then
@@ -543,7 +546,7 @@ function addon.CreateQuestTracker(settings, actions, version)
             if compactGoals and not focus and unfinished then hiddenGoals = hiddenGoals + 1 end
             row:SetShown((row.goal ~= nil and (not row.goal.finished and not row.goal.avoided or finishedExpanded == true)
                 and (not compactGoals or focus or expandedGoals or ((row.goal.finished or row.goal.avoided) and finishedExpanded))
-                and (not IsQuiet() or focus)) == true)
+                and (not quietGoals or focus)) == true)
             if row:IsShown() then
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT", 14, -detailsBottom)

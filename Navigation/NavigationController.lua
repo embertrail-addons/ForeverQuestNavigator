@@ -43,7 +43,7 @@ function addon.NavigationController.Compute(input)
     local t_measure = addon.Performance:Begin()
     local measurements, objectiveDistances
     measurements, objectiveDistances = addon.QuestLocation.MeasureQuests(input.mapAPI, questMarkers, measurableQuestIDs,
-        distanceMaps, previousObjectives, objectiveLock, avoidedObjectives)
+        distanceMaps, previousObjectives, objectiveLock, avoidedObjectives, input.progressedObjectives)
     -- Nearest point of each quest before camp choice (for skipping distant spawn-area checks).
     local nearestYards = {}
     for id, measured in pairs(measurements) do nearestYards[id] = measured.yards end

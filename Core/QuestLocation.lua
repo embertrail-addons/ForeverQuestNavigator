@@ -324,6 +324,39 @@ function QuestLocation.GetFlightPlan(mapAPI, target, context)
 end
 
 local OBJECTIVE_SWITCH_MARGIN = 25
+-- An objective that just made progress (you killed one of its mobs) stays the target while it is
+-- at most this much farther than the nearest one, for PROGRESS_WINDOW seconds.
+local PROGRESS_MARGIN, PROGRESS_WINDOW = 150, 120
+QuestLocation.PROGRESS_MARGIN, QuestLocation.PROGRESS_WINDOW = PROGRESS_MARGIN, PROGRESS_WINDOW
+
+-- Remembers the objective counts of a quest and notes the objective whose count went up.
+-- store = {counts = {[questID] = {index = count}}, recent = {[questID] = {index, at}}}.
+function QuestLocation.ObserveProgress(store, questID, objectives, now)
+    if not (store and questID and type(objectives) == "table") then return end
+    store.counts, store.recent = store.counts or {}, store.recent or {}
+    local before, counts, progressed = store.counts[questID], {}, nil
+    for index, goal in ipairs(objectives) do
+        local have = type(goal) == "table" and type(goal.numFulfilled) == "number" and goal.numFulfilled or nil
+        counts[index] = have
+        local was = before and before[index]
+        if have and was and have > was and not goal.finished then progressed = index end
+    end
+    store.counts[questID] = counts
+    if progressed then store.recent[questID] = {index = progressed, at = now or 0} end
+    local recent = store.recent[questID]
+    local goal = recent and objectives[recent.index]
+    if recent and (not goal or goal.finished) then store.recent[questID] = nil end
+    return progressed
+end
+
+-- Objective index per quest that made progress within the window (old entries are dropped).
+function QuestLocation.ProgressedObjectives(store, now)
+    local result = {}
+    for questID, entry in pairs(store and store.recent or {}) do
+        if (now or 0) - entry.at <= PROGRESS_WINDOW then result[questID] = entry.index else store.recent[questID] = nil end
+    end
+    return result
+end
 
 local function BuildMeasurement(target)
     local distance = math.sqrt(target.squared)
@@ -334,7 +367,7 @@ local function BuildMeasurement(target)
     return measurement
 end
 
-function QuestLocation.MeasureQuests(mapAPI, markersByQuest, questIDs, localMaps, previousObjectives, objectiveLock, avoidedObjectives)
+function QuestLocation.MeasureQuests(mapAPI, markersByQuest, questIDs, localMaps, previousObjectives, objectiveLock, avoidedObjectives, progressed)
     local measurements, objectiveDistances = {}, {}
     if not (mapAPI and mapAPI.GetPlayerMapPosition and mapAPI.GetMapWorldSize) then
         return measurements, objectiveDistances
@@ -385,8 +418,12 @@ function QuestLocation.MeasureQuests(mapAPI, markersByQuest, questIDs, localMaps
             local previous = not avoided[previousIndex] and objectives[previousIndex]
             local locked = objectiveLock and objectiveLock.questID == questID and not avoided[objectiveLock.index]
                 and objectives[objectiveLock.index]
+            local progressedIndex = progressed and progressed[questID]
+            local recent = progressedIndex and not avoided[progressedIndex] and objectives[progressedIndex]
             if locked then
                 closest = locked
+            elseif recent and math.sqrt(recent.squared) <= math.sqrt(closest.squared) + PROGRESS_MARGIN then
+                closest = recent
             elseif previous and math.sqrt(previous.squared) <= math.sqrt(closest.squared) + OBJECTIVE_SWITCH_MARGIN then
                 closest = previous
             end

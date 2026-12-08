@@ -464,6 +464,37 @@ return function(test, equal, near, loadAddon, addon)
         equal(measurements[2].east, nil)
     end)
 
+    test("The objective you just made progress on stays the target while it is not much farther", function()
+        local Q = addon.QuestLocation
+        local store = {}
+        local goals = {{numFulfilled = 0, numRequired = 5}, {numFulfilled = 0, numRequired = 5}}
+        equal(Q.ObserveProgress(store, 7, goals, 0), nil)
+        goals[2].numFulfilled = 1
+        equal(Q.ObserveProgress(store, 7, goals, 10), 2)
+        equal(Q.ProgressedObjectives(store, 20)[7], 2)
+        equal(Q.ObserveProgress(store, 7, goals, 30), nil) equal(Q.ProgressedObjectives(store, 30)[7], 2)
+        -- Old progress expires.
+        equal(Q.ProgressedObjectives(store, 10 + Q.PROGRESS_WINDOW + 1)[7], nil)
+        -- A finished objective is no longer preferred.
+        goals[2].numFulfilled = 2 Q.ObserveProgress(store, 7, goals, 200)
+        goals[2].numFulfilled, goals[2].finished = 5, true Q.ObserveProgress(store, 7, goals, 210)
+        equal(Q.ProgressedObjectives(store, 210)[7], nil)
+        equal(Q.ObserveProgress(store, 7, nil, 0), nil)
+        -- Grunts (objective 1) 100 yards away, hunters (objective 2) 200 yards away.
+        local api = {
+            GetPlayerMapPosition = function() return {x = .01, y = .5} end,
+            GetMapWorldSize = function() return 1000, 1000 end,
+        }
+        local markers = {[7] = {{mapID = 1, x = .11, y = .5, objectiveIndex = 1}, {mapID = 1, x = .21, y = .5, objectiveIndex = 2},
+            {mapID = 1, x = .51, y = .5, objectiveIndex = 3}}}
+        equal(Q.MeasureQuests(api, markers, {7})[7].marker.objectiveIndex, 1)
+        equal(Q.MeasureQuests(api, markers, {7}, nil, nil, nil, nil, {[7] = 2})[7].marker.objectiveIndex, 2)
+        -- Much farther away: the nearest objective wins again.
+        equal(Q.MeasureQuests(api, markers, {7}, nil, nil, nil, nil, {[7] = 3})[7].marker.objectiveIndex, 1)
+        -- A chosen objective (lock) still wins.
+        equal(Q.MeasureQuests(api, markers, {7}, nil, nil, {questID = 7, index = 3}, nil, {[7] = 2})[7].marker.objectiveIndex, 3)
+    end)
+
     test("Direction rotates with the character and handles unavailable facing", function()
         local east = { east = 1, north = 0 }
         local right, forward = addon.QuestLocation.GetRelativeDirection(east, 0)
