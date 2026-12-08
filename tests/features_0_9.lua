@@ -162,6 +162,58 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(ok, false) assert(tostring(problem):find("overlap", 1, true))
     end)
 
+    test("Landing pick: the quest you flew for wins in its zone, otherwise the best quest of the landing zone", function()
+        local ui = Load()
+        local Choose = ui.LandingPick.Choose
+        local ranked = {{id = 1, zones = {[10] = true}}, {id = 2, zones = {[20] = true}}, {id = 3, zones = {[20] = true}}}
+        equal(Choose({zone = 20, previousZones = {[10] = true}, ranked = ranked}), 2)
+        equal(Choose({zone = 10, previousZones = {[10] = true}, ranked = ranked}), "stay")
+        equal(Choose({zone = 30, previousZones = {[10] = true}, ranked = ranked}), "none")
+        equal(Choose({zone = 20, ranked = ranked}), 2)
+        equal(Choose({ranked = ranked}), nil)
+    end)
+
+    test("Landing wiring: after a flight to another zone its best quest is shown with a notice", function()
+        local ui, env = Load()
+        local now = 1000
+        env._G = env
+        env.ForeverQuestNavigatorDB = {}
+        env.Enum = {UIMapType = {Zone = 3}}
+        env.C_Map = {GetBestMapForUnit = function() return 20 end, GetPlayerMapPosition = function() return {x = .5, y = .5} end,
+            GetMapWorldSize = function() return 1000, 1000 end,
+            GetMapInfo = function(mapID) return {mapType = 3, parentMapID = 0, name = mapID == 20 and "Tanaris" or "Barrens"} end}
+        local notices = {}
+        ui.Notice = function(text) notices[#notices + 1] = text end
+        local barrens, tanaris = {id = 1, title = "Raptors"}, {id = 2, title = "Pirates"}
+        local S = {flight = {active = false}, settings = {}, insights = {}, playerZoneID = 20,
+            questMarkers = {[2] = {{mapID = 20, x = .4, y = .4}}}, questMeasurements = {[1] = {marker = {mapID = 10}}}}
+        local F = {SessionTime = function() return now end, ScheduleRefresh = function() end}
+        ui.NavigatorField.Install(S, F)
+        F.FieldLanded(true, nil) equal(S.insights.field.landed, nil)
+        F.FieldLanded(false, 1)
+        F.FieldLanding({barrens, tanaris})
+        equal(S.insights.landingPick.id, 2)
+        equal(notices[1], ui.L.LandedSuggest:format("Tanaris", "Pirates"))
+        -- Only once per landing; the pick ends when the quest is done or you leave the zone.
+        F.FieldLanding({barrens, tanaris}) equal(#notices, 1) equal(S.insights.landingPick.id, 2)
+        F.FieldLanding({barrens, {id = 2, readyToTurnIn = true}}) equal(S.insights.landingPick, nil)
+        -- Landed where the quest you flew for is: nothing changes.
+        S.questMeasurements[1].marker.mapID = 20
+        F.FieldLanded(false, 1) F.FieldLanding({barrens, tanaris})
+        equal(S.insights.landingPick, nil) equal(#notices, 1)
+        -- No accepted quest here: hint at the offers; a manual choice is left alone.
+        S.questMeasurements, S.questMarkers = {}, {}
+        F.FieldLanded(false, 1) F.FieldLanding({barrens})
+        equal(notices[2], ui.L.LandedNoQuest:format("Tanaris"))
+        S.manualQuestID = 1 S.questMarkers = {[2] = {{mapID = 20}}}
+        F.FieldLanded(false, 1) F.FieldLanding({barrens, tanaris})
+        equal(S.insights.landingPick, nil) equal(#notices, 2)
+        -- Too late: the landing is forgotten after a while.
+        S.manualQuestID = nil
+        F.FieldLanded(false, 1) now = now + 60 F.FieldLanding({barrens, tanaris})
+        equal(S.insights.landingPick, nil) equal(S.insights.field.landed, nil)
+    end)
+
     test("Field wiring: progress is remembered, the time plan and waiting show in the status, colours follow", function()
         local ui, env = Load()
         local now = 1000

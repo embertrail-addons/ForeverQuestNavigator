@@ -24,8 +24,10 @@ function addon.NavigatorMotion.Install(S, F, shared)
         local flying = onTaxi == true or onTaxi == 1
         if flying ~= flight.active then
             flight.active = flying
+            local flewFor = flight.questID
             flight.questID = flying and S.shownQuests and S.shownQuests[1] and S.shownQuests[1].id or nil
             if F.NaviFlightChanged then F.NaviFlightChanged(flying) end
+            if F.FieldLanded then F.FieldLanded(flying, flewFor) end
         end
         S.tracker:SetFlightView(flying, FlightStep(S.shownQuests and S.shownQuests[1]))
         local fighting = InCombatLockdown and InCombatLockdown() == true
@@ -258,6 +260,8 @@ function addon.NavigatorMotion.Install(S, F, shared)
                 local found
                 for _, candidate in ipairs(ranked) do if candidate.id == flight.questID then found = true break end end
                 if not found then flight.questID = ranked[1] and ranked[1].id end
+            elseif F.FieldLanding then
+                F.FieldLanding(ranked)
             end
             local routeQuest, route = snapshot.routeQuest, snapshot.route
             local xpNeeded, levelUpQuest, nextQuest = snapshot.xpNeeded, snapshot.levelUpQuest, snapshot.nextQuest

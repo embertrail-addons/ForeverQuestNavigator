@@ -150,4 +150,5 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Settings -> Way -> Arrow style: Classic, Compass (ring) and Bold needle; "Arrow colour by situation": yellow on the way, green at the target, blue at a flight master stop.
 - [ ] Settings -> Navigator window -> "Edge bar instead of the window": one line at the top edge with arrow, objective and distance; the window closes; off brings it back.
 - [ ] /fqn problem: the report lists situation and other loaded addons; after an FQN Lua error a notice points to /fqn problem once.
-- [ ] /fqn check ui: the report includes navigator:combat, navigator:riding, navigator:flight and navigator:instance without errors.
+- [ ] /fqn check ui: the report includes navigator:combat, navigator:riding, navigator:flight and navigator:instance without errors; the note on zones without a world map image lists no dungeons or raids.
+- [ ] Fly to another zone than the suggested quest's (e.g. suggestion in the Barrens, fly to Tanaris): after landing a notice "Landed in Tanaris: suggesting ..." and the navigator shows that quest ("Suggested after landing in this zone"). Flying to the suggested quest's zone changes nothing; with no accepted quest there, the notice points to the quest finder.

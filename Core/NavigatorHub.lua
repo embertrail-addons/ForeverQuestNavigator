@@ -198,7 +198,8 @@ function addon.NavigatorHub.Install(S, F)
         -- Zones the world map cannot draw (their Map button falls back to the parent map).
         local undrawable = {}
         for _, zone in ipairs(zones) do
-            if zone.mapID and addon.Client.ShowableMap(zone.mapID) ~= zone.mapID then undrawable[#undrawable + 1] = zone.name end
+            -- Dungeons and raids never have a world map image of their own: only outdoor zones count.
+            if not zone.dungeon and zone.mapID and addon.Client.ShowableMap(zone.mapID) ~= zone.mapID then undrawable[#undrawable + 1] = zone.name end
         end
         local notes = {}
         if #zones == 0 then notes[#notes + 1] = L.UITestNoZones end

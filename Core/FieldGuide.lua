@@ -210,6 +210,23 @@ end
 local Wait = {YARDS = 250}
 addon.GroupWait = Wait
 
+---------------------------------------------------------------------------------------
+-- After a flight: which quest to suggest in the zone you landed in.
+local Landing = {WAIT = 30}
+addon.LandingPick = Landing
+
+-- input: zone, previousZones = {[zone] = true} of the quest you flew for,
+-- ranked = {{id, zones = {[zone] = true}}} in planning order. Returns "stay" when the
+-- quest you flew for is here, the id of the best quest in the landing zone, or "none".
+function Landing.Choose(input)
+    if not input.zone then return nil end
+    if input.previousZones and input.previousZones[input.zone] then return "stay" end
+    for _, quest in ipairs(input.ranked or {}) do
+        if quest.zones and quest.zones[input.zone] then return quest.id end
+    end
+    return "none"
+end
+
 -- mates: {{name, dead, flying, point = {x, y} or nil}}; me: world point. Returns the most
 -- important entry {name, reason = "dead"|"flying"|"far", yards} or nil.
 function Wait.Check(me, mates)

@@ -156,6 +156,60 @@ function addon.NavigatorField.Install(S, F)
         end
     end
 
+    -- Landing after a flight (NavigatorMotion): remember the quest you flew for.
+    function F.FieldLanded(flying, previousQuestID)
+        S.insights.landingPick = nil
+        Field().landed = not flying and {questID = previousQuestID, at = F.SessionTime()} or nil
+    end
+
+    local function QuestZones(questID)
+        local zones = {}
+        local measured = S.questMeasurements and S.questMeasurements[questID]
+        local zone = measured and measured.marker and ZoneOf(measured.marker.mapID)
+        if zone then zones[zone] = true end
+        for _, marker in ipairs(S.questMarkers and S.questMarkers[questID] or {}) do
+            zone = ZoneOf(marker.mapID)
+            if zone then zones[zone] = true end
+        end
+        return zones
+    end
+
+    -- After planning: landed somewhere else than the quest you flew for? Suggest the best
+    -- quest of the landing zone (shown until you pick another or leave the zone).
+    function F.FieldLanding(ranked)
+        local field = Field()
+        local zone = S.playerZoneID and ZoneOf(S.playerZoneID)
+        local pick = S.insights.landingPick
+        if pick then
+            local stillOpen
+            for _, quest in ipairs(ranked or {}) do if quest.id == pick.id then stillOpen = not quest.readyToTurnIn break end end
+            if zone ~= pick.zone or not stillOpen then S.insights.landingPick = nil end
+        end
+        local landed = field.landed
+        if not landed or flight.active then return end
+        if F.SessionTime() - landed.at > addon.LandingPick.WAIT then field.landed = nil return end
+        local here = PlayerPoint()
+        -- The quest markers are rebuilt for the new zone by the refresh after landing.
+        if not (zone and here and ZoneOf(here.mapID) == zone) then return end
+        field.landed = nil
+        if S.manualQuestID or (S.workspace and S.workspace:Current()) or addon.ExcursionPlan.Current(S.insights.excursion)
+            or (IsInInstance and IsInInstance()) then return end
+        local list = {}
+        for _, quest in ipairs(ranked or {}) do list[#list + 1] = {id = quest.id, zones = QuestZones(quest.id)} end
+        local choice = addon.LandingPick.Choose({zone = zone, ranked = list,
+            previousZones = landed.questID and QuestZones(landed.questID)})
+        local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(zone)
+        local zoneName = info and info.name or ""
+        if choice == "none" then
+            addon.Notice(L.LandedNoQuest:format(zoneName))
+        elseif type(choice) == "number" then
+            local title
+            for _, quest in ipairs(ranked) do if quest.id == choice then title = quest.title break end end
+            S.insights.landingPick = {id = choice, zone = zone}
+            addon.Notice(L.LandedSuggest:format(zoneName, title or L.QuestNumber:format(choice)))
+        end
+    end
+
     -- Runs with the navigator's motion updates, at most every 5 seconds.
     function F.FieldUpdate(active, measured)
         local now = F.SessionTime()

@@ -188,8 +188,9 @@ function addon.NavigatorRender.Install(S, F, shown)
         local tourID = S.workspace and S.workspace:Current()
         local excursionStop = addon.ExcursionPlan.Current(S.insights.excursion)
         local levelHold = S.insights.levelHold and F.SessionTime() <= S.insights.levelHold.untilTime and S.insights.levelHold.id
+        local landingPick = S.insights.landingPick and S.insights.landingPick.id
         local selectedQuestID = S.manualQuestID or (S.objectiveLock and S.objectiveLock.questID) or addon.RecoveryQuestID or S.flight.questID or S.combatQuestID
-            or (excursionStop and excursionStop.action ~= "accept" and excursionStop.quest.id) or tourID or (S.temporaryDetour and S.temporaryDetour.questID) or levelHold
+            or (excursionStop and excursionStop.action ~= "accept" and excursionStop.quest.id) or tourID or (S.temporaryDetour and S.temporaryDetour.questID) or landingPick or levelHold
         if selectedQuestID then
             local manualQuest
             for _, candidate in ipairs(ranked) do
@@ -202,6 +203,7 @@ function addon.NavigatorRender.Install(S, F, shown)
                 quest = manualQuest
             else
                 if levelHold == selectedQuestID then S.insights.levelHold, levelHold = nil, nil end
+                if landingPick == selectedQuestID then S.insights.landingPick, landingPick = nil, nil end
                 S.manualQuestID = nil
                 S.heldQuest = nil
                 S.objectiveLock = nil
@@ -209,7 +211,7 @@ function addon.NavigatorRender.Install(S, F, shown)
                 S.combatQuestID = nil
             end
         end
-        if not (S.manualQuestID or S.objectiveLock or addon.RecoveryQuestID or S.flight.questID or S.combatQuestID or levelHold or excursionStop or tourID or (S.temporaryDetour and S.temporaryDetour.questID)) and routeQuest then
+        if not (S.manualQuestID or S.objectiveLock or addon.RecoveryQuestID or S.flight.questID or S.combatQuestID or landingPick or levelHold or excursionStop or tourID or (S.temporaryDetour and S.temporaryDetour.questID)) and routeQuest then
             quest = routeQuest
         else
             routeNote = S.manualQuestID and (S.heldQuest and L.HeldQuestReason or L.ManualSelection)
@@ -220,6 +222,9 @@ function addon.NavigatorRender.Install(S, F, shown)
             routeNote = L.TourRunning S.navigationSnapshot.decision = "tour"
         end
         if excursionStop then routeNote = L.ExcursionCurrent S.navigationSnapshot.decision = "excursion" end
+        if landingPick and quest.id == landingPick and not (S.manualQuestID or S.objectiveLock or excursionStop or tourID) then
+            routeNote = L.LandedReason
+        end
         if addon.RecoveryState and addon.RecoveryState.active and not addon.RecoveryQuestID then addon.RecoveryQuestID = quest.id end
         if levelHold and quest.id == levelHold and not (S.manualQuestID or S.objectiveLock or excursionStop or tourID) then
             routeNote = L.AdventureLevelShort S.navigationSnapshot.decision, S.navigationSnapshot.decisionSaving = "levelReview", nil
