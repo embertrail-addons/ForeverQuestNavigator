@@ -120,6 +120,22 @@ function Marks.RespawnText(name)
     if remaining then return L.RespawnIn:format(math.max(1, math.ceil(remaining / 60))) end
 end
 
+-- Seconds until the next expected respawn of a quest mob (nil while one is in sight).
+function Marks.RespawnSeconds(name)
+    if Marks.VisibleAlive(name) > 0 then return end
+    return addon.Respawn.Remaining(respawn, name, Now())
+end
+
+-- Other players on visible nameplates (not you, not your group): a crowded camp.
+function Marks.OtherPlayers()
+    local count = 0
+    for unit in pairs(units) do
+        if Client.Flag(UnitIsPlayer, unit) == true and Client.Flag(UnitIsUnit, unit, "player") ~= true
+            and Client.Flag(UnitInParty, unit) ~= true and Client.Flag(UnitInRaid, unit) ~= true then count = count + 1 end
+    end
+    return count
+end
+
 function Marks.LootCount()
     return addon.LootReminder.Count(loot, lootNames, Now())
 end
@@ -156,6 +172,12 @@ end
 function Marks.Start(source, settingsTable)
     settings = settingsTable or {}
     Marks.enabled = settings.nameplateMarks ~= false
+    -- Learned respawn times are the same for every character.
+    local db = ForeverQuestNavigatorDB
+    if type(db) == "table" then
+        if type(db.respawn) ~= "table" then db.respawn = {} end
+        respawn.learned = db.respawn
+    end
     if not driver then
         driver = CreateFrame("Frame")
         for _, event in ipairs({"NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "UNIT_HEALTH",
@@ -174,6 +196,13 @@ function Marks.Start(source, settingsTable)
             elseif event == "UNIT_HEALTH" and unit == "target" then
                 NoteDeath(unit)
             elseif event == "NAME_PLATE_UNIT_ADDED" or units[unit] then
+                if event == "NAME_PLATE_UNIT_ADDED" then
+                    -- A quest mob shows up again while none was in sight: learn its respawn time.
+                    local name = Name(unit)
+                    if name and byName[name] and Alive(unit) and Marks.VisibleAlive(name) == 0 then
+                        addon.Respawn.Seen(respawn, name, Now())
+                    end
+                end
                 if event == "UNIT_HEALTH" then NoteDeath(unit) end
                 Marks.Update(unit)
             end

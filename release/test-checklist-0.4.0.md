@@ -134,3 +134,20 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Click it: banner "You help Anna: ..." and the tips (kills count / let them loot / only they can use objects); the arrow leads to the nearest target; its mobs are marked on nameplates.
 - [ ] Mate finishes the quest or leaves: notice and the arrow goes back to your quests. "Stop helping" ends it too.
 - [ ] Section "You could take these too": click sends a share request; the mate sees "Share a quest" with a Share button, and Share uses the game's quest sharing.
+
+## Objective focus, field notes, group route and new looks
+- [ ] Quest with two kill objectives: kill a mob of the other objective; the current objective (and the arrow) switches to it within a few seconds.
+- [ ] In combat all open objectives stay listed. Settings -> Navigator window -> "Quiet view: in combat / while riding / on flights / in instances": Everything, All open objectives or Current objective only work as named.
+- [ ] Objective cards: each objective has a symbol (skull, bag, gear, map); other open objectives show their distance ("0/3  180 yd").
+- [ ] Spawn memory: after making progress on an objective in a spot, coming back later the navigator prefers that spot; the hint reads "Seen here before". Works on a second character too.
+- [ ] Crowded camp: with 3+ other players on nameplates at the objective and no progress for 90 s, the "Crowded camp" question offers another known area (needs player nameplates).
+- [ ] /fqn time 30: tour plus time plan; near the end a notice to turn in and log out at an inn, the navigator status shows the minutes left; /fqn time off stops it.
+- [ ] Hearthstone bound in a zone you have finished while you quest in another zone with 4+ quests: one notice to bind at the innkeeper here.
+- [ ] With Mining or Herbalism and no gathering tracking active: one notice per session to turn it on at the minimap.
+- [ ] Respawn: after killing a named quest mob, the navigator shows "<name> back in about m:ss"; after you saw it come back once, the time matches what you saw.
+- [ ] Group (party) with a mate far behind, dead or on a flight: the navigator status says so ("Anna is 400 yd behind: wait").
+- [ ] Group page -> "Share group route": shared quests in walking order are added to your tour; FQN mates get the tour offer (also /fqn grouproute).
+- [ ] Settings -> Way -> Arrow style: Classic, Compass (ring) and Bold needle; "Arrow colour by situation": yellow on the way, green at the target, blue at a flight master stop.
+- [ ] Settings -> Navigator window -> "Edge bar instead of the window": one line at the top edge with arrow, objective and distance; the window closes; off brings it back.
+- [ ] /fqn problem: the report lists situation and other loaded addons; after an FQN Lua error a notice points to /fqn problem once.
+- [ ] /fqn check ui: the report includes navigator:combat, navigator:riding, navigator:flight and navigator:instance without errors.

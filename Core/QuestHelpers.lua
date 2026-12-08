@@ -9,7 +9,28 @@ local _, addon = ...
 local Respawn = {SECONDS = 300}
 addon.Respawn = Respawn
 
-function Respawn.New() return {kills = {}} end
+function Respawn.New(learned) return {kills = {}, learned = type(learned) == "table" and learned or {}} end
+
+-- Respawn time for a mob name: learned from what you saw, else the Classic default.
+function Respawn.Interval(state, name)
+    local learned = state.learned and state.learned[name]
+    return type(learned) == "number" and learned or Respawn.SECONDS
+end
+
+-- A living mob of that name appeared again while none was in sight: the time since the
+-- oldest recent kill is one observation of its respawn (kept between 30 s and 20 min).
+function Respawn.Seen(state, name, now)
+    local list = type(name) == "string" and state.kills[name]
+    if not (list and list[1]) then return nil end
+    local observed = now - list[1]
+    table.remove(list, 1)
+    if not list[1] then state.kills[name] = nil end
+    if observed < 30 or observed > 1200 then return nil end
+    state.learned = state.learned or {}
+    local old = state.learned[name]
+    state.learned[name] = math.floor((type(old) == "number" and (old * 2 + observed) / 3 or observed) + .5)
+    return state.learned[name]
+end
 
 function Respawn.Killed(state, name, now)
     if type(name) ~= "string" then return end
@@ -23,9 +44,10 @@ end
 function Respawn.Remaining(state, name, now)
     local list = state.kills[name]
     if not list then return end
-    while list[1] and now - list[1] >= Respawn.SECONDS do table.remove(list, 1) end
+    local interval = Respawn.Interval(state, name)
+    while list[1] and now - list[1] >= interval do table.remove(list, 1) end
     if not list[1] then state.kills[name] = nil return end
-    return Respawn.SECONDS - (now - list[1])
+    return interval - (now - list[1])
 end
 
 ---------------------------------------------------------------------------------------

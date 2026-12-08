@@ -182,10 +182,17 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                         logSpaceHint = "FOREVERQUESTNAVIGATOR_LOG_SPACE_HINT", upgradeHint = "FOREVERQUESTNAVIGATOR_UPGRADE_HINT",
                         classQuestHint = "FOREVERQUESTNAVIGATOR_CLASS_QUEST_HINT", naviFlights = "FOREVERQUESTNAVIGATOR_NAVI_FLIGHTS",
                         naviHearth = "FOREVERQUESTNAVIGATOR_NAVI_HEARTH",
+                        spawnMemory = "FOREVERQUESTNAVIGATOR_SPAWN_MEMORY", busyCamps = "FOREVERQUESTNAVIGATOR_BUSY_CAMPS",
+                        bindHint = "FOREVERQUESTNAVIGATOR_BIND_HINT", gatheringHint = "FOREVERQUESTNAVIGATOR_GATHERING_HINT",
+                        groupWaitHint = "FOREVERQUESTNAVIGATOR_GROUP_WAIT_HINT", arrowColors = "FOREVERQUESTNAVIGATOR_ARROW_COLORS",
+                        arrowStyle = "FOREVERQUESTNAVIGATOR_ARROW_STYLE", edgeBar = "FOREVERQUESTNAVIGATOR_EDGE_BAR",
+                        quietCombatView = "FOREVERQUESTNAVIGATOR_QUIET_COMBAT", quietRideView = "FOREVERQUESTNAVIGATOR_QUIET_RIDE",
+                        quietFlightView = "FOREVERQUESTNAVIGATOR_QUIET_FLIGHT", quietInstanceView = "FOREVERQUESTNAVIGATOR_QUIET_INSTANCE",
                     })[key])
                     local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                         fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
-                        navigatorView = "string", trackerMaxHeight = "number", trackerWidth = "number", hubScale = "number", theme = "string", accentColor = "string", navigatorLayout = "string", repeatablePolicy = "string" })[key]
+                        navigatorView = "string", trackerMaxHeight = "number", trackerWidth = "number", hubScale = "number", theme = "string", accentColor = "string", navigatorLayout = "string", repeatablePolicy = "string", arrowStyle = "string", quietCombatView = "string",
+                        quietRideView = "string", quietFlightView = "string", quietInstanceView = "string" })[key]
                     equal(variableType, expectedType or "boolean")
                     equal(name, ({
                         simpleNavigator = "Simple mode",
@@ -244,6 +251,12 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                         accentColor = "Accent colour",
                         suppliesHint = "Supplies check when leaving town", cleanupHint = "Cleanup tip when the quest log is full", logSpaceHint = "Quest log almost full", upgradeHint = "Reward pick", classQuestHint = "New class quests",
                         naviFlights = "Navi: use flights", naviHearth = "Navi: use the hearthstone",
+                        spawnMemory = "Remember where quest targets really are", busyCamps = "Suggest another camp when it is crowded",
+                        bindHint = "Hearthstone binding hint", gatheringHint = "Gathering tracking hint",
+                        groupWaitHint = "Wait for group mates", arrowColors = "Arrow colour by situation", arrowStyle = "Arrow style",
+                        edgeBar = "Edge bar instead of the window", quietCombatView = "Quiet view: in combat",
+                        quietRideView = "Quiet view: while riding", quietFlightView = "Quiet view: on flights",
+                        quietInstanceView = "Quiet view: in instances",
                         zoneAdvice = "Suggest better zones", safeRouteOrder = "Risky quests last in tours",
                     })[key])
                     local expectedDefault = true
@@ -269,6 +282,10 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                     if key == "navigatorView" then expectedDefault = "all" end
                     if key == "trackerMaxHeight" then expectedDefault = 600 end
                     if key == "trackerWidth" then expectedDefault = 352 end
+                    if key == "edgeBar" then expectedDefault = false end
+                    if key == "arrowStyle" then expectedDefault = "classic" end
+                    if key == "quietCombatView" then expectedDefault = "goals" end
+                    if key == "quietRideView" or key == "quietFlightView" or key == "quietInstanceView" then expectedDefault = "minimal" end
                     equal(defaultValue, expectedDefault)
                     local setting = { key = key }
                     function setting:GetValue() return db[key] end
@@ -304,6 +321,14 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                     end
                     if setting == settingsByKey.navigatorView then
                         equal(#options, 2) equal(options[1].value, "goal") equal(options[2].value, "all") return
+                    end
+                    if setting == settingsByKey.arrowStyle then
+                        equal(#options, 3) equal(options[1].value, "classic") equal(options[3].value, "bold") return
+                    end
+                    for _, quiet in ipairs({"quietCombatView", "quietRideView", "quietFlightView", "quietInstanceView"}) do
+                        if setting == settingsByKey[quiet] then
+                            equal(#options, 3) equal(options[1].value, "full") equal(options[3].value, "minimal") return
+                        end
                     end
                     if setting == settingsByKey.detailMode then
                         equal(#options, 2)

@@ -61,6 +61,32 @@ end
 
 local ask
 -- A group mate asks you to share a quest. Nothing happens until you click Share.
+-- Small question with one action (crowded camp and other field notes). Nothing happens
+-- without the click.
+local fieldAsk
+function addon.ShowFieldAsk(title, text, actionLabel, action)
+    if not fieldAsk then
+        fieldAsk = addon.UI.CreateUtilityPanel(420, 170, title, {hub = false})
+        fieldAsk.body = addon.UI.CreateLabel(fieldAsk, "GameFontHighlightSmall")
+        fieldAsk.body:SetPoint("TOPLEFT", 16, -44) fieldAsk.body:SetPoint("TOPRIGHT", -16, -44)
+        fieldAsk.body:SetJustifyH("LEFT") fieldAsk.body:SetMaxLines(5)
+        fieldAsk.action = addon.UI.CreateUtilityButton(fieldAsk, actionLabel, 186, function()
+            local run = fieldAsk.run
+            fieldAsk:Hide()
+            if run then run() end
+        end)
+        fieldAsk.action:SetPoint("BOTTOMLEFT", 16, 14)
+        fieldAsk.decline = addon.UI.CreateUtilityButton(fieldAsk, L.TourOfferDecline, 186, function() fieldAsk:Hide() end)
+        fieldAsk.decline:SetPoint("BOTTOMRIGHT", -16, 14)
+    end
+    if fieldAsk.heading then fieldAsk.heading:SetText(title) end
+    fieldAsk.action:SetText(actionLabel)
+    fieldAsk.run = action
+    fieldAsk.body:SetText(text)
+    fieldAsk:Show()
+    return fieldAsk
+end
+
 function addon.ShowShareAsk(sender, title, share)
     if not ask then
         ask = addon.UI.CreateUtilityPanel(420, 170, L.ShareAskTitle, {hub = false})

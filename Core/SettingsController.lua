@@ -44,6 +44,9 @@ function addon.SettingsController.Register(context)
         showQuestieOffers = "advice", questieOfferRadius = "advice", useQuestieKillLocations = "advice",
         bagWarning = "hints", leftoverItems = "hints", hearthHint = "hints", suppliesHint = "hints", cleanupHint = "hints",
         logSpaceHint = "hints", upgradeHint = "hints", classQuestHint = "hints", naviFlights = "way", naviHearth = "way",
+        spawnMemory = "way", arrowStyle = "way", arrowColors = "way", busyCamps = "advice", bindHint = "hints",
+        gatheringHint = "hints", groupWaitHint = "group", edgeBar = "window", quietCombatView = "window",
+        quietRideView = "window", quietFlightView = "window", quietInstanceView = "window",
         groupQuestHints = "group", groupSync = "group", showTargetMarks = "group", nameplateMarks = "group",
         theme = "look", accentColor = "look", hubScale = "look", highContrast = "look", colorblindColors = "look",
         reducedColors = "look", largeControls = "look",
@@ -307,6 +310,46 @@ function addon.SettingsController.Register(context)
     local naviHearth = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_NAVI_HEARTH", "naviHearth", settings,
         Settings.VarType.Boolean, L.NaviHearthSetting, true)
     Checkbox(category, naviHearth, L.NaviHearthSettingHelp)
+    -- Field notes (Core/NavigatorField.lua): each one can be switched off.
+    for _, entry in ipairs({
+        {"spawnMemory", "FOREVERQUESTNAVIGATOR_SPAWN_MEMORY", "SpawnMemory", "SpawnMemoryHelp"},
+        {"busyCamps", "FOREVERQUESTNAVIGATOR_BUSY_CAMPS", "BusyCamps", "BusyCampsHelp"},
+        {"bindHint", "FOREVERQUESTNAVIGATOR_BIND_HINT", "BindHintSetting", "BindHintSettingHelp"},
+        {"gatheringHint", "FOREVERQUESTNAVIGATOR_GATHERING_HINT", "GatheringHintSetting", "GatheringHintSettingHelp"},
+        {"groupWaitHint", "FOREVERQUESTNAVIGATOR_GROUP_WAIT_HINT", "GroupWaitHint", "GroupWaitHintHelp"},
+        {"arrowColors", "FOREVERQUESTNAVIGATOR_ARROW_COLORS", "ArrowColors", "ArrowColorsHelp"},
+    }) do
+        local control = RegisterSetting(category, entry[2], entry[1], settings, Settings.VarType.Boolean, L[entry[3]], true)
+        control:SetValueChangedCallback(ScheduleRefresh)
+        Checkbox(category, control, L[entry[4]])
+    end
+    local arrowStyle = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_ARROW_STYLE", "arrowStyle", settings,
+        Settings.VarType.String, L.ArrowStyle, "classic")
+    local arrowOptions = Settings.CreateControlTextContainer()
+    for _, key in ipairs({"classic", "compass", "bold"}) do arrowOptions:Add(key, L["ArrowStyle_" .. key]) end
+    arrowStyle:SetValueChangedCallback(function() context.getTracker():SetArrowTone(nil) ScheduleRefresh() end)
+    Dropdown(category, arrowStyle, function() return arrowOptions:GetData() end, L.ArrowStyleHelp)
+    local edgeBar = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_EDGE_BAR", "edgeBar", settings,
+        Settings.VarType.Boolean, L.EdgeBar, false)
+    edgeBar:SetValueChangedCallback(function(_, value)
+        -- The bar replaces the window: arrow only while it is on, the full window afterwards.
+        if value then settings.showDirectionArrow = true SetDisplayMode("arrow") else SetDisplayMode("full") end
+        context.getTracker():UpdateNavigatorLayout()
+    end)
+    Checkbox(category, edgeBar, L.EdgeBarHelp)
+    for _, entry in ipairs({
+        {"quietCombatView", "FOREVERQUESTNAVIGATOR_QUIET_COMBAT", "QuietCombatView"},
+        {"quietRideView", "FOREVERQUESTNAVIGATOR_QUIET_RIDE", "QuietRideView"},
+        {"quietFlightView", "FOREVERQUESTNAVIGATOR_QUIET_FLIGHT", "QuietFlightView"},
+        {"quietInstanceView", "FOREVERQUESTNAVIGATOR_QUIET_INSTANCE", "QuietInstanceView"},
+    }) do
+        local control = RegisterSetting(category, entry[2], entry[1], settings, Settings.VarType.String, L[entry[3]],
+            addon.TrackerPresentation.QUIET_DEFAULT[entry[1]])
+        local options = Settings.CreateControlTextContainer()
+        for _, key in ipairs({"full", "goals", "minimal"}) do options:Add(key, L["QuietView_" .. key]) end
+        control:SetValueChangedCallback(function() context.getTracker():UpdateNavigatorLayout() end)
+        Dropdown(category, control, function() return options:GetData() end, L.QuietViewHelp)
+    end
     local minimapStatus = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_MINIMAP_STATUS", "minimapStatus", settings,
         Settings.VarType.Boolean, L.MinimapStatus, false)
     minimapStatus:SetValueChangedCallback(function(_, value) if not value and addon.MinimapStatus then addon.MinimapStatus.Set(nil) end ScheduleRefresh() end)

@@ -141,9 +141,18 @@ function addon.NavigatorHints.Install(S, F)
 
     -- "/fqn time 45": time-limited tour for the given minutes (uses the adventure budget planner).
     function F.TimeTour(text)
+        if text and text:match("^%s*off%s*$") then
+            S.insights.timeBudget = nil
+            print("FQN | " .. L.TimePlanStopped)
+            return
+        end
         local minutes = tonumber(text and text:match("%d+"))
         if not minutes then print("FQN | " .. L.TimeTourUsage) return end
         S.insights.tourMinutes = math.max(5, math.min(240, math.floor(minutes)))
+        -- The same minutes start the session timer: near the end FQN suggests the turn-ins
+        -- and logging out at an inn.
+        local budget = F.StartTimeBudget(S.insights.tourMinutes)
+        if budget then print("FQN | " .. L.TimePlanStarted:format(budget.minutes)) end
         addon.OpenExcursionFromArea(nil, false)
     end
 end

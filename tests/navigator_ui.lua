@@ -185,6 +185,53 @@ return function(test, equal, near, mockUI, loadAddon)
         assert(tracker.goalRows[1]:IsShown()) equal(tracker.goalRows[2]:IsShown(), false)
         tracker:SetFlightView(false) assert(tracker.goalRows[2]:IsShown())
     end)
+    test("Quiet profiles decide per situation what the navigator keeps", function()
+        local _, tracker, settings, _, _, render = Fixture()
+        settings.detailMode = "compact" render()
+        settings.quietCombatView = "minimal"
+        tracker:SetCombatView(true) assert(tracker.goalRows[1]:IsShown()) equal(tracker.goalRows[2]:IsShown(), false)
+        tracker:SetCombatView(false)
+        settings.quietFlightView = "goals"
+        tracker:SetFlightView(true, "Flying") assert(tracker.goalRows[2]:IsShown())
+        tracker:SetFlightView(false)
+        -- "full": the situation is not quiet at all.
+        settings.quietRideView = "full"
+        tracker:SetMountedView(true) assert(tracker.goalRows[2]:IsShown()) assert(tracker.routeToggle:IsShown())
+        tracker:SetMountedView(false)
+    end)
+    test("Objective cards show a symbol and how far the other objectives are", function()
+        local addon, tracker, _, _, _, render = Fixture()
+        render(nil, nil, {index = 1,
+            {index = 1, text = "Defeat enemies: 2/8", numFulfilled = 2, numRequired = 8, kind = "monster", yards = 40, selectable = true},
+            {index = 2, text = "Collect supplies: 0/3", numFulfilled = 0, numRequired = 3, kind = "item", yards = 182.4, selectable = true}})
+        local first, second = tracker.goalRows[1], tracker.goalRows[2]
+        assert(first.icon:IsShown()) assert(second.icon:IsShown()) assert(addon.ObjectiveIcons.monster and addon.ObjectiveIcons.item)
+        -- The current objective has its distance in the header; the other one shows it on its card.
+        equal(first.counter.text, "2/8") equal(second.counter.text, "0/3  182 yd")
+        -- Without a known kind there is no symbol.
+        render() equal(tracker.goalRows[1].icon:IsShown(), false)
+    end)
+    test("Arrow styles and colours by situation", function()
+        local _, tracker, settings = Fixture()
+        local arrow = tracker.navigation.arrow
+        settings.arrowStyle = "compass" tracker:SetArrowTone("navi")
+        local style, tone = arrow:GetLook() equal(style, "compass") equal(tone, "navi")
+        settings.arrowStyle = "bold" tracker:SetArrowTone("here")
+        style, tone = arrow:GetLook() equal(style, "bold") equal(tone, "here")
+        settings.arrowStyle = "nonsense" tracker:SetArrowTone(nil)
+        style, tone = arrow:GetLook() equal(style, "classic") equal(tone, nil)
+        arrow:SetDirection(0, 1) assert(arrow:IsShown())
+    end)
+    test("Edge bar docks the arrow window to the top edge and stays put", function()
+        local _, tracker, settings = Fixture()
+        local navigation = tracker.navigation
+        settings.edgeBar = true navigation:UpdateLayout()
+        equal(navigation.edge, true) equal(navigation:GetWidth(), 380)
+        local point = navigation.point
+        equal(point[1], "TOP") equal(point[3], "TOP") equal(point[5], -2)
+        settings.edgeBar = false navigation:UpdateLayout()
+        equal(navigation.edge, false) equal(navigation:GetWidth(), 260)
+    end)
     test("Objective counters require usable numbers and leave unknown or narrative text intact", function()
         local addon = Fixture()
         local progress = addon.TrackerPresentation.ObjectiveProgress

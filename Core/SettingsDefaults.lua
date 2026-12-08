@@ -39,12 +39,18 @@ function Defaults.Normalize(settings, limits, isNew)
         "showQuestieOffers", "showDirectionArrow", "showScreenArrow", "showQuestXP", "difficultyWords",
         "rememberNavigation", "showRouteLine", "iconLabels", "allGoals", "nameplateMarks", "quietInstances", "questSounds", "groupSync", "toastNotices",
         "compactWhileMounted", "showArrivalTime", "bagWarning", "leftoverItems", "hearthHint", "suppliesHint", "cleanupHint", "zoneAdvice",
-        "logSpaceHint", "upgradeHint", "classQuestHint", "naviFlights", "naviHearth"}) do
+        "logSpaceHint", "upgradeHint", "classQuestHint", "naviFlights", "naviHearth", "spawnMemory", "busyCamps",
+        "bindHint", "gatheringHint", "groupWaitHint", "arrowColors"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",
-        "lockNavigationPosition", "minimapArrow", "autoFade", "colorblindColors", "largeControls", "collapseQuestieTracker", "minimapStatus", "safeRouteOrder"}) do
+        "lockNavigationPosition", "minimapArrow", "autoFade", "colorblindColors", "largeControls", "collapseQuestieTracker", "minimapStatus", "safeRouteOrder",
+        "edgeBar"}) do
         settings[key] = Off(settings[key])
+    end
+    settings.arrowStyle = (settings.arrowStyle == "compass" or settings.arrowStyle == "bold") and settings.arrowStyle or "classic"
+    for key in pairs(addon.TrackerPresentation.QUIET_DEFAULT) do
+        settings[key] = addon.TrackerPresentation.QuietLevel(settings, key)
     end
     settings.accentColor = ({ember = true, frost = true, nature = true, arcane = true})[settings.accentColor] and settings.accentColor or "theme"
     settings.mapBadges = (settings.mapBadges == "log" or settings.mapBadges == "off") and settings.mapBadges or "fit"

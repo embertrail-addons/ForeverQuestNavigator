@@ -21,6 +21,35 @@ function UITest.Run(steps)
     return results
 end
 
+-- Navigator objective rows in one situation (combat, riding, flight, instance): with level
+-- "full" or "goals" every open objective is listed (when allGoals is on), with "minimal"
+-- only one; shown rows must not overlap. Raises an error describing the problem.
+function UITest.CheckGoals(rows, level, allGoals)
+    local open, shown = 0, 0
+    for _, row in ipairs(rows or {}) do
+        local goal = row.goal
+        if goal and not goal.finished and not goal.avoided then
+            open = open + 1
+            if row:IsShown() then shown = shown + 1 end
+        end
+    end
+    if level ~= "minimal" and allGoals ~= false and shown < open then
+        error(("%d of %d open objectives hidden"):format(open - shown, open), 0)
+    end
+    if level == "minimal" and open > 0 and shown ~= 1 then
+        error(("%d open objectives shown instead of 1"):format(shown), 0)
+    end
+    local placed = {}
+    for _, row in ipairs(rows or {}) do
+        if row:IsShown() and row.GetTop and row:GetTop() and row:GetBottom() then placed[#placed + 1] = row end
+    end
+    table.sort(placed, function(a, b) return a:GetTop() > b:GetTop() end)
+    for index = 2, #placed do
+        if placed[index]:GetTop() > placed[index - 1]:GetBottom() + .5 then error("objective rows overlap", 0) end
+    end
+    return open, shown
+end
+
 -- Text for the report window: a summary line, the failures, then notes.
 function UITest.Describe(results, notes)
     local L, failed = addon.L, {}

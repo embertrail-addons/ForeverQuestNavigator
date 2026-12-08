@@ -98,13 +98,24 @@ function Presentation.Targets(quest, objectives, distances, measured, avoided, l
     local details = {index = selected, locked = lock and lock.questID == quest.id, avoidedCount = 0}
     for index, goal in ipairs(objectives) do
         if goal.text and goal.text ~= "" then
+            local target = targets and targets[index]
+            local yards = target and type(target.squared) == "number" and math.sqrt(target.squared) or nil
             details[#details + 1] = {index = index, text = goal.text, finished = goal.finished == true,
-                numFulfilled = goal.numFulfilled, numRequired = goal.numRequired,
+                numFulfilled = goal.numFulfilled, numRequired = goal.numRequired, kind = goal.type, yards = yards,
                 selectable = not goal.finished and targets and targets[index] ~= nil or false, avoided = exclusions[index] == true}
             if exclusions[index] then details.avoidedCount = details.avoidedCount + 1 end
         end
     end
     if #details > 0 then return details end
+end
+-- Quiet profile of one situation: "full", "goals" or "minimal" (defaults: combat keeps
+-- all open objectives, riding, flights and instances only the current one).
+local QUIET_DEFAULT = {quietCombatView = "goals", quietRideView = "minimal", quietFlightView = "minimal", quietInstanceView = "minimal"}
+Presentation.QUIET_DEFAULT = QUIET_DEFAULT
+function Presentation.QuietLevel(settings, key)
+    local value = settings and settings[key]
+    if value == "full" or value == "goals" or value == "minimal" then return value end
+    return QUIET_DEFAULT[key]
 end
 function Presentation.SameTargets(a, b)
     if not a or not b then return a == b end
@@ -113,7 +124,8 @@ function Presentation.SameTargets(a, b)
         local other = b[index]
         if goal.index ~= other.index or goal.text ~= other.text or goal.finished ~= other.finished
             or goal.numFulfilled ~= other.numFulfilled or goal.numRequired ~= other.numRequired
-            or goal.selectable ~= other.selectable or goal.avoided ~= other.avoided
+            or goal.selectable ~= other.selectable or goal.avoided ~= other.avoided or goal.kind ~= other.kind
+            or math.floor((goal.yards or 0) / 10) ~= math.floor((other.yards or 0) / 10)
             or goal.sharedText ~= other.sharedText then return false end
     end
     return true

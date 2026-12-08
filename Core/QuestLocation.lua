@@ -327,6 +327,7 @@ local OBJECTIVE_SWITCH_MARGIN = 25
 -- An objective that just made progress (you killed one of its mobs) stays the target while it is
 -- at most this much farther than the nearest one, for PROGRESS_WINDOW seconds.
 local PROGRESS_MARGIN, PROGRESS_WINDOW = 150, 120
+local LEARNED_BONUS = 40
 QuestLocation.PROGRESS_MARGIN, QuestLocation.PROGRESS_WINDOW = PROGRESS_MARGIN, PROGRESS_WINDOW
 
 -- Remembers the objective counts of a quest and notes the objective whose count went up.
@@ -403,9 +404,11 @@ function QuestLocation.MeasureQuests(mapAPI, markersByQuest, questIDs, localMaps
                 if squared < math.huge then
                     local index = marker.objectiveIndex
                     local bestForObjective = index and objectives[index]
-                    local closer = not avoided[index] and (not closest or squared < closest.squared)
-                    if closer or (index and (not bestForObjective or squared < bestForObjective.squared)) then
-                        local target = { squared = squared, east = east, north = north, marker = marker }
+                    -- Points where you made progress yourself count as LEARNED_BONUS yards closer.
+                    local rank = marker.learned and math.max(0, math.sqrt(squared) - LEARNED_BONUS) ^ 2 or squared
+                    local closer = not avoided[index] and (not closest or rank < closest.rank)
+                    if closer or (index and (not bestForObjective or rank < bestForObjective.rank)) then
+                        local target = { squared = squared, rank = rank, east = east, north = north, marker = marker }
                         if closer then closest = target end
                         if index then objectives[index] = target end
                     end

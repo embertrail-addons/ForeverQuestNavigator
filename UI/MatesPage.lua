@@ -42,6 +42,11 @@ local function Create()
         frame:Refresh()
     end)
     frame.stop:SetPoint("BOTTOMLEFT", 16, 16)
+    -- Group route: shared quests in walking order, for everyone (each mate confirms).
+    frame.route = Kit.Button(frame, L.GroupRouteButton, 200, function()
+        if frame.actions and frame.actions.route then frame.actions.route() end
+    end)
+    frame.route:SetPoint("BOTTOMRIGHT", -16, 16)
     function frame:Refresh()
         local list, on = {}, false
         if self.source then list, on = self.source() end
@@ -62,6 +67,7 @@ local function Create()
         for _, entry in ipairs(list) do if entry.take ~= "done" then takeable[#takeable + 1] = entry end end
         self:Fill(2, L.MatesTakeSection, takeable, addon.MateTakeRow)
         self.stop:SetShown(helping ~= nil)
+        self.route:SetShown(on and self.actions ~= nil and self.actions.route ~= nil)
     end
     addon.UI.RefreshWhileShown(frame, 2)
     return frame

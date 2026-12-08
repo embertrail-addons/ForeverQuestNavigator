@@ -32,6 +32,10 @@ function Log.Record(where, message, stack, version, clock)
             return entry
         end
     end
+    if not Log.told and addon.Notice and addon.L and addon.L.ErrorReportHint then
+        Log.told = true
+        pcall(addon.Notice, addon.L.ErrorReportHint, "warning")
+    end
     local origin = type(stack) == "string" and stack:match("ForeverQuestNavigator[/\\]([%w/\\_]+%.lua:%d+)") or nil
     local entry = {where = tostring(where), message = text, origin = origin, count = 1, version = version,
         first = clock, last = clock}

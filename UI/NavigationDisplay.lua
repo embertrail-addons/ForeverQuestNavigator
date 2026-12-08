@@ -51,6 +51,8 @@ function addon.CreateDirectionArrow(parent, size)
         lines[index] = line
     end
     local lastRight, lastForward
+    local style, tone = "classic", nil
+    local ring -- compass style: a static ring of short lines around the arrow
     function arrow:SetDirection(right, forward)
         if right == lastRight and forward == lastForward then return end
         lastRight, lastForward = right, forward
@@ -59,13 +61,48 @@ function addon.CreateDirectionArrow(parent, size)
             return
         end
         local scale = size / 20
-        local tipX, tipY = 8 * scale * right, 8 * scale * forward
-        lines[1]:SetStartPoint("CENTER", self, -7 * scale * right, -7 * scale * forward)
-        lines[2]:SetStartPoint("CENTER", self, scale * (2 * right - 4 * forward), scale * (2 * forward + 4 * right))
-        lines[3]:SetStartPoint("CENTER", self, scale * (2 * right + 4 * forward), scale * (2 * forward - 4 * right))
+        local bold = style == "bold"
+        local tipX, tipY = (bold and 9 or 8) * scale * right, (bold and 9 or 8) * scale * forward
+        local tail = bold and -9 or -7
+        local head = bold and 3 or 4
+        lines[1]:SetStartPoint("CENTER", self, tail * scale * right, tail * scale * forward)
+        lines[2]:SetStartPoint("CENTER", self, scale * (2 * right - head * forward), scale * (2 * forward + head * right))
+        lines[3]:SetStartPoint("CENTER", self, scale * (2 * right + head * forward), scale * (2 * forward - head * right))
         for _, line in ipairs(lines) do line:SetEndPoint("CENTER", self, tipX, tipY) end
         self:Show()
     end
+    -- Arrow look: classic (chevron), compass (with a ring) or bold (thick needle).
+    function arrow:SetStyle(value)
+        value = (value == "compass" or value == "bold") and value or "classic"
+        if value == style then return end
+        style = value
+        for _, line in ipairs(lines) do line:SetThickness(style == "bold" and 4 or 2) end
+        if style == "compass" and not ring then
+            ring = {}
+            local radius = size / 2 - 1
+            for index = 1, 16 do
+                local a, b = (index - 1) * math.pi / 8, (index - .45) * math.pi / 8
+                local line = self:CreateLine(nil, "BACKGROUND")
+                addon.UI.Theme.Bind(line, "accent", .45)
+                line:SetThickness(1)
+                line:SetStartPoint("CENTER", self, radius * math.cos(a), radius * math.sin(a))
+                line:SetEndPoint("CENTER", self, radius * math.cos(b), radius * math.sin(b))
+                ring[index] = line
+            end
+        end
+        for _, line in ipairs(ring or {}) do line:SetShown(style == "compass") end
+        lastRight, lastForward = nil, nil
+    end
+    -- Colour by situation: navi (flight master stop), here (at the target), travel; nil = accent.
+    local TONES = {navi = {.35, .7, 1}, here = {.35, .85, .4}, travel = {1, .8, .25}}
+    function arrow:SetTone(value)
+        if value == tone then return end
+        tone = TONES[value] and value or nil
+        local r, g, b = addon.UI.Theme.Color("accent")
+        if tone then r, g, b = unpack(TONES[tone]) end
+        for _, line in ipairs(lines) do line:SetColorTexture(r, g, b, 1) end
+    end
+    function arrow:GetLook() return style, tone end
     return arrow
 end
 
@@ -74,7 +111,11 @@ function addon.CreateNavigationDisplay(settings)
     navigation:SetSize(260, 44)
     local function AnchorNavigation()
         navigation:ClearAllPoints()
-        if settings.screenArrowX and settings.screenArrowY then
+        navigation.edge = settings.edgeBar == true
+        if navigation.edge then
+            -- Edge bar: one line docked to the top edge of the screen.
+            navigation:SetPoint("TOP", UIParent, "TOP", 0, -2)
+        elseif settings.screenArrowX and settings.screenArrowY then
             navigation:SetPoint("CENTER", UIParent, "CENTER", settings.screenArrowX, settings.screenArrowY)
         else
             navigation:SetPoint("TOP", UIParent, "TOP", 0, -80)
@@ -87,7 +128,7 @@ function addon.CreateNavigationDisplay(settings)
     navigation:RegisterForDrag("LeftButton")
     local movingNavigation
     navigation:SetScript("OnDragStart", function(self)
-        if settings.lockNavigationPosition and not self.arranging then return end
+        if (settings.lockNavigationPosition or settings.edgeBar) and not self.arranging then return end
         movingNavigation = true
         addon.UI.HideTextTooltip(self)
         self:StartMoving()
@@ -186,9 +227,12 @@ function addon.CreateNavigationDisplay(settings)
             self.notice:Hide()
         end
         -- Compact bar: smaller arrow, one line (goal with progress + distance), no extra lines.
-        local compact = settings.compactBar == true
+        -- The edge bar is the compact bar, wider and docked to the top of the screen.
+        local edge = settings.edgeBar == true
+        if edge ~= (self.edge == true) then AnchorNavigation() end
+        local compact = settings.compactBar == true or edge
         self.arrow:SetScale(compact and .65 or 1)
-        self:SetWidth(compact and 220 or 260)
+        self:SetWidth(edge and 380 or compact and 220 or 260)
         local left = compact and 32 or 47
         self.title:SetShown(self.expanded == true)
         local hasGoal = self.goal:GetText() and self.goal:GetText() ~= ""

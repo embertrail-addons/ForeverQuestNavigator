@@ -32,8 +32,23 @@ function addon.CreateActiveQuestCard(parent)
     return { backdrop = activeBackdrop, accent = accent, title = title, objective = objective, distance = activeDistance, chip = chip }
 end
 
+-- Objective cards: a small symbol for what the objective wants (kill, collect, use, explore).
+local OBJECTIVE_ICONS = {
+    monster = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull",
+    item = "Interface\\Icons\\INV_Misc_Bag_08",
+    object = "Interface\\Icons\\INV_Misc_Gear_01",
+    event = "Interface\\Icons\\INV_Misc_Map_01",
+}
+addon.ObjectiveIcons = OBJECTIVE_ICONS
+
 function addon.CreateObjectiveRow(parent, actions)
     local row = CreateFrame("Button", nil, parent)
+    -- Card look: a quiet surface behind every objective.
+    row.card = row:CreateTexture(nil, "BACKGROUND", nil, -1)
+    row.card:SetAllPoints() addon.UI.Theme.Bind(row.card, "surface", .35)
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(13, 13)
+    row.icon:Hide()
     row.indicator = addon.UI.CreateLabel(row, "GameFontNormalSmall")
     row.indicator:SetPoint("TOPLEFT", 1, -1)
     row.label = addon.UI.CreateLabel(row, "GameFontHighlightSmall")

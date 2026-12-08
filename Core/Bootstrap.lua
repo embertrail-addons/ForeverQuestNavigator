@@ -318,7 +318,8 @@ function addon.OpenProblemReport()
         quest = quest, marker = measurement and measurement.marker, yards = measurement and measurement.yards,
         level = addon.Client.Level(), manual = S.manualQuestID ~= nil,
         decision = S.navigationSnapshot and S.navigationSnapshot.decision, questieLoaded = loaded, questieReady = not not integration.IsReady(),
-        markerCount = markers.count, tourStops = S.workspace and #S.workspace.plan.stops, errors = addon.ErrorLog.Summary()})
+        markerCount = markers.count, tourStops = S.workspace and #S.workspace.plan.stops, errors = addon.ErrorLog.Summary(),
+        zoneMap = S.playerZoneID, situation = F.Situation(), addons = F.OtherAddons()})
     addon.ShowTextWindow("problemReport", report, L.ProblemReportTitle, L.ProblemReportPrivacy)
 end
 
@@ -580,6 +581,7 @@ addon.NavigatorComfort.Install(S, F)
 addon.NavigatorLog.Install(S, F)
 addon.NavigatorNavi.Install(S, F)
 addon.NavigatorHelp.Install(S, F)
+addon.NavigatorField.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({

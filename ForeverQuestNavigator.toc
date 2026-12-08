@@ -97,6 +97,7 @@ Core\ZoneFacts.lua
 Core\QuestShare.lua
 Core\RoutePlanner.lua
 Core\GroupHelp.lua
+Core\FieldGuide.lua
 Core\Milestones.lua
 Core\Integrations.lua
 Core\DemoData.lua
@@ -188,4 +189,5 @@ Core\RefreshPipeline.lua
 Core\NavigatorComfort.lua
 Core\NavigatorNavi.lua
 Core\NavigatorHelp.lua
+Core\NavigatorField.lua
 Core\Bootstrap.lua

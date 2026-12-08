@@ -4,6 +4,7 @@ addon.NavigationHints = Hints
 function Hints.TargetKind(marker)
     if not marker then return "unknown" end
     if marker.accessPoint then return "access" end
+    if marker.learned then return "learned" end
     if marker.outdoorTurnIn or marker.turnInName then return "giver" end
     if marker.targetKind == "area" then return "area" end
     if marker.targetKind == "object" then return "object" end

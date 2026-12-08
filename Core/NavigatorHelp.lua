@@ -152,7 +152,7 @@ function addon.NavigatorHelp.Install(S, F)
 
     function F.ShowMates()
         addon.ShowMatesPage(F.MateHelpList, {
-            help = F.StartHelp, stop = F.StopHelp, ask = F.AskShare,
+            help = F.StartHelp, stop = F.StopHelp, ask = F.AskShare, route = F.GroupRoute,
         })
     end
 end

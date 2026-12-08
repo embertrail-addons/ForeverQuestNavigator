@@ -40,7 +40,7 @@ Schema.insights = {
     "blockedQuestID", "chainCache", "collector", "combatMarkers", "dangerWarned", "effortState",
     "engagement", "excursion", "expandedChains", "groupAdvice", "hadSettings", "hearthAt", "hearthHint",
     "hearthText", "hearthTurnIns", "hiddenOffers", "hintsAt", "instance", "knownVendors", "lastLevel",
-    "helpMarkers", "helping", "lastTurnIn", "laterQuests", "navi", "naviFlight", "naviGlow", "naviOff", "naviPicked", "objectiveProgress", "leftInstance", "levelHold", "levelReport", "marksCache", "mateMobs",
+    "helpMarkers", "helping", "lastTurnIn", "laterQuests", "navi", "naviFlight", "naviGlow", "naviOff", "naviPicked", "objectiveProgress", "field", "timeBudget", "leftInstance", "levelHold", "levelReport", "marksCache", "mateMobs",
     "newlyAccepted", "noteRevision", "offerRecap", "offerSuppressed", "offersAt", "offersPosition",
     "pendingLevel", "pickupPlanning", "presence", "previousCamps", "previousQuestIDs", "questCycle",
     "questDataVersion", "questKinds", "roundLedger", "sharedCounts", "sharedItems", "sharedMemory",

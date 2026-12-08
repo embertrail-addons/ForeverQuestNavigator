@@ -149,9 +149,19 @@ function addon.CreateQuestTracker(settings, actions, version)
     local mountedMode = false
     local mountedDismissed = false
     local instanceMode = false
-    local function IsQuiet() return flightMode or combatMode or instanceMode or mountedMode end
-    -- In combat every open objective stays: the mob you kill may belong to another one.
-    local function QuietGoals() return flightMode or instanceMode or mountedMode end
+    -- Quiet profiles (Settings › Navigator window): what stays in combat, while riding, on a
+    -- flight and in instances: full (everything), goals (all open objectives) or minimal
+    -- (only the current objective). In combat every open objective stays by default: the
+    -- mob you kill may belong to another one.
+    local function QuietLevel(key) return addon.TrackerPresentation.QuietLevel(settings, key) end
+    local function IsQuiet()
+        return (flightMode and QuietLevel("quietFlightView") ~= "full") or (combatMode and QuietLevel("quietCombatView") ~= "full")
+            or (instanceMode and QuietLevel("quietInstanceView") ~= "full") or (mountedMode and QuietLevel("quietRideView") ~= "full") or false
+    end
+    local function QuietGoals()
+        return (flightMode and QuietLevel("quietFlightView") == "minimal") or (combatMode and QuietLevel("quietCombatView") == "minimal")
+            or (instanceMode and QuietLevel("quietInstanceView") == "minimal") or (mountedMode and QuietLevel("quietRideView") == "minimal") or false
+    end
     local function IsNarrow() return settings.adaptiveLayout ~= false and frame:GetWidth() / ((settings.fontPercent or 100) / 100) < 340 end
     local function IsCompact() return settings.simpleNavigator or settings.detailMode == "compact" or IsQuiet() or IsNarrow() end
     local function FormatDistance(value) return addon.UI.FormatDistance(value, IsNarrow()) end
@@ -553,7 +563,9 @@ function addon.CreateQuestTracker(settings, actions, version)
                 row:SetPoint("TOPRIGHT", -14, -detailsBottom)
                 row.caption:SetPoint("TOPRIGHT", -distanceWidth - 28, -2)
                 local captionHeight = row.active and row.caption:GetStringHeight() + 5 or 0
-                row.label:ClearAllPoints() row.label:SetPoint("TOPLEFT", 8, -captionHeight - 2)
+                local iconWidth = row.icon:IsShown() and 17 or 0
+                row.icon:ClearAllPoints() row.icon:SetPoint("TOPLEFT", 6, -captionHeight - 3)
+                row.label:ClearAllPoints() row.label:SetPoint("TOPLEFT", 8 + iconWidth, -captionHeight - 2)
                 row.label:SetPoint("TOPRIGHT", row.counter:IsShown() and -row.counter:GetStringWidth() - 12 or -4, -captionHeight - 2)
                 row.counter:ClearAllPoints() row.counter:SetPoint("TOPRIGHT", -4, -captionHeight - 2)
                 local height = captionHeight + math.max(15, row.label:GetStringHeight(), row.counter:GetStringHeight())
@@ -1007,6 +1019,13 @@ function addon.CreateQuestTracker(settings, actions, version)
             row.label:SetText(description)
             row.shared:SetText(goal.sharedText or "")
             row.shared:SetShown(goal.sharedText ~= nil and not goal.finished and not goal.avoided)
+            -- Other open objectives show how far their nearest target is.
+            if counter and not active and not goal.finished and not goal.avoided and goal.yards then
+                counter = counter .. "  " .. L.ObjectiveYards:format(math.floor(goal.yards + .5))
+            end
+            local icon = addon.ObjectiveIcons[goal.kind]
+            row.icon:SetTexture(icon) row.icon:SetShown(icon ~= nil)
+            row.icon:SetAlpha((goal.finished or goal.avoided) and .4 or 1)
             row.counter:SetText(counter or "") row.counter:SetShown(counter ~= nil)
             row.counter:SetTextColor(addon.UI.Theme.Color((goal.finished or goal.avoided) and "muted" or "text"))
             -- The counter went up: the bar lights up for a moment.
@@ -1558,6 +1577,12 @@ function addon.CreateQuestTracker(settings, actions, version)
         mountedMode = mounted
         if lastRender then self:Render(unpack(lastRender, 1, 17)) end
         self:RenderNearbyOffers(lastOffers, lastOfferXP)
+    end
+    -- Arrow look and colour (settings arrowStyle and arrowColors; tone from the navigator).
+    function frame:SetArrowTone(tone)
+        for _, target in ipairs({arrow, navigation.arrow}) do
+            if target.SetStyle then target:SetStyle(settings.arrowStyle) target:SetTone(tone) end
+        end
     end
     function frame:SetCombatView(fighting)
         navigation.quiet = fighting or flightMode

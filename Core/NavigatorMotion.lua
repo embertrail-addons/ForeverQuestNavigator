@@ -130,6 +130,11 @@ function addon.NavigatorMotion.Install(S, F, shared)
         local navi = S.insights.navi
         if not S.temporaryDetour and not arrived and not working and not flight.active and navi and navi.status
             and navi.questID == (active and active.id) then status = navi.status end
+        -- Field notes: who the group waits for, respawn countdown, the time plan.
+        local extra = F.FieldStatus(active, working)
+        if extra then status = status and (status .. "\n" .. extra) or extra end
+        F.FieldUpdate(active, measurement)
+        S.tracker:SetArrowTone(F.ArrowTone(arrived, working))
         if arrived or working or inInstance or flight.active then right, forward = nil, nil end
         if S.navigationSnapshot then S.navigationSnapshot.arrived, S.navigationSnapshot.flying = arrived or working, flight.active end
         S.tracker:SetJourneyPhase(flight.active and "flight" or active and active.readyToTurnIn and "turnIn" or (arrived or working) and "work" or "travel")
@@ -202,8 +207,9 @@ function addon.NavigatorMotion.Install(S, F, shared)
             S.insights.objectiveProgress = S.insights.objectiveProgress or {}
             local watched = S.shownQuests and S.shownQuests[1]
             for _, questID in pairs({watched and watched.id or false, S.combatQuestID or false}) do
-                if questID then addon.QuestLocation.ObserveProgress(S.insights.objectiveProgress, questID,
-                    C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(questID), F.SessionTime()) end
+                local progressed = questID and addon.QuestLocation.ObserveProgress(S.insights.objectiveProgress, questID,
+                    C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(questID), F.SessionTime())
+                if progressed then F.FieldProgress(questID, progressed) end
             end
             local snapshot = addon.NavigationController.Compute({
                 mapAPI = C_Map, mapType = Enum and Enum.UIMapType, questAPI = C_QuestLog,
@@ -218,7 +224,7 @@ function addon.NavigatorMotion.Install(S, F, shared)
                 previousPresence = S.insights.presence,
                 capacity = S.questCapacity,
                 xpNeeded = addon.QuestLog.GetXPToNextLevel(),
-                questMarkers = S.questMarkers,
+                questMarkers = F.FieldMarkers(S.questMarkers),
                 measurableQuestIDs = S.measurableQuestIDs,
                 distanceMaps = S.distanceMaps,
                 previousObjectives = S.previousObjectives,

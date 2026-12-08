@@ -170,6 +170,19 @@ function addon.NavigatorHub.Install(S, F)
         for _, zone in ipairs(zones) do
             Step("zones:" .. tostring(zone.name), function() S.atlasPage:ShowZone(zone, addon.Client.Level()) end)
         end
+        -- Navigator in every quiet situation: the objectives its profile promises, no overlaps.
+        local tracker = S.tracker
+        for _, mode in ipairs({{"combat", "SetCombatView", "quietCombatView"}, {"riding", "SetMountedView", "quietRideView"},
+            {"flight", "SetFlightView", "quietFlightView"}, {"instance", "SetInstanceView", "quietInstanceView"}}) do
+            Step("navigator:" .. mode[1], function()
+                if not (tracker and tracker[mode[2]]) then return end
+                tracker[mode[2]](tracker, true)
+                local ok, problem = pcall(addon.UISelfTest.CheckGoals, tracker.goalRows,
+                    addon.TrackerPresentation.QuietLevel(S.settings, mode[3]), S.settings.allGoals)
+                tracker[mode[2]](tracker, false)
+                if not ok then error(problem, 0) end
+            end)
+        end
         -- Next up: every entry in the detail panel.
         local ok, built = pcall(function() return addon.NextUp.Build(F.NextUpInput()) end)
         for _, section in ipairs(ok and built or {}) do
