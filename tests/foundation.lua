@@ -238,7 +238,12 @@ return function(test, addon, equal, near)
         local ok = pcall(Log.Call, "test", function() error("loud") end)
         equal(ok, false)
         env.geterrorhandler, env.debugstack = savedHandler, savedStack
-        Log.Clear() equal(Log.Summary()[1], "errors=none")
+        -- Errors of older versions (fixed since) become one line in the report of the current version.
+        local current = table.concat(Log.Summary("1.0.0"), "\n")
+        assert(current:find("errors=none", 1, true)) assert(current:find("olderErrors=" .. Log.MAX, 1, true))
+        assert(not current:find("[9.9.9]", 1, true))
+        equal(Log.Summary("9.9.9")[1], "errors=" .. Log.MAX)
+        Log.Clear() equal(Log.Summary()[1], "errors=none") equal(#Log.Summary("9.9.9"), 1)
     end)
 
     test("Self-test lists required and optional game interfaces", function()

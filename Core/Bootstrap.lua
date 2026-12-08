@@ -310,15 +310,16 @@ local function ShowDiagnostics()
 end
 
 function addon.OpenProblemReport()
+    local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version")
     local quest = S.shownQuests and S.shownQuests[1]
     local measurement = quest and S.questMeasurements and S.questMeasurements[quest.id]
     local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Questie")
     local markers = addon.GetMapMarkerStatus()
-    local report = addon.ProblemReport.Build({version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version"),
+    local report = addon.ProblemReport.Build({version = version,
         quest = quest, marker = measurement and measurement.marker, yards = measurement and measurement.yards,
         level = addon.Client.Level(), manual = S.manualQuestID ~= nil,
         decision = S.navigationSnapshot and S.navigationSnapshot.decision, questieLoaded = loaded, questieReady = not not integration.IsReady(),
-        markerCount = markers.count, tourStops = S.workspace and #S.workspace.plan.stops, errors = addon.ErrorLog.Summary(),
+        markerCount = markers.count, tourStops = S.workspace and #S.workspace.plan.stops, errors = addon.ErrorLog.Summary(version),
         zoneMap = S.playerZoneID, situation = F.Situation(), addons = F.OtherAddons()})
     addon.ShowTextWindow("problemReport", report, L.ProblemReportTitle, L.ProblemReportPrivacy)
 end

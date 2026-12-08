@@ -452,6 +452,8 @@ addon.RegisterLocale("esES", "Español", {
     HubHelpBody = "Durante el juego\nTu misión activa y sus objetivos siguen en el seguimiento. Haz clic en una misión para abrir el mapa; clic derecho para acciones.\n\nPlanificación\nBusca misiones, crea un recorrido o compara las sugerencias automáticas. Los planes solo empiezan cuando lo pides.\n\nAjustes\nLa primera página muestra lo esencial. Busca entre todas las opciones o abre los ajustes avanzados.\n\nProblemas\nCopia un informe mínimo, añade los pasos para reproducirlo y compártelo tú mismo. /fqn levels abre los cambios de nivel recientes.",
     HubHelpTitle = "Ayuda y soporte",
     HubHistory = "Progreso",
+    CmdProblemClear = "Vaciar el registro de errores del informe de problemas",
+    ProblemCleared = "Registro de errores vaciado.",
     TimeWrapUp = "Quedan %d min: entrega ahora tus %d misiones terminadas y desconéctate en una posada para el bonus de descanso.",
     TimeOver = "Tu tiempo previsto ha terminado: usa la piedra de hogar y desconéctate en la posada para el bonus de descanso.",
     TimeLeftWrapUp = "Plan de tiempo: quedan %d min, entrega y ve a una posada",

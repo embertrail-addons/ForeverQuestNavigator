@@ -90,11 +90,21 @@ function Log.Wrap(where, fn)
     return function(...) return Log.Call(where, fn, ...) end
 end
 
-function Log.Summary()
+-- With a version, only errors seen in that version are listed one by one; errors last seen
+-- in older versions (fixed since) become one line with their count.
+function Log.Summary(version)
     local entries = Entries()
     if #entries == 0 then return {"errors=none"} end
-    local lines = {("errors=%d"):format(#entries)}
-    for _, entry in ipairs(entries) do
+    local current, older = entries, 0
+    if type(version) == "string" then
+        current = {}
+        for _, entry in ipairs(entries) do
+            if entry.version == version then current[#current + 1] = entry else older = older + 1 end
+        end
+    end
+    local lines = {#current > 0 and ("errors=%d"):format(#current) or "errors=none"}
+    if older > 0 then lines[#lines + 1] = ("olderErrors=%d (last seen in older versions; /fqn problem clear removes them)"):format(older) end
+    for _, entry in ipairs(current) do
         local versions = entry.firstVersion and (entry.firstVersion .. "–" .. (entry.version or "?")) or (entry.version or "?")
         lines[#lines + 1] = ("- %s x%d [%s]%s %s"):format(entry.where, entry.count, versions,
             entry.origin and (" " .. entry.origin) or "", entry.message)
