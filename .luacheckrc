@@ -172,6 +172,7 @@ read_globals = {
     "bit",
     "debugprofilestop",
     "hooksecurefunc",
+    "TakeTaxiNode",
     "issecretvalue",
     "C_ChatInfo",
     "GetNumGroupMembers",

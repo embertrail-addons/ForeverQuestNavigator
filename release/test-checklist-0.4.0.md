@@ -152,3 +152,4 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] /fqn problem: the report lists situation and other loaded addons; after an FQN Lua error a notice points to /fqn problem once.
 - [ ] /fqn check ui: the report includes navigator:combat, navigator:riding, navigator:flight and navigator:instance without errors; the note on zones without a world map image lists no dungeons or raids.
 - [ ] Fly to another zone than the suggested quest's (e.g. suggestion in the Barrens, fly to Tanaris): after landing a notice "Landed in Tanaris: suggesting ..." and the navigator shows that quest ("Suggested after landing in this zone"). Flying to the suggested quest's zone changes nothing; with no accepted quest there, the notice points to the quest finder.
+- [ ] Same flight chosen on the flight master's map: already at take-off a notice "Flight to Tanaris: suggesting ..." and the flight view shows that quest; after landing no second notice.

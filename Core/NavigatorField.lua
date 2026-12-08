@@ -156,10 +156,23 @@ function addon.NavigatorField.Install(S, F)
         end
     end
 
-    -- Landing after a flight (NavigatorMotion): remember the quest you flew for.
-    function F.FieldLanded(flying, previousQuestID)
-        S.insights.landingPick = nil
-        Field().landed = not flying and {questID = previousQuestID, at = F.SessionTime()} or nil
+    -- Flight point chosen on the taxi map (hooked TakeTaxiNode): remember the zone you fly to.
+    function F.FieldTaxiTaken(index)
+        local field = Field()
+        field.destination = nil
+        if not (GetTaxiMapID and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and C_Map and C_Map.GetMapInfoAtPosition) then return end
+        local okMap, taxiMap = pcall(GetTaxiMapID)
+        if not (okMap and type(taxiMap) == "number" and taxiMap > 0) then return end
+        local okNodes, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, taxiMap)
+        for _, node in ipairs(okNodes and type(nodes) == "table" and nodes or {}) do
+            local marker = node.slotIndex == index and addon.QuestLocation.GetFlightMarker(taxiMap, node)
+            if marker then
+                local okInfo, info = pcall(C_Map.GetMapInfoAtPosition, taxiMap, marker.x, marker.y)
+                local zone = okInfo and type(info) == "table" and info.mapID and ZoneOf(info.mapID)
+                if zone then field.destination = {zone = zone, name = marker.name, at = F.SessionTime()} end
+                return
+            end
+        end
     end
 
     local function QuestZones(questID)
@@ -172,6 +185,46 @@ function addon.NavigatorField.Install(S, F)
             if zone then zones[zone] = true end
         end
         return zones
+    end
+
+    -- The best quest of a zone unless the quest you fly for is there. inFlight: suggested at
+    -- take-off for the flight's destination (shown during the flight already).
+    local function SuggestFor(zone, previousQuestID, ranked, inFlight)
+        if S.manualQuestID or (S.workspace and S.workspace:Current()) or addon.ExcursionPlan.Current(S.insights.excursion)
+            or (IsInInstance and IsInInstance()) then return end
+        local list = {}
+        for _, quest in ipairs(ranked or {}) do list[#list + 1] = {id = quest.id, zones = QuestZones(quest.id)} end
+        local choice = addon.LandingPick.Choose({zone = zone, ranked = list,
+            previousZones = previousQuestID and QuestZones(previousQuestID)})
+        local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(zone)
+        local zoneName = info and info.name or ""
+        if choice == "none" then
+            addon.Notice((inFlight and L.FlightNoQuest or L.LandedNoQuest):format(zoneName))
+        elseif type(choice) == "number" then
+            local title
+            for _, quest in ipairs(ranked) do if quest.id == choice then title = quest.title break end end
+            S.insights.landingPick = {id = choice, zone = zone}
+            if inFlight then flight.questID = choice end
+            addon.Notice((inFlight and L.FlightSuggest or L.LandedSuggest):format(zoneName, title or L.QuestNumber:format(choice)))
+        end
+    end
+
+    -- Take-off and landing (NavigatorMotion). At take-off with a known destination the
+    -- suggestion comes right away; otherwise after landing.
+    function F.FieldLanded(flying, previousQuestID)
+        local field = Field()
+        if not flying then
+            field.landed = {questID = previousQuestID, at = F.SessionTime()}
+            return
+        end
+        S.insights.landingPick, field.landed = nil, nil
+        local destination = field.destination
+        field.destination = nil
+        if destination and F.SessionTime() - destination.at <= addon.LandingPick.WAIT then
+            local snapshot = S.navigationSnapshot
+            local shown = S.shownQuests and S.shownQuests[1]
+            SuggestFor(destination.zone, shown and shown.id, snapshot and snapshot.ranked, true)
+        end
     end
 
     -- After planning: landed somewhere else than the quest you flew for? Suggest the best
@@ -192,22 +245,11 @@ function addon.NavigatorField.Install(S, F)
         -- The quest markers are rebuilt for the new zone by the refresh after landing.
         if not (zone and here and ZoneOf(here.mapID) == zone) then return end
         field.landed = nil
-        if S.manualQuestID or (S.workspace and S.workspace:Current()) or addon.ExcursionPlan.Current(S.insights.excursion)
-            or (IsInInstance and IsInInstance()) then return end
-        local list = {}
-        for _, quest in ipairs(ranked or {}) do list[#list + 1] = {id = quest.id, zones = QuestZones(quest.id)} end
-        local choice = addon.LandingPick.Choose({zone = zone, ranked = list,
-            previousZones = landed.questID and QuestZones(landed.questID)})
-        local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(zone)
-        local zoneName = info and info.name or ""
-        if choice == "none" then
-            addon.Notice(L.LandedNoQuest:format(zoneName))
-        elseif type(choice) == "number" then
-            local title
-            for _, quest in ipairs(ranked) do if quest.id == choice then title = quest.title break end end
-            S.insights.landingPick = {id = choice, zone = zone}
-            addon.Notice(L.LandedSuggest:format(zoneName, title or L.QuestNumber:format(choice)))
-        end
+        SuggestFor(zone, landed.questID, ranked, false)
+    end
+
+    if hooksecurefunc and TakeTaxiNode then
+        hooksecurefunc("TakeTaxiNode", function(index) pcall(F.FieldTaxiTaken, index) end)
     end
 
     -- Runs with the navigator's motion updates, at most every 5 seconds.

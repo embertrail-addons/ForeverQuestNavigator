@@ -452,6 +452,8 @@ addon.RegisterLocale("frFR", "Français", {
     HubHelpBody = "En jeu\nVotre quête active et ses objectifs restent dans le suivi. Cliquez sur une quête pour ouvrir la carte ; clic droit pour les actions.\n\nPlanification\nTrouvez des quêtes, créez une tournée ou comparez les suggestions automatiques. Un plan ne démarre que sur demande.\n\nRéglages\nLa première page montre l'essentiel. Recherchez parmi toutes les options ou ouvrez les réglages avancés.\n\nProblèmes\nCopiez un rapport minimal, ajoutez les étapes pour reproduire et partagez-le vous-même. /fqn levels ouvre les changements de niveau récents.",
     HubHelpTitle = "Aide et assistance",
     HubHistory = "Progression",
+    FlightSuggest = "Vol vers %s : suggestion là-bas, %s.",
+    FlightNoQuest = "Vol vers %s : aucune quête acceptée là-bas. Après l'atterrissage, la recherche de quêtes montre les offres proches.",
     LandedSuggest = "Atterri à %s : suggestion ici, %s.",
     LandedNoQuest = "Atterri à %s : aucune quête acceptée ici. La recherche de quêtes montre les offres proches.",
     LandedReason = "Suggérée après l'atterrissage dans cette zone",

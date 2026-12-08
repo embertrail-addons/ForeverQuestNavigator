@@ -208,6 +208,24 @@ return function(test, equal, near, mockUI, loadAddon)
         S.manualQuestID = 1 S.questMarkers = {[2] = {{mapID = 20}}}
         F.FieldLanded(false, 1) F.FieldLanding({barrens, tanaris})
         equal(S.insights.landingPick, nil) equal(#notices, 2)
+        -- Flight point chosen on the taxi map: the suggestion comes at take-off and is shown in flight.
+        S.manualQuestID = nil
+        env.GetTaxiMapID = function() return 1414 end
+        env.C_TaxiMap = {GetAllTaxiNodes = function() return {{slotIndex = 2, nodeID = 5, name = "Barrens", position = {x = .5, y = .5}},
+            {slotIndex = 4, nodeID = 9, name = "Gadgetzan", position = {x = .6, y = .8}}} end}
+        env.C_Map.GetMapInfoAtPosition = function(_, x) return {mapID = x > .55 and 20 or 10} end
+        S.questMarkers, S.questMeasurements = {[2] = {{mapID = 20}}}, {[1] = {marker = {mapID = 10}}}
+        S.navigationSnapshot, S.shownQuests = {ranked = {barrens, tanaris}}, {barrens}
+        F.FieldTaxiTaken(4) equal(S.insights.field.destination.zone, 20)
+        F.FieldLanded(true, nil)
+        equal(S.flight.questID, 2) equal(S.insights.landingPick.id, 2)
+        equal(notices[#notices], ui.L.FlightSuggest:format("Tanaris", "Pirates"))
+        local told = #notices
+        F.FieldLanded(false, 2) F.FieldLanding({barrens, tanaris})
+        equal(#notices, told) equal(S.insights.landingPick.id, 2)
+        -- Flying to the suggested quest's zone: nothing at take-off.
+        F.FieldTaxiTaken(2) F.FieldLanded(true, nil)
+        equal(S.insights.landingPick, nil) equal(#notices, told)
         -- Too late: the landing is forgotten after a while.
         S.manualQuestID = nil
         F.FieldLanded(false, 1) now = now + 60 F.FieldLanding({barrens, tanaris})

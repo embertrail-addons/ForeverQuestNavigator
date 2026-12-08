@@ -452,6 +452,8 @@ addon.RegisterLocale("itIT", "Italiano", {
     HubHelpBody = "Durante il gioco\nLa missione attiva e i suoi obiettivi restano nel tracker. Clicca una missione per aprire la mappa; clic destro per le azioni.\n\nPianificazione\nTrova missioni, crea un giro o confronta i suggerimenti automatici. I piani partono solo su richiesta.\n\nImpostazioni\nLa prima pagina mostra l'essenziale. Cerca tra tutte le opzioni o apri le impostazioni avanzate.\n\nProblemi\nCopia un rapporto minimo, aggiungi i passi per riprodurlo e condividilo tu stesso. /fqn levels apre i cambiamenti di livello recenti.",
     HubHelpTitle = "Aiuto e supporto",
     HubHistory = "Progressi",
+    FlightSuggest = "Volo verso %s: suggerimento lì, %s.",
+    FlightNoQuest = "Volo verso %s: nessuna missione accettata lì. Dopo l'atterraggio la ricerca missioni mostra le offerte vicine.",
     LandedSuggest = "Atterrato a %s: suggerimento qui, %s.",
     LandedNoQuest = "Atterrato a %s: nessuna missione accettata qui. La ricerca missioni mostra le offerte vicine.",
     LandedReason = "Suggerita dopo l'atterraggio in questa zona",
