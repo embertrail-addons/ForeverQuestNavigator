@@ -184,6 +184,9 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(S.timelineOrder[1], 8) equal(refreshed, 1) equal(F.TimelineBonus()[8], 400)
         page:Refresh()
         equal(page.tiles[1].stop.id, 8) equal(page.reset:IsShown(), true)
+        -- Two rows of four inside the page: the fifth stop starts the second row.
+        equal(page.tiles[5].point[2], 0) assert(page.tiles[5].point[3] < -70)
+        assert(page.tiles[4].point[2] + page.tiles[4].width <= page.lane.width, "fits the page")
         page.actions.guide(7) equal(selected, 7)
         page.actions.reset() equal(S.timelineOrder, nil) equal(F.TimelineBonus(), nil)
         S.settings.mapPlan = false equal(ui.CanvasMarkers.ClockFor(7), nil) S.settings.mapPlan = nil

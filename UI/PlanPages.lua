@@ -28,14 +28,7 @@ local function Highlight(region, on)
     region.highlightFrame:SetShown(on == true)
 end
 
--- Cursor x in the frame's coordinates, or nil when the client cannot tell.
-local function CursorX(frame)
-    if not (GetCursorPosition and frame.GetLeft and frame.GetEffectiveScale) then return nil end
-    local x = GetCursorPosition()
-    local left = frame:GetLeft()
-    if not (x and left) then return nil end
-    return x / frame:GetEffectiveScale() - left
-end
+-- Cursor position in the frame (x from the left, y from the top), or nil.
 local function CursorPoint(frame)
     if not (GetCursorPosition and frame.GetLeft and frame.GetTop and frame.GetEffectiveScale) then return nil end
     local x, y = GetCursorPosition()
@@ -45,21 +38,21 @@ local function CursorPoint(frame)
 end
 
 -- Timeline ------------------------------------------------------------------------------------
-local TILE_W, TILE_H, GAP = 92, 74, 6
+-- Two rows of four stops that fill the page width (568 px): 142 px per stop.
+local PER_ROW, GAP, TILE_H = 4, 8, 74
+local TILE_W = math.floor((WIDTH - 32 + GAP) / PER_ROW)
 local timeline
 local function CreateTimeline()
-    local frame = Page("timeline", L.TimelineTitle, 360)
+    local frame = Page("timeline", L.TimelineTitle, 400)
     frame.help:SetText(L.TimelineHelp)
     frame.lane = CreateFrame("Frame", nil, frame)
-    frame.lane:SetPoint("TOPLEFT", 16, -(TOP + 44)) frame.lane:SetSize(WIDTH - 32, TILE_H + 30)
-    frame.rail = frame.lane:CreateTexture(nil, "BACKGROUND")
-    frame.rail:SetPoint("LEFT", 0, -8) frame.rail:SetPoint("RIGHT", 0, -8) frame.rail:SetHeight(2)
-    Theme.Bind(frame.rail, "separator", 1)
+    local rows = math.ceil(addon.Timeline.MAX / PER_ROW)
+    frame.lane:SetPoint("TOPLEFT", 16, -(TOP + 44)) frame.lane:SetSize(WIDTH - 32, rows * (TILE_H + GAP))
     frame.tiles = {}
     for index = 1, addon.Timeline.MAX do
         local tile = CreateFrame("Button", nil, frame.lane)
         tile:SetSize(TILE_W - GAP, TILE_H)
-        tile:SetPoint("TOPLEFT", (index - 1) * TILE_W, 0)
+        tile:SetPoint("TOPLEFT", ((index - 1) % PER_ROW) * TILE_W, -math.floor((index - 1) / PER_ROW) * (TILE_H + GAP))
         tile.background = tile:CreateTexture(nil, "BACKGROUND") tile.background:SetAllPoints()
         Theme.Bind(tile.background, "surface", 1)
         Kit.Outline(tile, "separator")
@@ -74,8 +67,9 @@ local function CreateTimeline()
         tile:SetScript("OnDragStart", function(self) self.dragging = true if self.SetAlpha then self:SetAlpha(.5) end end)
         tile:SetScript("OnDragStop", function(self)
             self.dragging = nil if self.SetAlpha then self:SetAlpha(1) end
-            local x = CursorX(frame.lane)
-            local to = addon.Timeline.DropIndex(x, 0, TILE_W * frame.count, frame.count)
+            local x, y = CursorPoint(frame.lane)
+            local column = addon.Timeline.DropIndex(x, 0, TILE_W * PER_ROW, PER_ROW)
+            local to = column and y and math.min(frame.count, math.floor(math.max(0, y) / (TILE_H + GAP)) * PER_ROW + column)
             if to and to ~= self.index and frame.actions then frame.actions.move(self.index, to) frame:Refresh() end
         end)
         tile:SetScript("OnClick", function(self, button)
@@ -89,7 +83,7 @@ local function CreateTimeline()
         addon.UI.BindTooltip(tile, function() return tile.stop and tile.stop.title or "", L.TimelineTileHint end)
         frame.tiles[index] = tile
     end
-    frame.body:SetPoint("TOPLEFT", frame.lane, "BOTTOMLEFT", 2, -4) frame.body:SetPoint("RIGHT", -18, 0)
+    frame.body:SetPoint("TOPLEFT", frame.lane, "BOTTOMLEFT", 2, -6) frame.body:SetPoint("RIGHT", -18, 0)
     frame.reset = Kit.Button(frame, L.TimelineReset, 180, function()
         if frame.actions then frame.actions.reset() frame:Refresh() end
     end)
