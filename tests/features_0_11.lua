@@ -149,7 +149,7 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(ui.StageBanner.model.phase, "work") equal(ui.StageBanner.model.big, "Raptor slain: 3/10")
         equal(ui.StageBanner.model.sub, "Raptor Head: 1/5")
         now = 2 F.StageUpdate(ready, {})
-        equal(ui.StageBanner.model.phase, "turnIn")
+        equal(ui.StageBanner.model.phase, "turnIn") equal(ui.StageBanner.frame.height, 30)
         now = 2.1 F.StageUpdate(quest, {working = true})
         equal(ui.StageBanner.model.phase, "turnIn") -- at most twice a second
         -- Feedback: a step, then a finished objective.

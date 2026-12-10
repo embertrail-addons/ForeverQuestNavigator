@@ -92,8 +92,8 @@ function addon.NavigatorStage.Install(S, F)
         elseif phase == "turnIn" then
             local destination = F.GetQuestDestination and F.GetQuestDestination(active.id)
             model.caption = L.StageTurnIn
+            -- One line: the quest itself is shown right below in the navigator.
             model.big = destination and (destination.turnInName or destination.name) or title
-            model.sub = title
         elseif phase == "work" then
             local open = {}
             for _, goal in ipairs(Objectives(active.id)) do
