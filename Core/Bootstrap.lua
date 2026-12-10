@@ -585,6 +585,7 @@ addon.NavigatorHelp.Install(S, F)
 addon.NavigatorField.Install(S, F)
 addon.NavigatorWays.Install(S, F)
 addon.NavigatorChronicle.Install(S, F)
+addon.NavigatorStage.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({
@@ -728,6 +729,7 @@ local function AddonLoaded(name)
         addon.activePalette = S.settings.colorPalette
         F.StartWays()
         F.StartChronicle()
+        F.StartStage()
         addon.UI.Theme.SetAccent(S.settings.accentColor)
         addon.UI.SetLargeControls(S.settings.largeControls)
         F.LoadSkippedQuests()

@@ -52,6 +52,9 @@ local function Alive(unit) return Client.Flag(UnitIsDead, unit) ~= true end
 
 -- "4/10 · 3/8": the shown quest's progress, then (in blue) what the same mob brings for
 -- the other open quests.
+-- The quest mob entry of a name (tooltips), or nil.
+function Marks.EntryFor(name) return name and byName[name] or nil end
+
 function Marks.ProgressText(entry)
     local parts = {}
     if entry.progress then parts[1] = entry.progress end

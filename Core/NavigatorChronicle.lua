@@ -350,6 +350,7 @@ function addon.NavigatorChronicle.Install(S, F)
         return cache.alt
     end
     local function TurnedIn(questID)
+        if F.StageEvent then F.StageEvent("turnIn", questID) end
         local character = Character()
         local record, me = Record()
         local zone = Zone()
@@ -428,7 +429,8 @@ function addon.NavigatorChronicle.Install(S, F)
             elseif event.kind == "master" then text = L.Journal_master:format(args.zone or "", args.quests or 0, Duration(args.seconds or 0))
             elseif event.kind == "chain" then text = L.Journal_chain:format(args.name or "", args.steps or 0)
             elseif event.kind == "close" then text = L.Journal_close:format(args.zone or "", args.percent or 0)
-            elseif event.kind == "death" then text = L.Journal_death:format(args.zone or "", args.level or 0) end
+            elseif event.kind == "death" then text = L.Journal_death:format(args.zone or "", args.level or 0)
+            elseif event.kind == "challenge" then text = L.Journal_challenge:format(args.text or "") end
             if text then
                 local when = date and event.at and event.at > 0 and date("%d.%m. %H:%M", event.at) or ""
                 lines[#lines + 1] = when ~= "" and (when .. "  " .. text) or text
@@ -442,6 +444,7 @@ function addon.NavigatorChronicle.Install(S, F)
         addon.ShowTextWindow("journal", F.JournalText(), L.JournalTitle:format(name), L.JournalHint)
     end
     function F.ChronicleDeath()
+        if F.StageEvent then F.StageEvent("death") end
         if state.fight then state.fight.dead = true end
         Journal("death", {zone = ZoneName(Zone()), level = addon.Client.Level()})
     end
@@ -511,6 +514,7 @@ function addon.NavigatorChronicle.Install(S, F)
         if not character.seenZones[zone] then
             character.seenZones[zone] = true
             Journal("zone", {zone = ZoneName(zone)})
+            if F.StageEvent then F.StageEvent("zone") end
         end
         local facts = F.ZoneFactsOf and F.ZoneFactsOf(zone)
         local key = "city:" .. zone
@@ -518,6 +522,22 @@ function addon.NavigatorChronicle.Install(S, F)
             state.told[key] = Now()
             CityNotice(zone, false)
         end
+    end
+
+    -- Shared with the stage (Core/NavigatorStage.lua).
+    F.ChronicleLeft, F.ChronicleJournal = Left, Journal
+    function F.ChronicleErrands(zone) return CityErrands(zone), ErrandText end
+    -- Open item objectives of the log: {{quest, name, have, need}}.
+    function F.ChronicleItemNeeds()
+        local goals = {}
+        for _, quest in ipairs(S.eligibleQuests or {}) do
+            for _, goal in ipairs(Objectives(quest.id)) do
+                if goal.type == "item" then
+                    goals[#goals + 1] = {quest = quest.title, name = ItemName(goal), have = goal.numFulfilled, need = goal.numRequired}
+                end
+            end
+        end
+        return goals
     end
 
     -- Started at ADDON_LOADED (Core/Bootstrap.lua), not while the file loads.

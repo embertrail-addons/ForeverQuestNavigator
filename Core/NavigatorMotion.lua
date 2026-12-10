@@ -142,10 +142,13 @@ function addon.NavigatorMotion.Install(S, F, shared)
         -- Field notes: who the group waits for, respawn countdown, the time plan.
         local extra = F.FieldStatus(active, working)
         if extra then status = status and (status .. "\n" .. extra) or extra end
-        for _, more in ipairs({wayNote or false, F.ChronicleStatus and F.ChronicleStatus(active, working) or false}) do
+        for _, more in ipairs({wayNote or false, F.ChronicleStatus and F.ChronicleStatus(active, working) or false,
+            F.StageStatus and F.StageStatus() or false}) do
             if more then status = status and (status .. "\n" .. more) or more end
         end
         if F.ChronicleUpdate then F.ChronicleUpdate(active) end
+        if F.StageTick then F.StageTick(active) end
+        if F.StageUpdate then F.StageUpdate(active, {arrived = arrived, working = working, yards = measurement and measurement.yards}) end
         if F.WaysRing then F.WaysRing(active, facing) end
         F.FieldUpdate(active, measurement)
         S.tracker:SetArrowTone(F.ArrowTone(arrived, working))
@@ -226,6 +229,7 @@ function addon.NavigatorMotion.Install(S, F, shared)
                 if progressed then
                     F.FieldProgress(questID, progressed)
                     if F.ChronicleProgress then F.ChronicleProgress(questID, progressed) end
+                    if F.StageProgress then F.StageProgress(questID, progressed) end
                 end
             end
             local snapshot = addon.NavigationController.Compute({
@@ -256,6 +260,7 @@ function addon.NavigatorMotion.Install(S, F, shared)
                 valueModel = S.valueModel,
                 sharedQuests = S.insights.sharedCounts,
                 altOrder = F.AltOrder and F.AltOrder() or nil,
+                manualOrder = F.TimelineBonus and F.TimelineBonus() or nil,
                 paceLeft = F.PaceLeftAll and F.PaceLeftAll() or nil,
             })
             addon.Performance:Finish("planning", performanceStart)

@@ -100,6 +100,7 @@ Core\GroupHelp.lua
 Core\FieldGuide.lua
 Core\Wayfinder.lua
 Core\Chronicle.lua
+Core\Stagecraft.lua
 Core\Milestones.lua
 Core\Integrations.lua
 Core\DemoData.lua
@@ -126,6 +127,8 @@ UI\Diagnostics.lua
 UI\ManagementWindows.lua
 UI\ToolHub.lua
 UI\ListPage.lua
+UI\StageBanner.lua
+UI\PlanPages.lua
 UI\NextUpPage.lua
 UI\SearchPage.lua
 UI\AtlasPage.lua
@@ -196,4 +199,5 @@ Core\NavigatorHelp.lua
 Core\NavigatorField.lua
 Core\NavigatorWays.lua
 Core\NavigatorChronicle.lua
+Core\NavigatorStage.lua
 Core\Bootstrap.lua

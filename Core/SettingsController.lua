@@ -51,6 +51,7 @@ function addon.SettingsController.Register(context)
         theme = "look", accentColor = "look", hubScale = "look", highContrast = "look", colorblindColors = "look",
         reducedColors = "look", largeControls = "look", colorPalette = "look",
         learnedWays = "way", minimapTrail = "way", routeDanger = "way", deathSpots = "way", voiceNavigation = "way", ringView = "window", flashOnAttack = "hints", cityVisit = "hints", bankItems = "hints", paceHints = "advice", altRoute = "advice", chainChapters = "advice", journal = "hints", zoneMastery = "hints", groupReady = "group", hardAloneHint = "group", guildKnowledge = "group",
+        situationStage = "window", microFeedback = "window", zenMode = "window", zoneColors = "look", mapPlan = "way", tooltipHints = "hints", logBadges = "hints", greyItems = "hints", groupPing = "group", mapClicks = "way", sessionHeat = "advice", resumeHint = "hints", timedQuests = "hints", learnGivers = "advice", dailyChallenge = "hints",
     }
     addon.SettingsController.CATEGORY = CATEGORY
     local Owner -- category or subcategory of the game's Options for a setting (set below)
@@ -344,6 +345,21 @@ function addon.SettingsController.Register(context)
         {"groupReady", "FOREVERQUESTNAVIGATOR_GROUP_READY", "GroupReady", "GroupReadyHelp", true},
         {"hardAloneHint", "FOREVERQUESTNAVIGATOR_HARD_ALONE", "HardAloneHint", "HardAloneHintHelp", true},
         {"guildKnowledge", "FOREVERQUESTNAVIGATOR_GUILD_KNOWLEDGE", "GuildKnowledge", "GuildKnowledgeHelp", false},
+        {"situationStage", "FOREVERQUESTNAVIGATOR_SITUATION_STAGE", "StageSetting", "StageSettingHelp", true},
+        {"microFeedback", "FOREVERQUESTNAVIGATOR_MICRO_FEEDBACK", "MicroFeedback", "MicroFeedbackHelp", true},
+        {"zenMode", "FOREVERQUESTNAVIGATOR_ZEN_MODE", "ZenMode", "ZenModeHelp", false},
+        {"zoneColors", "FOREVERQUESTNAVIGATOR_ZONE_COLORS", "ZoneColors", "ZoneColorsHelp", false},
+        {"mapPlan", "FOREVERQUESTNAVIGATOR_MAP_PLAN", "MapPlanSetting", "MapPlanSettingHelp", true},
+        {"tooltipHints", "FOREVERQUESTNAVIGATOR_TOOLTIP_HINTS", "TooltipHints", "TooltipHintsHelp", true},
+        {"logBadges", "FOREVERQUESTNAVIGATOR_LOG_BADGES", "LogBadges", "LogBadgesHelp", true},
+        {"greyItems", "FOREVERQUESTNAVIGATOR_GREY_ITEMS", "GreyItems", "GreyItemsHelp", true},
+        {"groupPing", "FOREVERQUESTNAVIGATOR_GROUP_PING", "GroupPing", "GroupPingHelp", true},
+        {"mapClicks", "FOREVERQUESTNAVIGATOR_MAP_CLICKS", "MapClicks", "MapClicksHelp", true},
+        {"sessionHeat", "FOREVERQUESTNAVIGATOR_SESSION_HEAT", "SessionHeat", "SessionHeatHelp", true},
+        {"resumeHint", "FOREVERQUESTNAVIGATOR_RESUME_HINT", "ResumeHint", "ResumeHintHelp", true},
+        {"timedQuests", "FOREVERQUESTNAVIGATOR_TIMED_QUESTS", "TimedQuests", "TimedQuestsHelp", true},
+        {"learnGivers", "FOREVERQUESTNAVIGATOR_LEARN_GIVERS", "LearnGivers", "LearnGiversHelp", true},
+        {"dailyChallenge", "FOREVERQUESTNAVIGATOR_DAILY_CHALLENGE", "DailyChallenge", "DailyChallengeHelp", true},
     }) do
         local control = RegisterSetting(category, entry[2], entry[1], settings, Settings.VarType.Boolean, L[entry[3]], entry[5])
         control:SetValueChangedCallback(ScheduleRefresh)

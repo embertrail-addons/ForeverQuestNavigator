@@ -175,3 +175,23 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Finishing a zone: "Zone master: <zone>, N quests in h:mm", with "New personal best!" when faster than your other characters.
 - [ ] Settings -> Look -> Colour palette (red-green, blue-yellow, high contrast) changes the arrow colours; the look profile "Accessible" sets large text and strong contrast.
 - [ ] /fqn export shows a settings text; /fqn import with that text on another character applies it (then /reload).
+
+## Stage, plan pages and in-game hints
+
+- [ ] Situation card above the navigator: travelling it shows "about N min · there at HH:MM", at the target the open objectives, at a turn-in the person, in a capital the errands. During flights it is hidden.
+- [ ] A kill or item for the shown quest makes the card glow briefly; a finished objective shows a check mark.
+- [ ] Settings -> Navigator window -> Zen mode: the navigator fades out after about 8 seconds without change and comes back on progress or when you point at it.
+- [ ] Settings -> Look -> "Accent colour of the zone": ochre in the Barrens, green in Ashenvale; switched off the chosen accent returns.
+- [ ] Main window -> Next -> Timeline: stops with clock times; dragging a stop (or right-click / Shift-click) changes the order and the navigator follows; "Automatic order again" resets it.
+- [ ] Main window -> Next -> Cockpit: tiles can be dragged, removed by right-click and added with the buttons; the order is kept after /reload.
+- [ ] World map: route stops show their clock time; with a flight on the way the flight is dashed.
+- [ ] Tooltip of a quest mob: "FQN: counts for <quest> 3/8" (and the drop rate after some kills); of a quest item: "needed for ..." or "no quest needs this any more".
+- [ ] Game quest log: the recommended quest has "#1", quests show XP per minute and "nearly done".
+- [ ] Bags nearly full (4 free slots or fewer) with 3+ grey items while heading to a turn-in or a capital: one notice to sell them.
+- [ ] Ctrl-click on the world map sets a waypoint; /fqn way 45 60 Camp too. With group sync: Alt-click (or /fqn ping) moves the arrow of the other FQN player to the meeting point.
+- [ ] Main window -> History -> Heatmap: the map with brighter squares where you were long, red squares where nothing happened for 8+ minutes, with a tip.
+- [ ] Log out with turn-ins waiting, log in after 15+ minutes: "Welcome back" card with the last zone, turn-ins and the next quest; "Continue" selects it.
+- [ ] Main window -> Atlas -> What if: staying here against the best other zones with XP per hour, travel and time to the next level.
+- [ ] Timed quest: large countdown on the card, red in the last two minutes. Escort quest: one reminder notice.
+- [ ] Without Questie: after you were offered a quest somewhere (even declined), another character near that place sees "Offer nearby: <quest> (<person>)".
+- [ ] A notice names today's challenge after login; finishing it gives a notice and a journal entry; /fqn challenge shows the progress.

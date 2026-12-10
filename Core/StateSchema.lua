@@ -10,7 +10,7 @@ Schema.areas.navigation = {
     "detourMeasurement", "distanceOrder", "flight", "heldQuest", "manualQuestID", "markedQuestID",
     "measurableQuestIDs", "movementState", "navigationSnapshot", "objectiveLock", "outing",
     "previousObjectives", "questMeasurements", "refreshPending", "shownQuests", "skipOrder",
-    "skippedQuestIDs", "temporaryDetour", "temporaryFeedback"
+    "skippedQuestIDs", "temporaryDetour", "temporaryFeedback", "timelineOrder"
 }
 -- quests: Quest data of the current refresh: eligible quests, markers, destinations, chains, offers, notes.
 Schema.areas.quests = {

@@ -27,17 +27,18 @@ function Hub.Configure(actions, options)
     Hub.groups = {
         {key = "next", label = L.HubNext, pages = {Definition("next", L.HubNow, L.NextUpTitle),
             Definition("finder", L.HubAllQuests, L.QuestWorkspace), Definition("log", L.HubLog, L.LogTitle),
-            Definition("mates", L.HubMates, L.MatesTitle)}},
+            Definition("mates", L.HubMates, L.MatesTitle), Definition("timeline", L.HubTimeline, L.TimelineTitle),
+            Definition("cockpit", L.HubCockpit, L.CockpitTitle)}},
         {key = "atlas", label = L.HubAtlas, pages = {Definition("zones", L.HubAtlas, L.AtlasTitle),
             Definition("advice", L.HubAdvice, L.AdviceTitle), Definition("road", L.HubRoad, L.RoadTitle),
-            Definition("chains", L.HubChains, L.ChainsTitle)}},
+            Definition("chains", L.HubChains, L.ChainsTitle), Definition("whatif", L.HubWhatIf, L.WhatIfTitle)}},
         {key = "route", label = L.HubRoute, pages = {
             Definition("tour", L.HubTour, L.QuestWorkspace, true), Definition("automatic", L.HubSuggestions, L.PlanningOverview, true),
             Definition("outing", L.HubOutingPage, L.ExcursionTitle, true), Definition("adventure", L.HubAdventure, L.AdventureTitle, true),
             Definition("detour", L.HubDetour, L.TemporaryDetour, true)}},
         {key = "history", label = L.HubHistory, pages = {
             Definition("session", L.HubSession, L.SessionTitle), Definition("notices", L.HubNotices, L.NoticesTitle),
-            Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
+            Definition("heat", L.HubHeat, L.HeatTitle), Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
         {key = "settings", label = L.Settings, bottom = true, pages = {Definition("settings", L.HubOptions, L.QuickSettings)}},
         {key = "help", label = L.HubHelp, bottom = true, pages = {Definition("help", L.HubOverview, L.HubHelpTitle),
             Definition("commands", L.HubCommands, L.CommandMenuTitle), Definition("whatsnew", L.HubWhatsNew, L.WhatsNew),

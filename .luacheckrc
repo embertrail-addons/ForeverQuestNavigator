@@ -28,6 +28,14 @@ globals = {
 -- WoW API, frames and optional dependencies the addon reads.
 read_globals = {
     "C_AddOns",
+    "QUESTS_DISPLAYED",
+    "QuestLog_Update",
+    "TooltipDataProcessor",
+    "GetQuestID",
+    "GetTitleText",
+    "GetCoinTextureString",
+    "IsAltKeyDown",
+    "IsShiftKeyDown",
     "C_Container",
     "C_DeathInfo",
     "C_Item",

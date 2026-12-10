@@ -237,6 +237,8 @@ function addon.NavigatorHub.Install(S, F)
             advice = function() F.ShowAdvicePage() end, road = function() F.ShowRoad() end,
             log = function() F.ShowLog() end,
             mates = function() F.ShowMates() end,
+            timeline = function() F.ShowTimeline() end, cockpit = function() F.ShowCockpit() end,
+            heat = function() F.ShowHeat() end, whatif = function() F.ShowWhatIf() end,
             perf = function() addon.ShowPerfPage() end,
             access = F.ShowAccessManager, detour = function() addon.OpenDetourTools() end,
             session = F.ShowSession, history = function() addon.ShowUndoHistory(addon.Undo) end,

@@ -7,7 +7,7 @@ function Canvas.New(map, api, create)
     if not (map and map.GetCanvas and map.GetMapID and map.IsShown) then return end
     local canvas = map:GetCanvas()
     if not canvas or not canvas.GetWidth or not canvas.GetHeight then return end
-    local self = {map = map, api = api, pins = {}, lines = {}, revision = 0, count = 0, lineCount = 0}
+    local self = {map = map, api = api, pins = {}, lines = {}, dashes = {}, clocks = {}, revision = 0, count = 0, lineCount = 0}
     self.watcher = create("Frame", nil, map)
     self.watcher:Hide()
     local function Remove()
@@ -81,11 +81,30 @@ function Canvas.New(map, api, create)
             self.lineCount = self.lineCount + 1
         end
     end
+    -- The flight of the way there as a dashed line (Canvas.FlightLeg() -> {from, to} map points).
+    function self:DrawFlight(mapID, width, height, scale)
+        for _, dash in ipairs(self.dashes) do dash:Hide() end
+        local leg = Canvas.FlightLeg and Canvas.FlightLeg()
+        if not (leg and canvas.CreateLine) then return end
+        local from = addon.QuestLocation.ProjectMarker(self.api, leg.from, mapID)
+        local to = addon.QuestLocation.ProjectMarker(self.api, leg.to, mapID)
+        if not (from and to) then return end
+        for index, part in ipairs(addon.MapPlan.Dashes(from, to, 12)) do
+            local dash = self.dashes[index] or canvas:CreateLine(nil, "OVERLAY", nil, 6)
+            self.dashes[index] = dash
+            if dash.SetThickness then dash:SetThickness(3 * scale) end
+            if dash.SetColorTexture then dash:SetColorTexture(.55, .8, 1, .85) end
+            dash:SetStartPoint("TOPLEFT", canvas, width * part.x1, -height * part.y1)
+            dash:SetEndPoint("TOPLEFT", canvas, width * part.x2, -height * part.y2)
+            dash:Show()
+        end
+    end
     function self:Refresh()
         local started = addon.Performance:Begin()
         self.refreshing = true
         for _, pin in ipairs(self.pins) do pin:Hide() end
         for _, line in ipairs(self.lines) do line:Hide() end
+        for _, dash in ipairs(self.dashes) do dash:Hide() end
         self.lineCount = 0
         self.refreshing = false
         self.count = 0
@@ -127,6 +146,7 @@ function Canvas.New(map, api, create)
             end
         end
         self:DrawRoute(mapID, width, height, scale)
+        self:DrawFlight(mapID, width, height, scale)
         for index, group in ipairs(groups) do
             local pin = self.pins[index]
             if not pin then pin = NewPin() self.pins[index] = pin end
@@ -141,6 +161,18 @@ function Canvas.New(map, api, create)
             pin.icon:SetVertexColor(active and 1 or .55, active and .82 or .8, active and .34 or 1)
             pin.active, pin.baseSize = active, size
             pin.number:SetText(table.concat(labels, "/")) pin.number:SetShown(#labels > 0)
+            -- Clock time you are there (from the timeline), under the pin.
+            local clock
+            for _, stop in ipairs(group.stops) do
+                if not clock and stop.quest and Canvas.ClockFor then clock = Canvas.ClockFor(stop.quest.id) end
+            end
+            local label = self.clocks[pin]
+            if clock and not label then
+                label = pin:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall") label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
+                if label.SetShadowColor then label:SetShadowColor(0, 0, 0, 1) label:SetShadowOffset(1, -1) end
+                self.clocks[pin] = label
+            end
+            if label then label:SetText(clock or "") label:SetShown(clock ~= nil) end
             pin:SetScale(scale)
             pin:SetFrameStrata(strata)
             pin:SetFrameLevel(level + 100 + (active and 1 or 0))
