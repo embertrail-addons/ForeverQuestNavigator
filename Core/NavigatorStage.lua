@@ -445,7 +445,9 @@ function addon.NavigatorStage.Install(S, F)
     -- Tooltips and quest log badges.
     local function UnitTip(tooltip)
         if S.settings.tooltipHints == false or not (tooltip and tooltip.GetUnit and tooltip.AddLine) then return end
-        local name = tooltip:GetUnit()
+        -- Tooltip names can be secret values in instances: only plain strings are used.
+        local ok, name = pcall(tooltip.GetUnit, tooltip)
+        if not ok or type(name) ~= "string" or addon.Client.Secret(name) then return end
         local entry = addon.NameplateMarks and addon.NameplateMarks.EntryFor(name)
         if not entry then return end
         local entries = {entry}
@@ -466,8 +468,8 @@ function addon.NavigatorStage.Install(S, F)
     end
     local function ItemTip(tooltip)
         if S.settings.tooltipHints == false or not (tooltip and tooltip.GetItem and tooltip.AddLine) then return end
-        local name = tooltip:GetItem()
-        if type(name) ~= "string" or name == "" then return end
+        local ok, name = pcall(tooltip.GetItem, tooltip)
+        if not ok or type(name) ~= "string" or name == "" or addon.Client.Secret(name) then return end
         local leftovers = state.leftovers
         if not state.leftoversAt or Now() - state.leftoversAt > 10 then
             state.leftoversAt = Now()

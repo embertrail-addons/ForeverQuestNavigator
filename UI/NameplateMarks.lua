@@ -52,8 +52,12 @@ local function Alive(unit) return Client.Flag(UnitIsDead, unit) ~= true end
 
 -- "4/10 · 3/8": the shown quest's progress, then (in blue) what the same mob brings for
 -- the other open quests.
--- The quest mob entry of a name (tooltips), or nil.
-function Marks.EntryFor(name) return name and byName[name] or nil end
+-- The quest mob entry of a name (tooltips), or nil. Names can be secret values (in
+-- instances on newer clients): those cannot be table keys, so they never match.
+function Marks.EntryFor(name)
+    if type(name) ~= "string" or Client.Secret(name) then return nil end
+    return byName[name]
+end
 
 function Marks.ProgressText(entry)
     local parts = {}

@@ -229,9 +229,18 @@ return function(test, equal, near, mockUI, loadAddon)
         local tipLines = {}
         local tooltip = {GetUnit = function() return "Raptor" end, GetItem = function() return "Raptor Head" end,
             AddLine = function(_, text) tipLines[#tipLines + 1] = text end}
+        env.issecretvalue = function() return true end
+        equal(ui.NameplateMarks.EntryFor("Raptor"), nil) equal(ui.NameplateMarks.EntryFor(nil), nil)
+        env.issecretvalue = nil
         ui.NameplateMarks.EntryFor = function(name) return name == "Raptor" and {questID = 7, title = "Raptors", progress = "4/10"} or nil end
         F.UnitTip(tooltip)
         equal(tipLines[1], ui.L.TipCounts:format("Raptors", "4/10"))
+        -- Secret names (instances) are skipped, also by the real lookup.
+        env.issecretvalue = function(value) return value == "SECRET" end
+        local secretTip = {GetUnit = function() return "SECRET" end, GetItem = function() return "SECRET" end,
+            AddLine = function() error("no lines for secret names") end}
+        F.UnitTip(secretTip) F.ItemTip(secretTip)
+        env.issecretvalue = nil
         F.ChronicleItemNeeds = function() return {{quest = "Raptors", name = "Raptor Head", have = 1, need = 5}} end
         F.LeftoverNames = function() return {"Old Map"} end
         F.ItemTip(tooltip)
