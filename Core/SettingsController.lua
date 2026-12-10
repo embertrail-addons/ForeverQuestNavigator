@@ -497,7 +497,7 @@ function addon.SettingsController.Register(context)
     nameplateMarks:SetValueChangedCallback(function(_, value) addon.NameplateMarks.SetEnabled(value) end)
     Checkbox(category, nameplateMarks, L.NameplateMarksHelp)
     local questSounds = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_QUEST_SOUNDS",
-        "questSounds", settings, Settings.VarType.Boolean, L.QuestSounds, true)
+        "questSounds", settings, Settings.VarType.Boolean, L.QuestSounds, false)
     Checkbox(category, questSounds, L.QuestSoundsHelp)
     local compactBar = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_COMPACT_BAR",
         "compactBar", settings, Settings.VarType.Boolean, L.CompactBar, false)

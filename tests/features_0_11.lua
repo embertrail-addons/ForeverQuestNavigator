@@ -263,4 +263,32 @@ return function(test, equal, near, mockUI, loadAddon)
         events.scripts.OnEvent(events, "CHAT_MSG_ADDON", "FQN1", "P1|1413|100|100", "PARTY", "Anna-Forever")
         near(S.temporaryDetour.x, .1)
     end)
+
+    test("Sounds are off until switched on explicitly, for new and existing players; voice tones follow", function()
+        local ui, env = Load()
+        local limits = {DEFAULT_OPACITY = .9, DEFAULT_OFFER_RADIUS = 300, MAX_OFFER_RADIUS = 1000}
+        equal(ui.SettingsDefaults.Normalize({}, limits, true).questSounds, false)
+        local existing = ui.SettingsDefaults.Normalize({questSounds = true}, limits, false)
+        equal(existing.questSounds, false) equal(existing.soundsOptIn, true)
+        existing.questSounds = true
+        equal(ui.SettingsDefaults.Normalize(existing, limits, false).questSounds, true)
+        -- Spoken directions without text to speech: tones only with sounds on.
+        local played = 0
+        env.PlaySound = function() played = played + 1 end
+        env.SOUNDKIT = {}
+        env.ForeverQuestNavigatorDB, env.ForeverQuestNavigatorCharacterDB = {}, {}
+        env.IsInInstance = function() return false end
+        env.GetPlayerFacing = function() return 0 end
+        local now = 0
+        local S = {flight = {active = false}, settings = {voiceNavigation = true, learnedWays = false}, insights = {}}
+        local F = {SessionTime = function() return now end, PlayerWorld = function() return {continent = 1, x = 0, y = 0}, 1 end,
+            ZoneOf = function(id) return id end}
+        ui.NavigatorWays.Install(S, F)
+        F.WaysDirection({east = 200, north = 0}, {id = 7}, false, false)
+        equal(played, 0)
+        S.settings.questSounds = true
+        now = 30
+        F.WaysDirection({east = 0, north = 200}, {id = 8}, false, false)
+        equal(played, 1)
+    end)
 end

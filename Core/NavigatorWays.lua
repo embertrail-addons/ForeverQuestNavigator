@@ -94,7 +94,8 @@ function addon.NavigatorWays.Install(S, F)
             if pcall(voice.SpeakText, state.voiceID, text, destination, 0, 100) then return text end
             if pcall(voice.SpeakText, state.voiceID, text, 0, 100) then return text end
         end
-        if PlaySound and SOUNDKIT then
+        -- Tones only when sounds are switched on explicitly.
+        if S.settings.questSounds == true and PlaySound and SOUNDKIT then
             pcall(PlaySound, cue.arrived and (SOUNDKIT.MAP_PING or 3175) or (SOUNDKIT.IG_MINIMAP_ZOOM_IN or 891))
         end
         return text

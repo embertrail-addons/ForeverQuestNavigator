@@ -82,7 +82,7 @@ function addon.NavigatorHints.Install(S, F)
         end
         S.insights.sound = S.insights.sound or {}
         local kind = addon.QuestSounds.Check(S.insights.sound, quest.id, finished, S.manualQuestID == quest.id)
-        if not kind or S.settings.questSounds == false or not PlaySound or not SOUNDKIT then return end
+        if not kind or S.settings.questSounds ~= true or not PlaySound or not SOUNDKIT then return end
         local sound = kind == "objective" and SOUNDKIT.IG_QUEST_LIST_COMPLETE or SOUNDKIT.MAP_PING
         if sound then PlaySound(sound, "SFX") end
     end
