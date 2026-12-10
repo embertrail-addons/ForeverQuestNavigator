@@ -429,9 +429,9 @@ return function(test, equal, near, mockUI, loadAddon, noOp)
         equal(dashboard.recentSection.label.text, L.SessionRecent .. "  ·  2")
         equal(dashboard.rows[1].reward.text, L.SessionReward:format(100)) equal(dashboard.rows[2].reward.text, L.UnknownXP)
         -- What's new: version numbers in the accent colour.
-        local notes = ui.ShowReleaseNotes({showUpdateNotes = true}, "0.7.0")
-        assert(notes.text.text:find("|cff%x%x%x%x%x%x0%.7%.0|r"), "the version line is coloured")
-        assert(notes.text.text:find("Forever Quest Navigator 0.7.0", 1, true))
+        local notes = ui.ShowReleaseNotes({showUpdateNotes = true}, "0.8.0")
+        assert(notes.text.text:find("|cff%x%x%x%x%x%x0%.8%.0|r"), "the version line is coloured")
+        assert(notes.text.text:find("Forever Quest Navigator 0.8.0", 1, true))
     end)
 
     test("Polish: notice cards, search, row icons and progress, mini map, rewards, keys, level bar and swatches", function()
