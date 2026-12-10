@@ -285,7 +285,7 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                     if key == "trackerMaxHeight" then expectedDefault = 600 end
                     if key == "trackerWidth" then expectedDefault = 352 end
                     if key == "edgeBar" then expectedDefault = false end
-                    if key == "questSounds" or key == "voiceNavigation" or key == "ringView" or key == "guildKnowledge" or key == "zenMode" or key == "zoneColors" then expectedDefault = false end
+                    if key == "questSounds" or key == "hardAloneHint" or key == "voiceNavigation" or key == "ringView" or key == "guildKnowledge" or key == "zenMode" or key == "zoneColors" then expectedDefault = false end
                     if key == "colorPalette" then expectedDefault = "default" end
                     if key == "arrowStyle" then expectedDefault = "classic" end
                     if key == "quietCombatView" then expectedDefault = "goals" end

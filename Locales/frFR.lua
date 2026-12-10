@@ -608,7 +608,7 @@ addon.RegisterLocale("frFR", "Français", {
     GroupReady = "Prêts à rendre",
     GroupReadyHelp = "Pour les quêtes partagées, le navigateur montre quels coéquipiers FQN ont fini et qui a encore des objectifs.",
     HardAloneHint = "Quêtes élites et de groupe",
-    HardAloneHintHelp = "Seul sur une quête difficile en solo, FQN propose un texte de recherche de groupe à copier.",
+    HardAloneHintHelp = "Seul sur une quête difficile en solo, FQN propose un texte de recherche de groupe à copier. Désactivé sauf si vous l'activez ; jamais pour les quêtes prêtes à rendre.",
     GuildKnowledge = "Savoir de guilde",
     GuildKnowledgeHelp = "Partage les lieux d'apparition et temps de réapparition appris avec les membres de guilde utilisant FQN, et apprend les leurs. N'envoie que des ID de quête, des points de carte, des noms de monstres et des secondes.",
     ColorPalette = "Palette de couleurs",

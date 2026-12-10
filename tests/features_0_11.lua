@@ -294,6 +294,8 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(ui.SettingsDefaults.Normalize({}, limits, true).questSounds, false)
         local existing = ui.SettingsDefaults.Normalize({questSounds = true}, limits, false)
         equal(existing.questSounds, false) equal(existing.soundsOptIn, true)
+        equal(existing.hardAloneHint, false)
+        equal(ui.SettingsDefaults.Normalize({hardAloneHint = true}, limits, false).hardAloneHint, false)
         existing.questSounds = true
         equal(ui.SettingsDefaults.Normalize(existing, limits, false).questSounds, true)
         -- Spoken directions without text to speech: tones only with sounds on.
@@ -314,5 +316,27 @@ return function(test, equal, near, mockUI, loadAddon)
         now = 30
         F.WaysDirection({east = 0, north = 200}, {id = 8}, false, false)
         equal(played, 1)
+    end)
+
+    test("Group search question for hard quests: off by default, never at a turn-in", function()
+        local ui, env = Load()
+        env.ForeverQuestNavigatorDB, env.ForeverQuestNavigatorCharacterDB = {}, {}
+        env.IsInInstance = function() return false end
+        env.UnitLevel = function() return 20 end
+        env.C_QuestLog = {GetQuestObjectives = function() return {} end}
+        local asked = 0
+        ui.ShowFieldAsk = function() asked = asked + 1 end
+        local now = 0
+        local S = {flight = {active = false}, settings = {}, insights = {}, eligibleQuests = {}}
+        local F = {SessionTime = function() return now end, ZoneOf = function(id) return id end}
+        ui.NavigatorChronicle.Install(S, F)
+        local function Show(quest) now = now + 10 F.ChronicleUpdate(quest) end
+        Show({id = 7, title = "Elite", elite = true})
+        equal(asked, 0) -- off by default
+        S.settings.hardAloneHint = true
+        Show({id = 8, title = "Elite ready", elite = true, readyToTurnIn = true})
+        equal(asked, 0) -- never at a turn-in
+        Show({id = 9, title = "Elite open", elite = true})
+        equal(asked, 1)
     end)
 end

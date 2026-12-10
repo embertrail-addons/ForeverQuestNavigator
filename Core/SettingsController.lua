@@ -343,7 +343,7 @@ function addon.SettingsController.Register(context)
         {"journal", "FOREVERQUESTNAVIGATOR_JOURNAL", "JournalSetting", "JournalSettingHelp", true},
         {"zoneMastery", "FOREVERQUESTNAVIGATOR_ZONE_MASTERY", "ZoneMastery", "ZoneMasteryHelp", true},
         {"groupReady", "FOREVERQUESTNAVIGATOR_GROUP_READY", "GroupReady", "GroupReadyHelp", true},
-        {"hardAloneHint", "FOREVERQUESTNAVIGATOR_HARD_ALONE", "HardAloneHint", "HardAloneHintHelp", true},
+        {"hardAloneHint", "FOREVERQUESTNAVIGATOR_HARD_ALONE", "HardAloneHint", "HardAloneHintHelp", false},
         {"guildKnowledge", "FOREVERQUESTNAVIGATOR_GUILD_KNOWLEDGE", "GuildKnowledge", "GuildKnowledgeHelp", false},
         {"situationStage", "FOREVERQUESTNAVIGATOR_SITUATION_STAGE", "StageSetting", "StageSettingHelp", true},
         {"microFeedback", "FOREVERQUESTNAVIGATOR_MICRO_FEEDBACK", "MicroFeedback", "MicroFeedbackHelp", true},

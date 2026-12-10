@@ -36,19 +36,21 @@ function Defaults.Normalize(settings, limits, isNew)
     if not settings.groupSyncDefaultOn then settings.groupSync, settings.groupSyncDefaultOn = true, true end
     -- Sounds are opt-in since 0.8.0: switched off once for everyone, only an explicit choice turns them on.
     if not settings.soundsOptIn then settings.questSounds, settings.soundsOptIn = false, true end
+    -- The group search question for elite quests is opt-in as well (switched off once).
+    if not settings.hardAloneOptIn then settings.hardAloneHint, settings.hardAloneOptIn = false, true end
     for _, key in ipairs({"showTravelPreparation", "quietNavigation", "showRouteMarkers", "showQuestRewards",
         "showRewardComparison", "showTravelTime", "adaptiveLayout", "showLevelHints", "useQuestieKillLocations",
         "showQuestieOffers", "showDirectionArrow", "showScreenArrow", "showQuestXP", "difficultyWords",
         "rememberNavigation", "showRouteLine", "iconLabels", "allGoals", "nameplateMarks", "quietInstances", "groupSync", "toastNotices",
         "compactWhileMounted", "showArrivalTime", "bagWarning", "leftoverItems", "hearthHint", "suppliesHint", "cleanupHint", "zoneAdvice",
         "logSpaceHint", "upgradeHint", "classQuestHint", "naviFlights", "naviHearth", "spawnMemory", "busyCamps",
-        "bindHint", "gatheringHint", "groupWaitHint", "arrowColors", "learnedWays", "minimapTrail", "routeDanger", "deathSpots", "flashOnAttack", "cityVisit", "bankItems", "paceHints", "altRoute", "chainChapters", "journal", "zoneMastery", "groupReady", "hardAloneHint",
+        "bindHint", "gatheringHint", "groupWaitHint", "arrowColors", "learnedWays", "minimapTrail", "routeDanger", "deathSpots", "flashOnAttack", "cityVisit", "bankItems", "paceHints", "altRoute", "chainChapters", "journal", "zoneMastery", "groupReady",
         "situationStage", "microFeedback", "mapPlan", "tooltipHints", "logBadges", "greyItems", "groupPing", "mapClicks", "sessionHeat", "resumeHint", "timedQuests", "learnGivers", "dailyChallenge"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",
         "lockNavigationPosition", "minimapArrow", "autoFade", "colorblindColors", "largeControls", "collapseQuestieTracker", "minimapStatus", "safeRouteOrder",
-        "edgeBar", "questSounds", "voiceNavigation", "ringView", "guildKnowledge", "zenMode", "zoneColors"}) do
+        "edgeBar", "questSounds", "hardAloneHint", "voiceNavigation", "ringView", "guildKnowledge", "zenMode", "zoneColors"}) do
         settings[key] = Off(settings[key])
     end
     settings.colorPalette = addon.Palettes[settings.colorPalette] and settings.colorPalette ~= "order" and settings.colorPalette ~= "Get"

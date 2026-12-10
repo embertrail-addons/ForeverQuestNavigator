@@ -291,7 +291,8 @@ function addon.NavigatorChronicle.Install(S, F)
     ---------------------------------------------------------------------------------------
     -- Hard alone: a group search text for elite and group quests while you are solo.
     local function CheckHardAlone(active)
-        if S.settings.hardAloneHint == false or not active or state.told["hard:" .. active.id] then return end
+        -- Opt-in, and never for a quest that is only waiting to be turned in.
+        if S.settings.hardAloneHint ~= true or not active or active.readyToTurnIn or state.told["hard:" .. active.id] then return end
         local size = GetNumGroupMembers and GetNumGroupMembers() or 0
         if not addon.Errands.HardAlone(active, addon.Client.Level(), math.max(1, size)) then return end
         state.told["hard:" .. active.id] = true

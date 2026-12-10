@@ -608,7 +608,7 @@ addon.RegisterLocale("esES", "Español", {
     GroupReady = "Listos para entregar",
     GroupReadyHelp = "En misiones compartidas, el navegador muestra qué compañeros con FQN terminaron y quién aún necesita objetivos.",
     HardAloneHint = "Misiones élite y de grupo",
-    HardAloneHintHelp = "Si estás solo en una misión difícil en solitario, FQN ofrece un texto de búsqueda de grupo para copiar.",
+    HardAloneHintHelp = "Si estás solo en una misión difícil en solitario, FQN ofrece un texto de búsqueda de grupo para copiar. Desactivado salvo que lo actives; nunca en misiones listas para entregar.",
     GuildKnowledge = "Conocimiento de hermandad",
     GuildKnowledgeHelp = "Comparte lugares de aparición y tiempos de reaparición con miembros de la hermandad que usan FQN, y aprende los suyos. Solo envía ID de misión, puntos de mapa, nombres de enemigos y segundos.",
     ColorPalette = "Paleta de colores",
