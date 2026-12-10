@@ -1,7 +1,8 @@
 local _, addon = ...
 local dialogs = {}
 
-function addon.ShowTextWindow(key, text, title, hintText)
+-- action (optional): {label, run(text)} adds a button under the text (import windows).
+function addon.ShowTextWindow(key, text, title, hintText, action)
     local dialog = dialogs[key]
     if not dialog then
         dialog = addon.UI.CreateWindow(570, 420, title, {hub = false})
@@ -12,7 +13,7 @@ function addon.ShowTextWindow(key, text, title, hintText)
         hint:SetJustifyH("LEFT")
         local scroll = CreateFrame("ScrollFrame", nil, dialog, "UIPanelScrollFrameTemplate")
         scroll:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -12)
-        scroll:SetPoint("BOTTOMRIGHT", -36, 16)
+        scroll:SetPoint("BOTTOMRIGHT", -36, action and 50 or 16)
         local edit = CreateFrame("EditBox", nil, scroll)
         edit:SetMultiLine(true)
         edit:SetAutoFocus(false)
@@ -21,15 +22,22 @@ function addon.ShowTextWindow(key, text, title, hintText)
         edit:SetScript("OnEscapePressed", function() dialog:Hide() end)
         scroll:SetScrollChild(edit)
         dialog.edit, dialog.scroll, dialog.heading, dialog.hint = edit, scroll, heading, hint
+        if action then
+            dialog.action = addon.UI.CreateUtilityButton(dialog, action.label, 200, function()
+                if dialog.run then dialog.run(dialog.edit:GetText()) end
+            end)
+            dialog.action:SetPoint("BOTTOMLEFT", 16, 14)
+        end
         dialogs[key] = dialog
     end
     dialog.heading:SetText(title)
     dialog.hint:SetText(hintText)
     dialog:Show()
     if dialog.Raise then dialog:Raise() end
+    dialog.run = action and action.run
     dialog.edit:SetText(text)
     dialog.edit:SetFocus()
-    dialog.edit:HighlightText()
+    if not action then dialog.edit:HighlightText() end
     dialog.scroll:SetVerticalScroll(0)
 end
 

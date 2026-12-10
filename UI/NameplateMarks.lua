@@ -152,7 +152,10 @@ local function NoteDeath(unit)
     seenDead[guid], seenCount = true, seenCount + 1
     if seenCount > 200 then seenDead, seenCount = {[guid] = true}, 1 end
     addon.LootReminder.Killed(loot, guid, name, lootNames, Now())
-    if byName[name] then addon.Respawn.Killed(respawn, name, Now()) end
+    if byName[name] then
+        addon.Respawn.Killed(respawn, name, Now())
+        if addon.OnQuestMobKilled then addon.OnQuestMobKilled(name) end
+    end
 end
 
 local function OnLoot()
@@ -200,7 +203,8 @@ function Marks.Start(source, settingsTable)
                     -- A quest mob shows up again while none was in sight: learn its respawn time.
                     local name = Name(unit)
                     if name and byName[name] and Alive(unit) and Marks.VisibleAlive(name) == 0 then
-                        addon.Respawn.Seen(respawn, name, Now())
+                        local learned = addon.Respawn.Seen(respawn, name, Now())
+                        if learned and addon.OnRespawnLearned then addon.OnRespawnLearned(name, learned) end
                     end
                 end
                 if event == "UNIT_HEALTH" then NoteDeath(unit) end

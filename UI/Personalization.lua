@@ -76,8 +76,10 @@ function addon.ShowAppearanceProfiles(settings, catalog)
         frame.description:SetText(L.ProfilesHelp)
         frame.buttons = {}
         for index, id in ipairs(addon.AppearanceProfiles.order) do
-            local button = addon.UI.CreateUtilityButton(frame, L["Profile_" .. id], 170, function() frame.selected = id frame:Refresh() end)
-            button:SetPoint("TOPLEFT", 18 + (index - 1) * 185, -108)
+            local count = #addon.AppearanceProfiles.order
+            local width = math.floor((554 - (count - 1) * 8) / count)
+            local button = addon.UI.CreateUtilityButton(frame, L["Profile_" .. id], width, function() frame.selected = id frame:Refresh() end)
+            button:SetPoint("TOPLEFT", 18 + (index - 1) * (width + 8), -108)
             frame.buttons[index] = button
         end
         frame.preview = addon.UI.CreateLabel(frame, "GameFontHighlightSmall")

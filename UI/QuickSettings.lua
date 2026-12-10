@@ -141,7 +141,8 @@ local function Create()
     window.categoryLine:SetPoint("BOTTOMLEFT", LEFT - 6, 50)
     -- Style cards (shown on "Look"): a whole look in one click, with undo.
     window.styles = {}
-    local cardWidth = (ROW_WIDTH - 2 * 8) / 3
+    local profileCount = #addon.AppearanceProfiles.order
+    local cardWidth = (ROW_WIDTH - (profileCount - 1) * 8) / profileCount
     for index, id in ipairs(addon.AppearanceProfiles.order) do
         local card = addon.UI.CreateUtilityButton(window, L["Profile_" .. id], cardWidth, function()
             addon.AppearanceProfiles.Apply(id, window.settings, window.catalog, addon.Undo)

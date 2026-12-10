@@ -1,7 +1,7 @@
 local _, addon = ...
 local Profiles = {}
 addon.AppearanceProfiles = Profiles
-Profiles.order = {"minimal", "standard", "detailed"}
+Profiles.order = {"minimal", "standard", "detailed", "accessible"}
 function Profiles.Snapshot(settings)
     local snapshot = {}
     for _, key in ipairs({"fontPercent", "opacityPercent", "trackerWidth", "trackerMaxHeight", "navigatorView",
@@ -24,6 +24,10 @@ Profiles.presets = {
         opacityPercent = 80, showScreenArrow = true, showQuestXP = true, highContrast = false},
     detailed = {detailMode = "detailed", acceptedRows = 5, offerRows = 5, fontPercent = 110,
         opacityPercent = 80, showScreenArrow = true, showQuestXP = true, highContrast = false},
+    -- Large text, strong contrast and colours that work for colour vision deficiencies.
+    accessible = {detailMode = "detailed", acceptedRows = 2, offerRows = 3, fontPercent = 130,
+        opacityPercent = 95, showScreenArrow = true, showQuestXP = true, highContrast = true, colorPalette = "contrast",
+        largeControls = true},
 }
 function Profiles.Changes(profile, settings, catalog)
     local values, changes = Profiles.presets[profile], {}

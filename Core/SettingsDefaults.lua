@@ -40,14 +40,16 @@ function Defaults.Normalize(settings, limits, isNew)
         "rememberNavigation", "showRouteLine", "iconLabels", "allGoals", "nameplateMarks", "quietInstances", "questSounds", "groupSync", "toastNotices",
         "compactWhileMounted", "showArrivalTime", "bagWarning", "leftoverItems", "hearthHint", "suppliesHint", "cleanupHint", "zoneAdvice",
         "logSpaceHint", "upgradeHint", "classQuestHint", "naviFlights", "naviHearth", "spawnMemory", "busyCamps",
-        "bindHint", "gatheringHint", "groupWaitHint", "arrowColors"}) do
+        "bindHint", "gatheringHint", "groupWaitHint", "arrowColors", "learnedWays", "minimapTrail", "routeDanger", "deathSpots", "flashOnAttack", "cityVisit", "bankItems", "paceHints", "altRoute", "chainChapters", "journal", "zoneMastery", "groupReady", "hardAloneHint"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",
         "lockNavigationPosition", "minimapArrow", "autoFade", "colorblindColors", "largeControls", "collapseQuestieTracker", "minimapStatus", "safeRouteOrder",
-        "edgeBar"}) do
+        "edgeBar", "voiceNavigation", "ringView", "guildKnowledge"}) do
         settings[key] = Off(settings[key])
     end
+    settings.colorPalette = addon.Palettes[settings.colorPalette] and settings.colorPalette ~= "order" and settings.colorPalette ~= "Get"
+        and settings.colorPalette or "default"
     settings.arrowStyle = (settings.arrowStyle == "compass" or settings.arrowStyle == "bold") and settings.arrowStyle or "classic"
     for key in pairs(addon.TrackerPresentation.QUIET_DEFAULT) do
         settings[key] = addon.TrackerPresentation.QuietLevel(settings, key)

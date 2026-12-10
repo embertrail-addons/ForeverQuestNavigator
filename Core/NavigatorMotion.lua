@@ -108,6 +108,13 @@ function addon.NavigatorMotion.Install(S, F, shared)
         local here = active and S.navigationSnapshot and S.navigationSnapshot.presence and S.navigationSnapshot.presence[active.id]
         local engaged = active and S.insights.engagement and S.insights.engagement.questID == active.id
         local working = here ~= nil or engaged
+        -- Learned ways may lead another way than the straight line (Core/NavigatorWays.lua).
+        local wayNote
+        if F.WaysDirection and not inInstance and not flight.active then
+            local steered
+            steered, wayNote = F.WaysDirection(S.temporaryDetour and S.detourMeasurement or S.activeDirection, active, arrived, working)
+            if steered and facing then right, forward = addon.QuestLocation.GetRelativeDirection(steered, facing) end
+        end
         local status
         if flight.active then
             status, arrived, S.arrivalState = FlightStep(active), false, nil
@@ -135,6 +142,11 @@ function addon.NavigatorMotion.Install(S, F, shared)
         -- Field notes: who the group waits for, respawn countdown, the time plan.
         local extra = F.FieldStatus(active, working)
         if extra then status = status and (status .. "\n" .. extra) or extra end
+        for _, more in ipairs({wayNote or false, F.ChronicleStatus and F.ChronicleStatus(active, working) or false}) do
+            if more then status = status and (status .. "\n" .. more) or more end
+        end
+        if F.ChronicleUpdate then F.ChronicleUpdate(active) end
+        if F.WaysRing then F.WaysRing(active, facing) end
         F.FieldUpdate(active, measurement)
         S.tracker:SetArrowTone(F.ArrowTone(arrived, working))
         if arrived or working or inInstance or flight.active then right, forward = nil, nil end
@@ -211,7 +223,10 @@ function addon.NavigatorMotion.Install(S, F, shared)
             for _, questID in pairs({watched and watched.id or false, S.combatQuestID or false}) do
                 local progressed = questID and addon.QuestLocation.ObserveProgress(S.insights.objectiveProgress, questID,
                     C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(questID), F.SessionTime())
-                if progressed then F.FieldProgress(questID, progressed) end
+                if progressed then
+                    F.FieldProgress(questID, progressed)
+                    if F.ChronicleProgress then F.ChronicleProgress(questID, progressed) end
+                end
             end
             local snapshot = addon.NavigationController.Compute({
                 mapAPI = C_Map, mapType = Enum and Enum.UIMapType, questAPI = C_QuestLog,
@@ -240,6 +255,8 @@ function addon.NavigatorMotion.Install(S, F, shared)
                 questTargetMaps = S.questTargetMaps,
                 valueModel = S.valueModel,
                 sharedQuests = S.insights.sharedCounts,
+                altOrder = F.AltOrder and F.AltOrder() or nil,
+                paceLeft = F.PaceLeftAll and F.PaceLeftAll() or nil,
             })
             addon.Performance:Finish("planning", performanceStart)
             S.navigationSnapshot = snapshot

@@ -32,6 +32,8 @@ function addon.NavigatorField.Install(S, F)
         return zoneCache[mapID]
     end
 
+    F.ZoneOf = ZoneOf
+
     local function PlayerPoint()
         local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
         local own = mapID and addon.Client.MapPosition(mapID)
@@ -44,7 +46,10 @@ function addon.NavigatorField.Install(S, F)
         field.progressAt[questID] = F.SessionTime()
         if S.settings.spawnMemory == false or flight.active or (IsInInstance and IsInInstance()) then return end
         local store, point = Spawns(), PlayerPoint()
-        if store and point then addon.SpawnMemory.Record(store, questID, index, point, GetServerTime and GetServerTime() or 0) end
+        if store and point then
+            addon.SpawnMemory.Record(store, questID, index, point, GetServerTime and GetServerTime() or 0)
+            if F.GuildShareSpawn then F.GuildShareSpawn(questID, index, point) end
+        end
     end
 
     -- Quest markers with the learned points (cached; unchanged lists when nothing is learned).

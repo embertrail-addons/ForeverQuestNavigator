@@ -49,7 +49,8 @@ function addon.SettingsController.Register(context)
         quietRideView = "window", quietFlightView = "window", quietInstanceView = "window",
         groupQuestHints = "group", groupSync = "group", showTargetMarks = "group", nameplateMarks = "group",
         theme = "look", accentColor = "look", hubScale = "look", highContrast = "look", colorblindColors = "look",
-        reducedColors = "look", largeControls = "look",
+        reducedColors = "look", largeControls = "look", colorPalette = "look",
+        learnedWays = "way", minimapTrail = "way", routeDanger = "way", deathSpots = "way", voiceNavigation = "way", ringView = "window", flashOnAttack = "hints", cityVisit = "hints", bankItems = "hints", paceHints = "advice", altRoute = "advice", chainChapters = "advice", journal = "hints", zoneMastery = "hints", groupReady = "group", hardAloneHint = "group", guildKnowledge = "group",
     }
     addon.SettingsController.CATEGORY = CATEGORY
     local Owner -- category or subcategory of the game's Options for a setting (set below)
@@ -323,6 +324,41 @@ function addon.SettingsController.Register(context)
         control:SetValueChangedCallback(ScheduleRefresh)
         Checkbox(category, control, L[entry[4]])
     end
+    -- The way there, the city visit, pace, earlier characters, journal and group extras
+    -- (Core/NavigatorWays.lua, Core/NavigatorChronicle.lua).
+    for _, entry in ipairs({
+        {"learnedWays", "FOREVERQUESTNAVIGATOR_LEARNED_WAYS", "LearnedWays", "LearnedWaysHelp", true},
+        {"minimapTrail", "FOREVERQUESTNAVIGATOR_MINIMAP_TRAIL", "MinimapTrail", "MinimapTrailHelp", true},
+        {"routeDanger", "FOREVERQUESTNAVIGATOR_ROUTE_DANGER", "RouteDangerSetting", "RouteDangerSettingHelp", true},
+        {"deathSpots", "FOREVERQUESTNAVIGATOR_DEATH_SPOTS", "DeathSpots", "DeathSpotsHelp", true},
+        {"voiceNavigation", "FOREVERQUESTNAVIGATOR_VOICE_NAVIGATION", "VoiceNavigation", "VoiceNavigationHelp", false},
+        {"ringView", "FOREVERQUESTNAVIGATOR_RING_VIEW", "RingViewSetting", "RingViewSettingHelp", false},
+        {"flashOnAttack", "FOREVERQUESTNAVIGATOR_FLASH_ON_ATTACK", "FlashOnAttack", "FlashOnAttackHelp", true},
+        {"cityVisit", "FOREVERQUESTNAVIGATOR_CITY_VISIT", "CityVisitSetting", "CityVisitSettingHelp", true},
+        {"bankItems", "FOREVERQUESTNAVIGATOR_BANK_ITEMS", "BankItems", "BankItemsHelp", true},
+        {"paceHints", "FOREVERQUESTNAVIGATOR_PACE_HINTS", "PaceHints", "PaceHintsHelp", true},
+        {"altRoute", "FOREVERQUESTNAVIGATOR_ALT_ROUTE", "AltRouteSetting", "AltRouteSettingHelp", true},
+        {"chainChapters", "FOREVERQUESTNAVIGATOR_CHAIN_CHAPTERS", "ChainChapters", "ChainChaptersHelp", true},
+        {"journal", "FOREVERQUESTNAVIGATOR_JOURNAL", "JournalSetting", "JournalSettingHelp", true},
+        {"zoneMastery", "FOREVERQUESTNAVIGATOR_ZONE_MASTERY", "ZoneMastery", "ZoneMasteryHelp", true},
+        {"groupReady", "FOREVERQUESTNAVIGATOR_GROUP_READY", "GroupReady", "GroupReadyHelp", true},
+        {"hardAloneHint", "FOREVERQUESTNAVIGATOR_HARD_ALONE", "HardAloneHint", "HardAloneHintHelp", true},
+        {"guildKnowledge", "FOREVERQUESTNAVIGATOR_GUILD_KNOWLEDGE", "GuildKnowledge", "GuildKnowledgeHelp", false},
+    }) do
+        local control = RegisterSetting(category, entry[2], entry[1], settings, Settings.VarType.Boolean, L[entry[3]], entry[5])
+        control:SetValueChangedCallback(ScheduleRefresh)
+        Checkbox(category, control, L[entry[4]])
+    end
+    local palette = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_COLOR_PALETTE", "colorPalette", settings,
+        Settings.VarType.String, L.ColorPalette, "default")
+    local paletteOptions = Settings.CreateControlTextContainer()
+    for _, key in ipairs(addon.Palettes.order) do paletteOptions:Add(key, L["Palette_" .. key]) end
+    palette:SetValueChangedCallback(function(_, value)
+        addon.activePalette = value
+        context.getTracker():SetArrowTone(nil)
+        ScheduleRefresh()
+    end)
+    Dropdown(category, palette, function() return paletteOptions:GetData() end, L.ColorPaletteHelp)
     local arrowStyle = RegisterSetting(category, "FOREVERQUESTNAVIGATOR_ARROW_STYLE", "arrowStyle", settings,
         Settings.VarType.String, L.ArrowStyle, "classic")
     local arrowOptions = Settings.CreateControlTextContainer()

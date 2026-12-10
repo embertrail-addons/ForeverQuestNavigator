@@ -10,7 +10,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ["NavigatorHints", "NavigatorHub", "NavigatorComfort", "RefreshPipeline", "NavigatorAdvice", "NavigatorRender", "NavigatorLog", "NavigatorActions", "NavigatorQuestie", "NavigatorGroup", "NavigatorMotion", "NavigatorPlanning",
-           "NavigatorQuestMenu", "NavigatorCommands", "NavigatorNavi", "NavigatorHelp", "NavigatorField"]
+           "NavigatorQuestMenu", "NavigatorCommands", "NavigatorNavi", "NavigatorHelp", "NavigatorField",
+           "NavigatorWays", "NavigatorChronicle"]
 ALLOWED = {"L", "S", "F", "addon", "_", "addonName", "integration"}
 
 

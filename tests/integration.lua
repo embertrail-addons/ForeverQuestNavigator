@@ -188,11 +188,12 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                         arrowStyle = "FOREVERQUESTNAVIGATOR_ARROW_STYLE", edgeBar = "FOREVERQUESTNAVIGATOR_EDGE_BAR",
                         quietCombatView = "FOREVERQUESTNAVIGATOR_QUIET_COMBAT", quietRideView = "FOREVERQUESTNAVIGATOR_QUIET_RIDE",
                         quietFlightView = "FOREVERQUESTNAVIGATOR_QUIET_FLIGHT", quietInstanceView = "FOREVERQUESTNAVIGATOR_QUIET_INSTANCE",
+                        learnedWays = "FOREVERQUESTNAVIGATOR_LEARNED_WAYS", minimapTrail = "FOREVERQUESTNAVIGATOR_MINIMAP_TRAIL", routeDanger = "FOREVERQUESTNAVIGATOR_ROUTE_DANGER", deathSpots = "FOREVERQUESTNAVIGATOR_DEATH_SPOTS", voiceNavigation = "FOREVERQUESTNAVIGATOR_VOICE_NAVIGATION", ringView = "FOREVERQUESTNAVIGATOR_RING_VIEW", flashOnAttack = "FOREVERQUESTNAVIGATOR_FLASH_ON_ATTACK", cityVisit = "FOREVERQUESTNAVIGATOR_CITY_VISIT", bankItems = "FOREVERQUESTNAVIGATOR_BANK_ITEMS", paceHints = "FOREVERQUESTNAVIGATOR_PACE_HINTS", altRoute = "FOREVERQUESTNAVIGATOR_ALT_ROUTE", chainChapters = "FOREVERQUESTNAVIGATOR_CHAIN_CHAPTERS", journal = "FOREVERQUESTNAVIGATOR_JOURNAL", zoneMastery = "FOREVERQUESTNAVIGATOR_ZONE_MASTERY", groupReady = "FOREVERQUESTNAVIGATOR_GROUP_READY", hardAloneHint = "FOREVERQUESTNAVIGATOR_HARD_ALONE", guildKnowledge = "FOREVERQUESTNAVIGATOR_GUILD_KNOWLEDGE", colorPalette = "FOREVERQUESTNAVIGATOR_COLOR_PALETTE",
                     })[key])
                     local expectedType = ({ opacityPercent = "number", questieOfferRadius = "number", language = "string",
                         fontPercent = "number", acceptedRows = "number", offerRows = "number", detailMode = "string",
                         navigatorView = "string", trackerMaxHeight = "number", trackerWidth = "number", hubScale = "number", theme = "string", accentColor = "string", navigatorLayout = "string", repeatablePolicy = "string", arrowStyle = "string", quietCombatView = "string",
-                        quietRideView = "string", quietFlightView = "string", quietInstanceView = "string" })[key]
+                        quietRideView = "string", quietFlightView = "string", quietInstanceView = "string", colorPalette = "string" })[key]
                     equal(variableType, expectedType or "boolean")
                     equal(name, ({
                         simpleNavigator = "Simple mode",
@@ -258,6 +259,7 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                         quietRideView = "Quiet view: while riding", quietFlightView = "Quiet view: on flights",
                         quietInstanceView = "Quiet view: in instances",
                         zoneAdvice = "Suggest better zones", safeRouteOrder = "Risky quests last in tours",
+                        learnedWays = "Learned ways", minimapTrail = "Trail on the minimap", routeDanger = "Danger on the way", deathSpots = "Remember where you died", voiceNavigation = "Spoken directions", ringView = "Ring around the screen centre", flashOnAttack = "Flash the taskbar when attacked", cityVisit = "City visit", bankItems = "Quest items in the bank", paceHints = "Time left and drop rates", altRoute = "Route of earlier characters", chainChapters = "Chains as chapters", journal = "Adventure journal", zoneMastery = "Zone master", groupReady = "Turn-in readiness", hardAloneHint = "Elite and group quests", guildKnowledge = "Guild knowledge", colorPalette = "Colour palette",
                     })[key])
                     local expectedDefault = true
                     if key == "repeatablePolicy" then expectedDefault = "show" end
@@ -283,6 +285,8 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                     if key == "trackerMaxHeight" then expectedDefault = 600 end
                     if key == "trackerWidth" then expectedDefault = 352 end
                     if key == "edgeBar" then expectedDefault = false end
+                    if key == "voiceNavigation" or key == "ringView" or key == "guildKnowledge" then expectedDefault = false end
+                    if key == "colorPalette" then expectedDefault = "default" end
                     if key == "arrowStyle" then expectedDefault = "classic" end
                     if key == "quietCombatView" then expectedDefault = "goals" end
                     if key == "quietRideView" or key == "quietFlightView" or key == "quietInstanceView" then expectedDefault = "minimal" end
@@ -321,6 +325,9 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
                     end
                     if setting == settingsByKey.navigatorView then
                         equal(#options, 2) equal(options[1].value, "goal") equal(options[2].value, "all") return
+                    end
+                    if setting == settingsByKey.colorPalette then
+                        equal(#options, 4) equal(options[1].value, "default") equal(options[4].value, "contrast") return
                     end
                     if setting == settingsByKey.arrowStyle then
                         equal(#options, 3) equal(options[1].value, "classic") equal(options[3].value, "bold") return

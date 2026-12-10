@@ -583,6 +583,8 @@ addon.NavigatorLog.Install(S, F)
 addon.NavigatorNavi.Install(S, F)
 addon.NavigatorHelp.Install(S, F)
 addon.NavigatorField.Install(S, F)
+addon.NavigatorWays.Install(S, F)
+addon.NavigatorChronicle.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({
@@ -723,6 +725,9 @@ local function AddonLoaded(name)
         S.insights.lastLevel = addon.Client.Level()
         addon.UI.Theme.Apply(S.settings.highContrast, S.settings.theme, S.settings.reducedColors)
         addon.UI.Theme.SetColorblind(S.settings.colorblindColors)
+        addon.activePalette = S.settings.colorPalette
+        F.StartWays()
+        F.StartChronicle()
         addon.UI.Theme.SetAccent(S.settings.accentColor)
         addon.UI.SetLargeControls(S.settings.largeControls)
         F.LoadSkippedQuests()

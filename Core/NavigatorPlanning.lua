@@ -134,7 +134,8 @@ function addon.NavigatorPlanning.Install(S, F)
             -- Rebuilt after turn-ins and level-ups: a good moment to suggest another zone.
             if F.AdviceCard then F.AdviceCard() end
             for _, zone in ipairs(addon.ZoneAtlas.Finished(previous, zones)) do
-                addon.Notice(L.AtlasZoneFinished:format(zone.name), "success")
+                if F.ZoneMastered and S.settings.zoneMastery ~= false then F.ZoneMastered(zone)
+                else addon.Notice(L.AtlasZoneFinished:format(zone.name), "success") end
                 local character = ForeverQuestNavigatorCharacterDB
                 if character then
                     character.milestones = character.milestones or {}

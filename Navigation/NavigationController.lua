@@ -127,6 +127,14 @@ function addon.NavigationController.Compute(input)
     for id, count in pairs(input.groupCounts or {}) do
         if measurements[id] and not feedback[id] then adjustments[id] = (adjustments[id] or 0) - math.min(80, 40 * count) end
     end
+    -- The order an earlier character of yours took ranks a little earlier (its first steps most).
+    for id, position in pairs(input.altOrder or {}) do
+        if measurements[id] and not feedback[id] then adjustments[id] = (adjustments[id] or 0) - math.max(0, 30 - 5 * (position - 1)) end
+    end
+    -- Quests you finish in about three minutes at your pace rank earlier.
+    for id, seconds in pairs(input.paceLeft or {}) do
+        if measurements[id] and not feedback[id] and seconds <= 180 then adjustments[id] = (adjustments[id] or 0) - 30 end
+    end
     local t_bundles = addon.Performance:Begin()
     local bundles = addon.PlanningInsights.Bundles(input.mapAPI, eligibleQuests, measurements, input.playerLevel, feedback)
     for _, bundle in ipairs(bundles) do

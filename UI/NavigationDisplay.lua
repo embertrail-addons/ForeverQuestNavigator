@@ -94,12 +94,13 @@ function addon.CreateDirectionArrow(parent, size)
         lastRight, lastForward = nil, nil
     end
     -- Colour by situation: navi (flight master stop), here (at the target), travel; nil = accent.
-    local TONES = {navi = {.35, .7, 1}, here = {.35, .85, .4}, travel = {1, .8, .25}}
+    -- Colours come from the chosen palette (Core/Chronicle.lua: colour vision deficiencies).
+    local TONES = {navi = true, here = true, travel = true}
     function arrow:SetTone(value)
-        if value == tone then return end
-        tone = TONES[value] and value or nil
+        if value == tone and addon.activePalette == arrow.palette then return end
+        tone, arrow.palette = TONES[value] and value or nil, addon.activePalette
         local r, g, b = addon.UI.Theme.Color("accent")
-        if tone then r, g, b = unpack(TONES[tone]) end
+        if tone then r, g, b = unpack(addon.Palettes.Get(addon.activePalette)[tone]) end
         for _, line in ipairs(lines) do line:SetColorTexture(r, g, b, 1) end
     end
     function arrow:GetLook() return style, tone end

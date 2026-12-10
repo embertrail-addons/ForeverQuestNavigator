@@ -153,3 +153,25 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] /fqn check ui: the report includes navigator:combat, navigator:riding, navigator:flight and navigator:instance without errors; the note on zones without a world map image lists no dungeons or raids.
 - [ ] Fly to another zone than the suggested quest's (e.g. suggestion in the Barrens, fly to Tanaris): after landing a notice "Landed in Tanaris: suggesting ..." and the navigator shows that quest ("Suggested after landing in this zone"). Flying to the suggested quest's zone changes nothing; with no accepted quest there, the notice points to the quest finder.
 - [ ] Same flight chosen on the flight master's map: already at take-off a notice "Flight to Tanaris: suggesting ..." and the flight view shows that quest; after landing no second notice.
+
+## Ways, planning and the story of a character
+
+- [ ] Learned ways: walk around an obstacle (a ridge, a river with one bridge) once, then from the start to a target behind it: the arrow leads along your way ("Your own way: ... yd") instead of into the obstacle. Works on a second character too.
+- [ ] Trail on the minimap: a few yellow dots show the next part of the way; with a rotating minimap they turn with you.
+- [ ] Danger: a target behind a zone far above your level gives one warning and the status "Careful: <zone> (from level X) on the way". After dying twice at one spot, coming back warns "You died here 2 times before".
+- [ ] Settings -> Way -> "Spoken directions": the game speaks "200 yards, left" and "You have arrived" (or plays short tones if the client cannot speak).
+- [ ] Settings -> Navigator window -> "Ring around the screen centre": small arrows around your character point to each open objective, the current one larger.
+- [ ] Game in the background (alt-tab), a mob attacks: the taskbar icon flashes.
+- [ ] Enter a capital (or head for one): a notice lists turn-ins, class trainer at an even level, profession trainer near the skill cap, bank items and repair; /fqn city shows the list in order.
+- [ ] Open the bank once with quest items inside, then accept a quest that needs them: "You have N <item> in the bank (for <quest>)".
+- [ ] /fqn levelgoal 25 60: says whether level 25 fits into 60 minutes at your pace and starts the time plan.
+- [ ] Working on a kill or item quest: the navigator shows "About N min left" and after a few kills "about 1 in N drops it".
+- [ ] Second character of the same faction: after a turn-in a notice compares your time with the first character and names what it did next; /fqn altroute lists its order in the zone.
+- [ ] Group with FQN: for a shared quest the navigator shows "Turn-in: Anna done, Bert needs 2 more".
+- [ ] Alone on an elite or group quest: a question offers a group search text to copy.
+- [ ] Settings -> Group -> "Guild knowledge" on (two FQN players in a guild): spawn spots and respawn times of one show up for the other.
+- [ ] /fqn journal: new zones, level-ups with time, close calls, deaths, finished chains and zones; fastest level and longest chain on top.
+- [ ] A quest of a chain shows "Chapter 2 of 5: <chain>" in the navigator while travelling.
+- [ ] Finishing a zone: "Zone master: <zone>, N quests in h:mm", with "New personal best!" when faster than your other characters.
+- [ ] Settings -> Look -> Colour palette (red-green, blue-yellow, high contrast) changes the arrow colours; the look profile "Accessible" sets large text and strong contrast.
+- [ ] /fqn export shows a settings text; /fqn import with that text on another character applies it (then /reload).

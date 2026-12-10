@@ -98,6 +98,8 @@ Core\QuestShare.lua
 Core\RoutePlanner.lua
 Core\GroupHelp.lua
 Core\FieldGuide.lua
+Core\Wayfinder.lua
+Core\Chronicle.lua
 Core\Milestones.lua
 Core\Integrations.lua
 Core\DemoData.lua
@@ -111,6 +113,8 @@ Core\DailyGoal.lua
 Core\Comfort.lua
 UI\NavigationDisplay.lua
 UI\MinimapArrow.lua
+UI\MinimapTrail.lua
+UI\RingView.lua
 UI\MinimapStatus.lua
 UI\Theme.lua
 UI\QuestWidgets.lua
@@ -190,4 +194,6 @@ Core\NavigatorComfort.lua
 Core\NavigatorNavi.lua
 Core\NavigatorHelp.lua
 Core\NavigatorField.lua
+Core\NavigatorWays.lua
+Core\NavigatorChronicle.lua
 Core\Bootstrap.lua
