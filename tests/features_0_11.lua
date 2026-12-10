@@ -141,25 +141,37 @@ return function(test, equal, near, mockUI, loadAddon)
             ScheduleRefresh = function() refreshed = refreshed + 1 end, SelectQuest = function(id) selected = id end,
             GroupMembers = function() return {Anna = true} end}
         ui.NavigatorStage.Install(S, F)
-        -- Situation card: travelling, at the target, at a turn-in.
+        -- Stage in the navigator: a symbol per phase, the clock time travelling, the person at a turn-in.
+        tracker.SetStage = function(self, model) self.stage = model end
+        tracker.Pulse = function(self, kind) self.lastPulse = kind end
+        F.GetQuestDestination = function(id) return id == 8 and {turnInName = "Sergeant Ulka"} or nil end
         F.StageUpdate(quest, {yards = 700})
-        equal(ui.StageBanner.model.phase, "travel")
-        assert(ui.StageBanner.model.big:find(ui.L.StageArrive:match("^[^%%]+"), 1, true))
+        equal(tracker.stage.phase, "travel") assert(tracker.stage.clock:match("^%d%d:%d%d$")) equal(tracker.stage.chip, nil)
         now = 1 F.StageUpdate(quest, {working = true})
-        equal(ui.StageBanner.model.phase, "work") equal(ui.StageBanner.model.big, "Raptor slain: 3/10")
-        equal(ui.StageBanner.model.sub, "Raptor Head: 1/5")
+        equal(tracker.stage.phase, "work") equal(tracker.stage.clock, nil)
         now = 2 F.StageUpdate(ready, {})
-        equal(ui.StageBanner.model.phase, "turnIn") equal(ui.StageBanner.frame.height, 30)
+        equal(tracker.stage.phase, "turnIn") equal(tracker.stage.chip, ui.L.StageTurnInAt:format("Sergeant Ulka"))
         now = 2.1 F.StageUpdate(quest, {working = true})
-        equal(ui.StageBanner.model.phase, "turnIn") -- at most twice a second
+        equal(tracker.stage.phase, "turnIn") -- at most twice a second
+        -- Capital: the errands as a status line.
+        F.ZoneFactsOf = function() return {city = true} end
+        F.ChronicleErrands = function() return {{kind = "trainer"}, {kind = "repair"}}, function(entry) return entry.kind end end
+        now = 3 F.StageUpdate(quest, {})
+        equal(tracker.stage.phase, "city") equal(F.StageStatus(), ui.L.StageCityLine:format(2, "trainer, repair"))
+        F.ZoneFactsOf = function() return nil end
+        -- Timed quest: a countdown chip, urgent in the last two minutes.
+        env.C_QuestLog.GetTimeAllowed = function() return 900, 820 end
+        now = 4 F.StageUpdate(quest, {})
+        equal(tracker.stage.chip, ui.L.TimedLeft:format("1:20")) equal(tracker.stage.urgent, true)
+        env.C_QuestLog.GetTimeAllowed = nil
         -- Feedback: a step, then a finished objective.
-        F.StageProgress(7, 1) equal(ui.StageBanner.lastPulse, "step")
+        F.StageProgress(7, 1) equal(tracker.lastPulse, "step")
         objectives[1].finished = true
-        F.StageProgress(7, 1) equal(ui.StageBanner.lastPulse, "done")
+        F.StageProgress(7, 1) equal(tracker.lastPulse, "done")
         objectives[1].finished = false
         S.settings.situationStage = false
-        now = 3 F.StageUpdate(quest, {})
-        equal(ui.StageBanner.frame:IsShown(), false)
+        now = 5 F.StageUpdate(quest, {})
+        equal(tracker.stage, nil) equal(F.StageStatus(), nil)
         -- Zen: fades out after a quiet while, back on progress.
         S.settings.zenMode = true
         now = 10 F.StageUpdate(quest, {}) equal(tracker.alpha, 1)

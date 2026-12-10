@@ -73,6 +73,12 @@ function addon.NavigatorStage.Install(S, F)
 
     ---------------------------------------------------------------------------------------
     -- Stage: the card above the navigator, feedback and zen mode.
+    -- Stage of the shown quest for the navigator: a phase symbol at the title, a chip word
+    -- (the person at a turn-in, a countdown), the clock time next to the distance and, in a
+    -- capital, a status line with the errands.
+    local ICONS = {travel = "Interface\\Icons\\Ability_Rogue_Sprint", work = "Interface\\Icons\\Ability_DualWield",
+        turnIn = "Interface\\GossipFrame\\ActiveQuestIcon", city = "Interface\\Icons\\INV_Misc_Bag_10",
+        timer = "Interface\\Icons\\INV_Misc_PocketWatch_01"}
     local function StageModel(active, info)
         local mapID = MapID()
         local zone = mapID and F.ZoneOf and F.ZoneOf(mapID)
@@ -82,35 +88,20 @@ function addon.NavigatorStage.Install(S, F)
         local phase = addon.Stage.Phase({flying = flight.active, city = facts and facts.city, errands = #errands,
             readyToTurnIn = active.readyToTurnIn, arrived = info.arrived, working = info.working})
         if phase == "flight" then return nil end
-        local title = active.title or L.QuestNumber:format(active.id)
-        local model = {phase = phase}
+        local model = {phase = phase, icon = ICONS[phase]}
         if phase == "city" then
-            model.caption, model.big = L.StageCity:format(ZoneName(zone)), L.StageErrands:format(#errands)
-            local lines = {}
-            for index = 1, math.min(3, #errands) do lines[index] = ErrandText(errands[index]) end
-            model.sub = table.concat(lines, "\n")
+            local names = {}
+            for index = 1, math.min(3, #errands) do names[index] = ErrandText(errands[index]) end
+            model.line = L.StageCityLine:format(#errands, table.concat(names, ", "))
         elseif phase == "turnIn" then
             local destination = F.GetQuestDestination and F.GetQuestDestination(active.id)
-            model.caption = L.StageTurnIn
-            -- One line: the quest itself is shown right below in the navigator.
-            model.big = destination and (destination.turnInName or destination.name) or title
-        elseif phase == "work" then
-            local open = {}
-            for _, goal in ipairs(Objectives(active.id)) do
-                if not goal.finished and type(goal.text) == "string" then open[#open + 1] = goal.text end
-            end
-            model.caption, model.big = L.StageWork:format(title), open[1] or title
-            model.sub = table.concat(open, "\n", 2, math.min(3, #open))
-        else
-            model.caption = L.StageTravel:format(title)
-            if info.yards then
-                local seconds = info.yards / Timeline.SPEED
-                model.big = L.StageArrive:format(math.max(1, math.floor(seconds / 60 + .5)), addon.MapPlan.Clock(DaySeconds(), seconds))
-                model.sub = L.StageYards:format(math.floor(info.yards))
-            else model.big = title end
+            local name = destination and (destination.turnInName or destination.name)
+            if name then model.chip = L.StageTurnInAt:format(name) end
+        elseif phase == "travel" and info.yards then
+            model.clock = addon.MapPlan.Clock(DaySeconds(), info.yards / Timeline.SPEED)
         end
         local left = S.settings.timedQuests ~= false and TimeLeft(active.id)
-        if left then model.caption, model.big, model.urgent = title, L.TimedLeft:format(Timed.Text(left)), Timed.Urgent(left) end
+        if left then model.icon, model.chip, model.urgent = ICONS.timer, L.TimedLeft:format(Timed.Text(left)), Timed.Urgent(left) end
         return model
     end
     local function ProgressSignature(active)
@@ -134,13 +125,13 @@ function addon.NavigatorStage.Install(S, F)
                 state.zenAlpha = alpha
                 tracker:SetAlpha(alpha)
             end
-            model = nil
         elseif state.zenAlpha then
             state.zenAlpha = nil
             tracker:SetAlpha(1)
         end
         if S.settings.situationStage == false then model = nil end
-        addon.StageBanner.Update(tracker, model)
+        state.stageLine = model and model.line or nil
+        if tracker.SetStage then tracker:SetStage(model) end
         if active then CheckEscort(active) end
     end
     -- An objective moved: a glow, a check mark when it is done.
@@ -154,7 +145,7 @@ function addon.NavigatorStage.Install(S, F)
             kind = "complete"
             for _, other in ipairs(goals) do if not other.finished then kind = "done" break end end
         end
-        addon.StageBanner.Pulse(kind)
+        if S.tracker and S.tracker.Pulse then S.tracker:Pulse(kind) end
     end
 
     -- Zone colours: the accent follows the landscape (palettes for colour vision come first).
@@ -591,7 +582,8 @@ function addon.NavigatorStage.Install(S, F)
         if flight.active then return nil end
         local now = Now()
         if not state.giverAt or now - state.giverAt >= 15 then state.giverAt, state.giverLine = now, GiverLine() end
-        return state.giverLine
+        if state.stageLine and state.giverLine then return state.stageLine .. "\n" .. state.giverLine end
+        return state.stageLine or state.giverLine
     end
 
     ---------------------------------------------------------------------------------------

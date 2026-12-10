@@ -683,6 +683,23 @@ return function(test, equal, near, mockUI, loadAddon)
         tracker:SetNavigatorView("all") assert(tracker.nextBoard:IsShown())
         equal(tracker.acceptedRows[1]:IsShown(), false)
     end)
+    test("Stage in the navigator: phase symbol at the title, the person or a countdown as chip, the clock after the distance", function()
+        local _, tracker, settings, _, _, render = Fixture()
+        settings.navigatorLayout = "guided"
+        render()
+        tracker:RenderDistances({[1] = {yards = 1822, marker = {targetKind = "area"}}})
+        local card = tracker.activeCard
+        local plain = card.distance.text
+        tracker:SetStage({phase = "turnIn", icon = "ICON", chip = "Turn in at Ulka"})
+        assert(card.title.text:find("^|TICON:14:14:0:0|t "), card.title.text)
+        equal(card.chip.label.text, "Turn in at Ulka")
+        tracker:SetStage({phase = "travel", icon = "RUN", clock = "22:41"})
+        equal(card.distance.text, plain .. " · 22:41")
+        render()
+        assert(card.title.text:find("^|TRUN:14:14:0:0|t "), "kept after a new render")
+        tracker:SetStage(nil)
+        equal(card.distance.text, plain) equal(card.title.text:find("|T", 1, true), nil)
+    end)
     test("Guided board respects collapse, focus, flight and combat without changing presentation preferences", function()
         local _, tracker, settings = Fixture()
         settings.navigatorLayout = "guided"

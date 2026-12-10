@@ -1092,6 +1092,54 @@ function addon.CreateQuestTracker(settings, actions, version)
         addon.QuestHover.Refresh()
     end
 
+    -- Stage of the shown quest (Core/NavigatorStage.lua): {icon, chip, urgent, clock}. The
+    -- phase symbol goes before the title, the chip replaces the word next to it ("Turn in at
+    -- Ulka", a countdown) and the clock time follows the distance.
+    local stage
+    local function StageDistance(distance)
+        if stage and stage.clock and distance and distance ~= "" then return distance .. " · " .. stage.clock end
+        return distance
+    end
+    local function GuidedTitle(quest)
+        local text, word, role = addon.UI.FormatCardTitle(quest, frame.presentationLevel)
+        if stage and stage.icon then text = "|T" .. stage.icon .. ":14:14:0:0|t " .. text end
+        if stage and stage.chip then word, role = stage.chip, stage.urgent and "warning" or "success" end
+        title:SetText(text)
+        card.chip:Set(word, role)
+        if word then
+            card.chip:ClearAllPoints()
+            card.chip:SetPoint("TOPLEFT", title, "TOPLEFT", math.min(title:GetStringWidth() or 0, title:GetWidth() or 0) + 8, 1)
+        end
+    end
+    frame.activeCard = card
+    function frame:SetStage(model)
+        local key = model and table.concat({model.icon or "", model.chip or "", tostring(model.urgent), model.clock or ""}, "|") or ""
+        if key == self.stageKey then return end
+        self.stageKey, stage = key, model
+        local quest = activeCheckbox.quest
+        if quest and settings.navigatorLayout == "guided" then GuidedTitle(quest) end
+        if quest and latestMeasurements then
+            local distance = FormatDistance(latestMeasurements[quest.id])
+            activeDistance:SetText(StageDistance(settings.navigatorLayout == "guided" and addon.UI.PlainDistance(distance) or distance))
+        end
+    end
+    -- Small feedback on the card: a glow when an objective moves, a check mark when it is done.
+    function frame:Pulse(kind)
+        if not self.stageGlow then
+            self.stageGlow = content:CreateTexture(nil, "OVERLAY")
+            self.stageGlow:SetAllPoints(activeBackdrop)
+            addon.UI.Theme.Bind(self.stageGlow, "accent", .25)
+            self.stageGlow:Hide()
+            self.stageCheck = content:CreateTexture(nil, "OVERLAY", nil, 2)
+            self.stageCheck:SetSize(22, 22) self.stageCheck:SetPoint("TOPRIGHT", activeBackdrop, "TOPRIGHT", -4, -4)
+            self.stageCheck:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+            self.stageCheck:Hide()
+        end
+        addon.UI.Kit.Flash(self.stageGlow, kind == "step" and .5 or 1)
+        if kind ~= "step" then addon.UI.Kit.Flash(self.stageCheck, 1.4) end
+        self.lastPulse = kind
+    end
+
     function frame:Render(quest, objectiveText, skippedQuests, alternatives, hasManualSelection, routeText, routePreview,
         zones, routes, nearbyStops, rewards, targets, hasMap, approachStops, reason, previewStops, area)
         local emptyMessage, emptyAction, statusLine = self.emptyMessage, self.emptyAction, self.statusLine
@@ -1232,13 +1280,7 @@ function addon.CreateQuestTracker(settings, actions, version)
             objective:SetText("")
         else
             if settings.navigatorLayout == "guided" then
-                local text, word, role = addon.UI.FormatCardTitle(quest, self.presentationLevel)
-                title:SetText(text)
-                card.chip:Set(word, role)
-                if word then
-                    card.chip:ClearAllPoints()
-                    card.chip:SetPoint("TOPLEFT", title, "TOPLEFT", math.min(title:GetStringWidth() or 0, title:GetWidth() or 0) + 8, 1)
-                end
+                GuidedTitle(quest)
             else
                 title:SetText(FormatQuestTitle(quest, false, self.presentationLevel))
                 card.chip:Set(nil)
@@ -1256,7 +1298,7 @@ function addon.CreateQuestTracker(settings, actions, version)
         self:UpdateTargetLabel()
         if activeCheckbox.quest then
             local distance = FormatDistance(measurements[activeCheckbox.quest.id])
-            activeDistance:SetText(settings.navigatorLayout == "guided" and addon.UI.PlainDistance(distance) or distance)
+            activeDistance:SetText(StageDistance(settings.navigatorLayout == "guided" and addon.UI.PlainDistance(distance) or distance))
             navigation.distance:SetText(distance)
         end
         for _, row in ipairs(rows) do
@@ -1316,8 +1358,9 @@ function addon.CreateQuestTracker(settings, actions, version)
             end
             local distance = arrived and (quest.readyToTurnIn and L.TurnInAction or L.ArrivedShort)
                 or FormatDistance(latestMeasurements[quest.id])
-            if activeDistance:GetText() ~= distance then
-                activeDistance:SetText(settings.navigatorLayout == "guided" and addon.UI.PlainDistance(distance) or distance)
+            local shownDistance = StageDistance(settings.navigatorLayout == "guided" and addon.UI.PlainDistance(distance) or distance)
+            if activeDistance:GetText() ~= shownDistance then
+                activeDistance:SetText(shownDistance)
                 UpdateHeight()
             end
             local leg = latestMeasurements[quest.id]

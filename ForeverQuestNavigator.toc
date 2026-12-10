@@ -127,7 +127,6 @@ UI\Diagnostics.lua
 UI\ManagementWindows.lua
 UI\ToolHub.lua
 UI\ListPage.lua
-UI\StageBanner.lua
 UI\PlanPages.lua
 UI\NextUpPage.lua
 UI\SearchPage.lua

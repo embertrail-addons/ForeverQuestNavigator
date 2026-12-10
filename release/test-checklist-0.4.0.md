@@ -178,8 +178,8 @@ Tick what you saw working in the real client. Everything starts after a full gam
 
 ## Stage, plan pages and in-game hints
 
-- [ ] Situation card above the navigator: travelling it shows "about N min · there at HH:MM", at the target the open objectives, at a turn-in the person, in a capital the errands. During flights it is hidden.
-- [ ] A kill or item for the shown quest makes the card glow briefly; a finished objective shows a check mark.
+- [ ] Navigator title has a phase symbol (running, swords, turn-in mark, bag in a capital); travelling the distance reads "1822 yd · 22:41"; at a turn-in the chip reads "Turn in at <person>"; a timed quest shows a countdown chip; in a capital a status line names the errands. No separate card above the navigator.
+- [ ] A kill or item for the shown quest makes the navigator card glow briefly; a finished objective shows a check mark.
 - [ ] Settings -> Navigator window -> Zen mode: the navigator fades out after about 8 seconds without change and comes back on progress or when you point at it.
 - [ ] Settings -> Look -> "Accent colour of the zone": ochre in the Barrens, green in Ashenvale; switched off the chosen accent returns.
 - [ ] Main window -> Next -> Timeline: stops with clock times; dragging a stop (or right-click / Shift-click) changes the order and the navigator follows; "Automatic order again" resets it.
