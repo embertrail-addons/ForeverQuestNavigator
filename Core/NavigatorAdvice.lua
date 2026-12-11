@@ -198,14 +198,15 @@ function addon.NavigatorAdvice.Install(S, F)
 
     -- Short line for the navigator footer when switching clearly pays off.
     function F.AdviceShort()
-        if S.settings.zoneAdvice == false then return end
+        -- With "Next step" on, the instruction in the status line says it (with the way).
+        if S.settings.zoneAdvice == false or S.settings.nextStep ~= false then return end
         local result = F.ZoneAdvice()
         if result and result.switch then return L.AdviceShort:format(result.best.zone.name) end
     end
 
     -- Card at good moments (after turn-ins, level-up, zone nearly done), once per zone and level.
     function F.AdviceCard()
-        if S.settings.zoneAdvice == false then return end
+        if S.settings.zoneAdvice == false or S.settings.nextStep ~= false then return end
         local result = F.ZoneAdvice()
         if not (result and result.switch) then return end
         local key = tostring(result.here and result.here.id) .. ":" .. tostring(addon.Client.Level())

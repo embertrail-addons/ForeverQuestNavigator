@@ -237,9 +237,121 @@ return function(test, equal, near, mockUI, loadAddon)
         local tour = F.ShowTour()
         equal(tour.index, 1) equal(tour.heading2.text, ui.L.Tour_budgetTitle)
         tour.off:Click() equal(values.hintBudget, false) equal(tour.index, 2)
-        tour.nextCard:Click() tour.nextCard:Click()
+        for _ = 1, #ui.NewsTour.CARDS - 2 do tour.nextCard:Click() end
         equal(tour.nextCard.text or tour.nextCard:GetText(), ui.L.TourDone)
         tour.nextCard:Click()
         equal(tour:IsShown(), false) equal(S.settings.tourVersion, ui.NewsTour.VERSION)
+    end)
+
+    test("Leveling pace: kill and quest XP per level, forecast along the quests, next step instructions", function()
+        local ui = Load()
+        local Pace, Next, L = ui.XPPace, ui.NextStep, ui.L
+        local data = Pace.New({levels = {[20] = {all = "x", quest = 10}}})
+        equal(data.levels[20].all, 0)
+        -- 20 minutes at level 30: 6000 XP, 3600 of it from 6 turn-ins.
+        for _ = 1, 240 do Pace.AddTime(data, 30, 5) end
+        Pace.AddTime(data, 30, 60) -- a long gap counts at most five seconds
+        Pace.AddXP(data, 30, 6000)
+        for _ = 1, 6 do Pace.AddQuest(data, 30, 600) end
+        local rates = Pace.Rates(data, 30)
+        near(rates.killPerMinute, 2400 * 60 / 1205) near(rates.questXP, 600) equal(rates.rough, false)
+        near(rates.minutesPerQuest, 1205 / 60 / 6) near(rates.killShare, .4)
+        -- Older levels count less, kill XP scaled to the higher level.
+        local older = Pace.Rates(data, 31)
+        assert(older.killPerMinute > rates.killPerMinute)
+        equal(Pace.Rates({}, 10).rough, true)
+        Pace.AddXP(data, 40, 1) -- a new level drops levels six below
+        equal(data.levels[30], nil)
+        -- Forecast: kills while working, turn-in XP at the end, rested doubles kills.
+        local flat = {killPerMinute = 100, minutesPerQuest = 5, questXP = 500}
+        local f = Pace.Forecast({need = 1200, rates = flat, steps = {{title = "A", xp = 500, minutes = 2}, {title = "B", xp = 500, minutes = 3}}})
+        equal(f.count, 2) equal(f.last, "B") near(f.minutes, 5)
+        f = Pace.Forecast({need = 150, rates = flat, steps = {{title = "A", xp = 500, minutes = 2}}})
+        equal(f.count, 0) near(f.minutes, 1.5)
+        f = Pace.Forecast({need = 300, rested = 1000, rates = flat, steps = {{title = "A", xp = 0, minutes = 2}}})
+        near(f.minutes, 1.5)
+        f = Pace.Forecast({need = 2000, rates = flat, steps = {{title = "A", xp = 500, minutes = 2}}})
+        near(f.extra, 1300 / 200) equal(f.count, 1)
+        equal(Pace.Describe({minutes = 34.6, count = 3}, 46), L.PaceLevelQuests:format(46, L.PaceMinutes:format(35), 3))
+        equal(Pace.Describe({minutes = 70, count = 1, last = "Raptors", rough = true}, 46),
+            L.PaceLevelOne:format(46, L.PaceHours:format(1, 10), "Raptors") .. L.PaceRough)
+        equal(Pace.Describe({minutes = 50, count = 1, extra = 30}, 46), L.PaceLevelMore:format(46, L.PaceMinutes:format(50)))
+        assert(Pace.DescribeRates(rates):find("40 %", 1, true))
+
+        -- Next step: switch (other continent needs a clear gain), take quests, find quests.
+        local switch = {name = "Feralas", here = 4000, there = 11000, minutes = 12, kind = "ship"}
+        equal(Next.Decide({switch = switch}).kind, "switch")
+        equal(Next.Decide({switch = switch, returning = true}), nil)
+        local weak = {name = "Feralas", here = 8000, there = 11000, minutes = 12, kind = "ship", otherContinent = true}
+        equal(Next.Decide({switch = weak, open = 5}), nil)
+        local take = {count = 4, name = "Hamuul", yards = 120}
+        local decision = Next.Decide({switch = weak, take = take, free = 2, open = 5})
+        equal(decision.kind, "take") equal(decision.count, 2)
+        equal(Next.Decide({take = {count = 3, yards = 2000}, free = 5, open = 6}), nil)
+        equal(Next.Decide({take = {count = 3, yards = 2000}, free = 5, open = 1}).kind, "take")
+        equal(Next.Decide({take = take, free = 0, open = 0, best = {name = "Feralas"}}).kind, "find")
+        equal(Next.Text(Next.Decide({switch = switch})), L.NextPrefix .. L.NextSwitch:format("Feralas", 4000, 11000) .. L.NextTravelShip:format(12))
+        equal(Next.Text(decision), L.NextPrefix .. L.NextTake:format(2, "Hamuul"))
+        equal(Next.Text({kind = "take", count = 1, yards = 233}), L.NextPrefix .. L.NextTakeOne:format(L.NextNear:format(230)))
+        -- Stable: a new instruction waits 30 seconds, going away is immediate.
+        local hold = {}
+        equal(Next.Stable(hold, {kind = "take", name = "A"}, 0).name, "A")
+        equal(Next.Stable(hold, {kind = "take", name = "B"}, 10).name, "A")
+        equal(Next.Stable(hold, {kind = "take", name = "B"}, 31).name, "B")
+        equal(Next.Stable(hold, nil, 32), nil)
+    end)
+
+    test("Pace wiring: questing time, forecast in the progress line, next step with guide button, /fqn pace", function()
+        local ui, env, frames, createFrame = Load()
+        env.ForeverQuestNavigatorDB, env.ForeverQuestNavigatorCharacterDB = {}, {}
+        env.UnitLevel = function() return 30 end
+        env.UnitXP = function() return 1000 end
+        env.UnitXPMax = function() return 2200 end
+        env.GetXPExhaustion = function() return nil end
+        local resting = false
+        env.IsResting = function() return resting end
+        env.C_QuestLog = {GetQuestObjectives = function() return {{numRequired = 10, numFulfilled = 5}} end}
+        env.C_Map = {GetBestMapForUnit = function() return 5 end, GetPlayerMapPosition = function() return {x = .5, y = .5} end}
+        local asked, guided, shown = nil, nil, nil
+        ui.Ask = function(kind, title, text, label, action) asked = {kind = kind, text = text, action = action} end
+        ui.ShowTextWindow = function(key, text) shown = text end
+        ui.QuestLog.GetTurnInXP = function(quest) return quest.xp end
+        local tracker = createFrame("Frame")
+        function tracker:SetPace(text) self.pace = text end
+        local a, b = {id = 1, title = "Raptors", xp = 400}, {id = 2, title = "Done", xp = 500, readyToTurnIn = true}
+        local here = {id = 17, name = "Barrens", mapID = 5, continent = 1}
+        local far = {id = 357, name = "Feralas", mapID = 69, continent = 1}
+        local result = {here = here, current = {zone = here, xp = 1000, quests = 4, travel = {minutes = 0}},
+            best = {zone = far, xp = 9000, quests = 10, take = 8, travel = {minutes = 12, kind = "flight", node = "Camp Mojache"}},
+            switch = true, firstStop = {mapID = 69, x = .7, y = .4, count = 5, npc = "Hadoken"}}
+        local now = 0
+        local S = {settings = {}, tracker = tracker, eligibleQuests = {a, b}, navigationSnapshot = {ranked = {a, b}},
+            questMeasurements = {[1] = {yards = 200}, [2] = {yards = 400}}, questCapacity = {free = 5}}
+        local F = {SessionTime = function() return now end, ZoneAdvice = function() return result end,
+            PickupAdvice = function() return {} end, GuideToPoint = function(mapID, x, y, name) guided = {mapID, name} end}
+        ui.NavigatorPace.Install(S, F)
+        -- Questing time and XP land in the character's pace memory, resting does not count.
+        F.PaceTick() now = 4 F.PaceTick()
+        F.PaceXP(30, 300) F.PaceQuest(200)
+        resting = true now = 8 F.PaceTick()
+        local level = env.ForeverQuestNavigatorCharacterDB.xpPace.levels[30]
+        equal(level.seconds, 4) equal(level.all, 300) equal(level.quest, 200) equal(level.turnIns, 1)
+        -- The forecast: ready quest first, then the open one; rough with little data.
+        local text, forecast = F.LevelPace()
+        equal(forecast.count, 1) equal(forecast.rough, true) -- kills on the way finish it before the second turn-in
+        assert(text:find("31", 1, true))
+        now = 20 F.PaceTick() equal(tracker.pace, F.LevelPace())
+        S.settings.levelPace = false equal(F.LevelPace(), nil) S.settings.levelPace = nil
+        -- Next step: switch to Feralas with the flight, and once a card that guides there.
+        local line = F.NextStepLine(false)
+        assert(line:find("Feralas", 1, true)) assert(line:find("Camp Mojache", 1, true))
+        equal(asked.kind, "nextStep")
+        asked.action() equal(guided[1], 69) equal(guided[2], "Hadoken")
+        asked = nil F.NextStepLine(false) equal(asked, nil)
+        equal(F.NextStepLine(true), nil) -- a return plan comes first
+        S.settings.nextStep = false equal(F.NextStepLine(false), nil) S.settings.nextStep = nil
+        -- /fqn pace
+        local lines = F.ShowPace()
+        equal(#lines, 3) assert(shown:find(lines[1], 1, true))
     end)
 end

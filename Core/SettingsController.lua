@@ -25,7 +25,7 @@ function addon.SettingsController.Register(context)
     -- Essentials shown first; search and "Show all settings" reach every other option.
     local basic = { simpleNavigator = true, opacityPercent = true, fontPercent = true, toastNotices = true,
         showQuestieOffers = true, showTargetMarks = true, language = true, theme = true, zoneAdvice = true,
-        groupSync = true, showDirectionArrow = true, detailMode = true, hintBudget = true }
+        groupSync = true, showDirectionArrow = true, detailMode = true, hintBudget = true, nextStep = true }
     -- Category of each setting on the settings page and in the game's Options (subcategories).
     -- Unlisted settings go to "general"; the order is addon.SettingsCategoryOrder.
     local CATEGORY = {
@@ -53,7 +53,7 @@ function addon.SettingsController.Register(context)
         learnedWays = "way", minimapTrail = "way", routeDanger = "way", deathSpots = "way", voiceNavigation = "way", ringView = "window", flashOnAttack = "hints", cityVisit = "hints", bankItems = "hints", paceHints = "advice", altRoute = "advice", chainChapters = "advice", journal = "hints", zoneMastery = "hints", groupReady = "group", hardAloneHint = "group", guildKnowledge = "group",
         situationStage = "window", microFeedback = "window", zenMode = "window", zoneColors = "look", mapPlan = "way", tooltipHints = "hints", logBadges = "hints", greyItems = "hints", groupPing = "group", mapClicks = "way", sessionHeat = "advice", resumeHint = "hints", timedQuests = "hints", learnGivers = "advice", dailyChallenge = "hints",
         hintBudget = "general", questBundles = "advice", returnPlanner = "advice", departureSupplies = "hints", bagForecast = "hints",
-        groupNeed = "group", navigatorWheel = "window", hoverDetails = "window", progressRing = "way", newsTour = "general",
+        groupNeed = "group", navigatorWheel = "window", hoverDetails = "window", progressRing = "way", newsTour = "general", levelPace = "advice", nextStep = "advice",
     }
     addon.SettingsController.CATEGORY = CATEGORY
     local Owner -- category or subcategory of the game's Options for a setting (set below)
@@ -372,6 +372,8 @@ function addon.SettingsController.Register(context)
         {"hoverDetails", "FOREVERQUESTNAVIGATOR_HOVER_DETAILS", "HoverDetails", "HoverDetailsHelp", true},
         {"progressRing", "FOREVERQUESTNAVIGATOR_PROGRESS_RING", "ProgressRing", "ProgressRingHelp", true},
         {"newsTour", "FOREVERQUESTNAVIGATOR_NEWS_TOUR", "NewsTour", "NewsTourHelp", true},
+        {"levelPace", "FOREVERQUESTNAVIGATOR_LEVEL_PACE", "LevelPace", "LevelPaceHelp", true},
+        {"nextStep", "FOREVERQUESTNAVIGATOR_NEXT_STEP", "NextStepSetting", "NextStepSettingHelp", true},
     }) do
         local control = RegisterSetting(category, entry[2], entry[1], settings, Settings.VarType.Boolean, L[entry[3]], entry[5])
         control:SetValueChangedCallback(ScheduleRefresh)

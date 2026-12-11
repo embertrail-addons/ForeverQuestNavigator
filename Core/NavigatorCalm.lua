@@ -122,6 +122,7 @@ function addon.NavigatorCalm.Install(S, F)
         -- The news tour waits until the first quiet seconds of the session have passed.
         if not state.toured and now - state.started >= 10 then state.toured = true F.QueueTour() end
         addon.HintPump()
+        if F.PaceTick then F.PaceTick() end
         if S.tracker and S.tracker.SetRing then
             -- Only while a quest is under way: nothing at the start, nothing once it is ready
             -- (the quest mark already says so).
@@ -132,7 +133,8 @@ function addon.NavigatorCalm.Install(S, F)
         if not state.slowAt or now - state.slowAt >= 3 then
             state.slowAt = now
             local plan = ReturnPlan()
-            state.line = ReturnText(plan) or BundleLine(active)
+            local nextStep = F.NextStepLine and F.NextStepLine(plan ~= nil)
+            state.line = ReturnText(plan) or nextStep or BundleLine(active)
             local due = plan and plan.kind == "now"
             if due and not state.returnDue then addon.Hint("returnPlanner", ReturnText(plan), "success") end
             state.returnDue = due

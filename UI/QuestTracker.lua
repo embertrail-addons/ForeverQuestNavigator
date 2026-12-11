@@ -1627,11 +1627,18 @@ function addon.CreateQuestTracker(settings, actions, version)
         self.adviceText = text
         if progressData then self:SetProgress(progressData) end
     end
+    -- Level forecast (Core/NavigatorPace.lua) after the log numbers.
+    function frame:SetPace(text)
+        if self.paceText == text then return end
+        self.paceText = text
+        if progressData then self:SetProgress(progressData) end
+    end
     function frame:SetProgress(value)
         progressData = value
         local text = (value.open == 1 and L.QuestProgressOne or L.QuestProgress):format(value.open, value.turnIns)
         -- Zone goal after the log numbers.
         if value.goal then text = text .. "  ·  " .. addon.UI.Theme.Text("accent", value.goal) end
+        if self.paceText then text = text .. "  ·  " .. addon.UI.Theme.Text("xp", self.paceText) end
         if self.adviceText then text = text .. "  ·  " .. addon.UI.Theme.Text("xp", self.adviceText) end
         local fraction = value.goalFraction
         progressLine.goalTrack:SetShown(fraction ~= nil) progressLine.goalFill:SetShown(fraction ~= nil)

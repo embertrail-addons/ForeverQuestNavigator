@@ -214,3 +214,14 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] First login with 0.9.0 (existing player): news tour with four cards; Try it, Turn off and Done work; /fqn news shows it again.
 - [ ] /fqn check features lists all steps without errors; /fqn check perf shows times and memory.
 - [ ] Long turn-in names (e.g. Archdruid Hamuul Runetotem) stay inside the navigator next to the title.
+
+## Leveling pace and next step (0.9.0)
+
+- [ ] After some minutes of questing the progress line shows "Level N in ~X min · after K turn-ins" (marked rough at first); it follows quest progress.
+- [ ] /fqn pace: share of kill and quest XP, XP per hour, minutes per quest, the forecast and the current instruction.
+- [ ] Rested XP shortens the forecast; time in a city, on a flight or away does not count as questing.
+- [ ] Quest givers with good quests nearby and free log slots: "Next step: accept N quests · <NPC>"; Guide me sets the arrow to the giver.
+- [ ] A clearly better zone: "Next step: switch to <zone> · here ~A XP/h, there ~B XP/h · flight / ship"; another continent only with a large gain.
+- [ ] Almost no open quests: "hardly any quests left · get new ones in <zone>".
+- [ ] The instruction does not flicker (holds at least 30 seconds); with three ready turn-ins the return planner line comes first.
+- [ ] Each instruction asks only once (card with Guide me); right-click on the card mutes it; settings Level forecast / Next step switch both off.

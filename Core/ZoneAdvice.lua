@@ -167,7 +167,7 @@ function Advice.FirstStop(givers, radius)
             end
         end
         if not best or #near > best.count then
-            best = {mapID = giver.mapID, x = giver.x, y = giver.y, count = #near, titles = near}
+            best = {mapID = giver.mapID, x = giver.x, y = giver.y, count = #near, titles = near, npc = giver.npc}
         end
     end
     return best

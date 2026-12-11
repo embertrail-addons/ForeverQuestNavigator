@@ -142,7 +142,8 @@ local function WallClock() return GetServerTime and GetServerTime() or nil end
 
 local function CaptureSessionXP()
     if S.session and UnitXP and UnitXPMax and UnitLevel then
-        S.session:CaptureXP(addon.Client.Level(), addon.Client.XP(), addon.Client.XPMax())
+        local delta, level = S.session:CaptureXP(addon.Client.Level(), addon.Client.XP(), addon.Client.XPMax())
+        if delta and F.PaceXP then F.PaceXP(level, delta) end
         S.session:Save(SessionTime(), WallClock())
     end
 end
@@ -587,6 +588,7 @@ addon.NavigatorWays.Install(S, F)
 addon.NavigatorChronicle.Install(S, F)
 addon.NavigatorStage.Install(S, F)
 addon.NavigatorCalm.Install(S, F)
+addon.NavigatorPace.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({
@@ -851,6 +853,7 @@ addon.EventController.Bind(events, {
         local title
         for _, quest in ipairs(S.eligibleQuests or {}) do if quest.id == arg then title = quest.title break end end
         S.session:TurnIn(arg, title, rewardXP, GetRealZoneText and GetRealZoneText() or nil, WallClock())
+        if F.PaceQuest then F.PaceQuest(rewardXP) end
         local character = ForeverQuestNavigatorCharacterDB
         if character then
             character.milestones = character.milestones or {}

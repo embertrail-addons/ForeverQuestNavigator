@@ -59,6 +59,8 @@ function Session:CaptureXP(level, xp, maximum)
             if level > previous.level + 1 then self.data.lowerBound = true end
         end
         if delta then self.data.xp = self.data.xp + delta end
+        self.last = { level = level, xp = xp, maximum = maximum }
+        return delta, previous.level
     end
     self.last = { level = level, xp = xp, maximum = maximum }
 end

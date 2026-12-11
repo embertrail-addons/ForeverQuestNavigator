@@ -174,6 +174,8 @@ local Tour = {VERSION = "0.9.0", CARDS = {
     {key = "bundles", setting = "questBundles"},
     {key = "return", setting = "returnPlanner"},
     {key = "ring", setting = "progressRing"},
+    {key = "pace", setting = "levelPace"},
+    {key = "next", setting = "nextStep"},
 }}
 addon.NewsTour = Tour
 -- Only after the introduction (which comes first for new players) and once per version.
@@ -188,7 +190,7 @@ addon.ActiveList = Active
 -- Settings added per version (the newest are marked "New").
 Active.ADDED = {
     ["0.9.0"] = {"hintBudget", "questBundles", "returnPlanner", "departureSupplies", "bagForecast", "groupNeed",
-        "navigatorWheel", "hoverDetails", "progressRing", "newsTour"},
+        "navigatorWheel", "hoverDetails", "progressRing", "newsTour", "levelPace", "nextStep"},
     ["0.8.0"] = {"learnedWays", "minimapTrail", "routeDanger", "deathSpots", "flashOnAttack", "cityVisit", "bankItems",
         "paceHints", "altRoute", "chainChapters", "journal", "zoneMastery", "groupReady", "situationStage",
         "microFeedback", "mapPlan", "tooltipHints", "logBadges", "greyItems", "groupPing", "mapClicks", "sessionHeat",

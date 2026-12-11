@@ -323,7 +323,9 @@ function Atlas.Givers(source, zone, limit)
             local point = type(points) == "table" and points[1]
             local x, y = point and Number(point[1]), point and Number(point[2])
             if x and y and x > 0 and y > 0 and giverMap then
-                givers[#givers + 1] = {questID = quest.id, title = quest.title, mapID = giverMap, x = x / 100, y = y / 100}
+                local ok, name = pcall(source.npc, npcID, "name")
+                givers[#givers + 1] = {questID = quest.id, title = quest.title, mapID = giverMap, x = x / 100, y = y / 100,
+                    npc = ok and type(name) == "string" and name or nil}
                 break
             end
         end

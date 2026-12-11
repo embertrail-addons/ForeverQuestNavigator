@@ -31,6 +31,7 @@ read_globals = {
     "QUESTS_DISPLAYED",
     "QuestLog_Update",
     "GetWeaponEnchantInfo",
+    "UnitIsAFK",
     "UpdateAddOnMemoryUsage",
     "GetAddOnMemoryUsage",
     "TooltipDataProcessor",

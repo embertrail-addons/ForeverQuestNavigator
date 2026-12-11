@@ -53,7 +53,7 @@ function Defaults.Normalize(settings, limits, isNew)
         "bindHint", "gatheringHint", "groupWaitHint", "arrowColors", "learnedWays", "minimapTrail", "routeDanger", "deathSpots", "flashOnAttack", "cityVisit", "bankItems", "paceHints", "altRoute", "chainChapters", "journal", "zoneMastery", "groupReady",
         "situationStage", "microFeedback", "mapPlan", "tooltipHints", "logBadges", "greyItems", "groupPing", "mapClicks", "sessionHeat", "resumeHint", "timedQuests", "learnGivers", "dailyChallenge",
         "hintBudget", "questBundles", "returnPlanner", "departureSupplies", "bagForecast", "groupNeed", "navigatorWheel",
-        "hoverDetails", "progressRing", "newsTour"}) do
+        "hoverDetails", "progressRing", "newsTour", "levelPace", "nextStep"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",
