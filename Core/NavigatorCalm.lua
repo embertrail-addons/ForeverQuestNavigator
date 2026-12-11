@@ -123,8 +123,11 @@ function addon.NavigatorCalm.Install(S, F)
         if not state.toured and now - state.started >= 10 then state.toured = true F.QueueTour() end
         addon.HintPump()
         if S.tracker and S.tracker.SetRing then
-            local fraction = active and S.settings.progressRing ~= false and (active.readyToTurnIn and 1 or addon.Ring.Fraction(Objectives(active.id))) or nil
-            S.tracker:SetRing(fraction, active and active.readyToTurnIn and "success" or "accent")
+            -- Only while a quest is under way: nothing at the start, nothing once it is ready
+            -- (the quest mark already says so).
+            local fraction = active and not active.readyToTurnIn and S.settings.progressRing ~= false and addon.Ring.Fraction(Objectives(active.id)) or nil
+            if fraction and (fraction <= 0 or fraction >= 1) then fraction = nil end
+            S.tracker:SetRing(fraction, "accent")
         end
         if not state.slowAt or now - state.slowAt >= 3 then
             state.slowAt = now

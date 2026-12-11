@@ -190,7 +190,7 @@ return function(test, equal, near, mockUI, loadAddon)
         now = 10 F.CalmTick(b)
         equal(F.CalmStatus(), ui.L.ReturnNowHearth:format(4))
         equal(hints[#hints].kind, "returnPlanner")
-        equal(tracker.ring, 1) equal(tracker.ringRole, "success")
+        equal(tracker.ring, nil) -- all ready: the quest mark says it, no ring
         -- Mouse wheel: through the shown quests, round and round.
         F.CycleQuest(-1) equal(selected, 2)
         F.CycleQuest(-1) equal(selected, 3)

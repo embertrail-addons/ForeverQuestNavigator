@@ -102,21 +102,29 @@ function addon.CreateDirectionArrow(parent, size)
         local r, g, b = addon.UI.Theme.Color("accent")
         if tone then r, g, b = unpack(addon.Palettes.Get(addon.activePalette)[tone]) end
         for _, line in ipairs(lines) do line:SetColorTexture(r, g, b, 1) end
+        if arrow.ApplyRing then arrow:ApplyRing() end
     end
     function arrow:GetLook() return style, tone end
     -- Progress ring: twelve dots around the arrow, lit by the share of the quest done
     -- (Core/Calm.lua addon.Ring); nil hides it. Colours are set directly (no theme binding
     -- per call).
-    local dots, ringKey
+    -- Small dots just outside the arrow tip, under the arrow; hidden while the arrow points
+    -- to a flight master (the ring belongs to the quest, not to that stop).
+    local dots, ringKey, ringFraction, ringRole
     function arrow:SetRing(fraction, role)
-        local lit = type(fraction) == "number" and addon.Ring.Lit(fraction) or nil
+        ringFraction, ringRole = fraction, role
+        self:ApplyRing()
+    end
+    function arrow:ApplyRing()
+        local fraction, role = ringFraction, ringRole
+        local lit = type(fraction) == "number" and tone ~= "navi" and addon.Ring.Lit(fraction) or nil
         local key = lit and (lit .. ":" .. tostring(role)) or nil
         if key == ringKey then return end
         ringKey = key
         if not lit then for _, dot in ipairs(dots or {}) do dot:Hide() end return end
         if not dots then
             dots = {}
-            local radius, dotSize = size / 2 + 3, math.max(2, math.floor(size / 9))
+            local radius, dotSize = size / 2 + 2, math.max(2, math.floor(size / 14))
             for index = 1, addon.Ring.SEGMENTS do
                 local dot = self:CreateTexture(nil, "BACKGROUND")
                 dot:SetSize(dotSize, dotSize)
@@ -128,7 +136,7 @@ function addon.CreateDirectionArrow(parent, size)
         local r, g, b = addon.UI.Theme.Color(role or "accent")
         local sr, sg, sb = addon.UI.Theme.Color("separator")
         for index, dot in ipairs(dots) do
-            if index <= lit then dot:SetColorTexture(r, g, b, 1) else dot:SetColorTexture(sr, sg, sb, .5) end
+            if index <= lit then dot:SetColorTexture(r, g, b, .9) else dot:SetColorTexture(sr, sg, sb, .25) end
             dot:Show()
         end
     end
