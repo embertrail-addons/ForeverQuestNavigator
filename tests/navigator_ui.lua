@@ -699,17 +699,21 @@ return function(test, equal, near, mockUI, loadAddon)
         assert(card.title.text:find("^|TRUN:14:14:0:0|t "), "kept after a new render")
         tracker:SetStage(nil)
         equal(card.distance.text, plain) equal(card.title.text:find("|T", 1, true), nil)
-        -- A long turn-in name stays inside the title column: the name alone, cut if needed.
-        card.title.width = 260
-        tracker:SetStage({phase = "turnIn", icon = "ICON", chip = "Turn in at Archdruid Hamuul Runetotem", chipShort = "Archdruid Hamuul Runetotem"})
-        -- (the mock title is as wide as the column: the chip moves to its right end)
-        equal(card.chip.point[1], "TOPRIGHT") equal(card.chip.point[4], -104)
-        assert(card.chip.width <= math.floor(260 * .45), "at most 45 % of the column")
-        equal(card.title.points.TOPRIGHT[2], -104 - card.chip.width - 8)
-        -- A short title keeps the chip right after it, the column at full width.
+        -- The chip never leaves the title column: cut when long, left out when the title fills the line.
         card.title.width = 600
-        tracker:SetStage({phase = "turnIn", icon = "ICON", chip = "Turn in at Ulka", chipShort = "Ulka"})
-        equal(card.chip.point[1], "TOPLEFT") equal(card.title.points.TOPRIGHT[2], -104)
+        tracker:SetStage({phase = "timer", icon = "ICON", chip = "4:20 left", urgent = true})
+        equal(card.chip.point[1], "TOPLEFT") assert(card.chip.point[4] + card.chip.width <= 600 + .5)
+        card.title.width = 200
+        tracker:SetStage({phase = "timer", icon = "ICON", chip = "4:19 left", urgent = true})
+        equal(card.chip:IsShown(), false)
+        -- At a turn-in the person gets a line of its own under the title.
+        local ready = {id = 9, title = "Return to Witch Doctor Uzer'i", level = 45, readyToTurnIn = true}
+        tracker:Render(ready, "", {}, {}, false, nil, "Main route details", {}, {}, nil, {}, {index = 1}, true)
+        tracker:SetStage({phase = "turnIn", icon = "ICON", person = "Turn in at Witch Doctor Uzer'i"})
+        equal(card.objective:IsShown(), true)
+        assert(card.objective.text:find("Turn in at Witch Doctor Uzer'i", 1, true))
+        tracker:SetStage({phase = "turnIn", icon = "ICON"})
+        equal(card.objective:IsShown(), false)
     end)
     test("Progress ring on both arrows, mouse wheel over the title and details on mouse-over in the compact view", function()
         local _, tracker, settings, _, _, _, _, _, _, env = Fixture()

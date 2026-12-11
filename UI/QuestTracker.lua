@@ -528,7 +528,10 @@ function addon.CreateQuestTracker(settings, actions, version)
         local pinnedHeight = detailsBottom
         if viewport then detailsBottom = 0 end
         local hasGoals = goalRows[1] and goalRows[1].goal ~= nil
-        objective:SetShown(not hasGoals and not (activeCheckbox.quest and activeCheckbox.quest.readyToTurnIn))
+        -- A quest ready to turn in shows the person to talk to instead (frame.stagePerson).
+        local ready = activeCheckbox.quest and activeCheckbox.quest.readyToTurnIn
+        if ready and frame.stagePerson then objective:SetText(addon.UI.Theme.Text("success", frame.stagePerson) or frame.stagePerson) end
+        objective:SetShown((not hasGoals and not ready) or (ready and frame.stagePerson ~= nil) or false)
         if objective:IsShown() then
             objective:ClearAllPoints() objective:SetPoint("TOPLEFT", 14, -detailsBottom)
             objective:SetPoint("TOPRIGHT", -14, -detailsBottom)
@@ -1106,28 +1109,17 @@ function addon.CreateQuestTracker(settings, actions, version)
         local shorter
         if stage and stage.icon then text = "|T" .. stage.icon .. ":14:14:0:0|t " .. text end
         if stage and stage.chip then word, role, shorter = stage.chip, stage.urgent and "warning" or "success", stage.chipShort end
-        title:SetPoint("TOPRIGHT", -104, -35)
         title:SetText(text)
-        -- The chip stays inside the title column (the distance sits to its right). It follows
-        -- the title when there is room; otherwise it moves to the right end of the column and
-        -- the title wraps before it. A long name falls back to the short form and is cut.
+        -- The chip follows the title inside its column (the distance sits to its right). It
+        -- never grows past the column: a long word is cut, and with almost no room (a title
+        -- that fills the line) it is left out.
         local column = title:GetWidth() or 0
         local used = math.min(title:GetStringWidth() or 0, column)
-        if not word then card.chip:Set(nil) return end
         card.chip:ClearAllPoints()
-        if column <= 0 then
-            card.chip:Set(word, role)
-            card.chip:SetPoint("TOPLEFT", title, "TOPLEFT", used + 8, 1)
-            return
-        end
-        card.chip:Set(word, role, math.floor(column * .45), shorter)
-        local width = card.chip:GetWidth() or 0
-        if used + 8 + width <= column then
-            card.chip:SetPoint("TOPLEFT", title, "TOPLEFT", used + 8, 1)
-        else
-            title:SetPoint("TOPRIGHT", -104 - width - 8, -35)
-            card.chip:SetPoint("TOPRIGHT", content, "TOPRIGHT", -104, -34)
-        end
+        local room = column > 0 and column - used - 8 or nil
+        if not word or (room and room < 40) then card.chip:Set(nil) return end
+        card.chip:Set(word, role, room, shorter)
+        card.chip:SetPoint("TOPLEFT", title, "TOPLEFT", used + 8, 1)
     end
     frame.activeCard = card
     -- Progress ring around both arrows (card and screen arrow): fraction 0..1 or nil.
@@ -1168,15 +1160,17 @@ function addon.CreateQuestTracker(settings, actions, version)
         end
     end)
     function frame:SetStage(model)
-        local key = model and table.concat({model.icon or "", model.chip or "", tostring(model.urgent), model.clock or ""}, "|") or ""
+        local key = model and table.concat({model.icon or "", model.chip or "", tostring(model.urgent), model.clock or "", model.person or ""}, "|") or ""
         if key == self.stageKey then return end
         self.stageKey, stage = key, model
+        self.stagePerson = model and model.person or nil
         local quest = activeCheckbox.quest
         if quest and settings.navigatorLayout == "guided" then GuidedTitle(quest) end
         if quest and latestMeasurements then
             local distance = FormatDistance(latestMeasurements[quest.id])
             activeDistance:SetText(StageDistance(settings.navigatorLayout == "guided" and addon.UI.PlainDistance(distance) or distance))
         end
+        UpdateHeight()
     end
     -- Small feedback on the card: a glow when an objective moves, a check mark when it is done.
     function frame:Pulse(kind)

@@ -96,7 +96,8 @@ function addon.NavigatorStage.Install(S, F)
         elseif phase == "turnIn" then
             local destination = F.GetQuestDestination and F.GetQuestDestination(active.id)
             local name = destination and (destination.turnInName or destination.name)
-            if name then model.chip, model.chipShort = L.StageTurnInAt:format(name), name end
+            -- The person gets a line of its own under the title; the chip keeps "Turn in".
+            if name then model.person = L.StageTurnInAt:format(name) end
         elseif phase == "travel" and info.yards then
             model.clock = addon.MapPlan.Clock(DaySeconds(), info.yards / Timeline.SPEED)
         end

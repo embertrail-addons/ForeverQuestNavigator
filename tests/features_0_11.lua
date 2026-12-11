@@ -150,7 +150,7 @@ return function(test, equal, near, mockUI, loadAddon)
         now = 1 F.StageUpdate(quest, {working = true})
         equal(tracker.stage.phase, "work") equal(tracker.stage.clock, nil)
         now = 2 F.StageUpdate(ready, {})
-        equal(tracker.stage.phase, "turnIn") equal(tracker.stage.chip, ui.L.StageTurnInAt:format("Sergeant Ulka"))
+        equal(tracker.stage.phase, "turnIn") equal(tracker.stage.person, ui.L.StageTurnInAt:format("Sergeant Ulka")) equal(tracker.stage.chip, nil)
         now = 2.1 F.StageUpdate(quest, {working = true})
         equal(tracker.stage.phase, "turnIn") -- at most twice a second
         -- Capital: the errands as a status line.
