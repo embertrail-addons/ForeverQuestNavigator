@@ -38,7 +38,15 @@ local function Create()
     card.text:SetPoint("TOPLEFT", 36, -10) card.text:SetWidth(WIDTH - 48)
     card.text:SetJustifyH("LEFT") card.text:SetMaxLines(4)
     card:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    card:SetScript("OnClick", Remove)
+    -- Left click closes; right click on a hint also stops this kind of hint for good.
+    card:SetScript("OnClick", function(self, button)
+        local kind = self.kind
+        Remove(self)
+        if button == "RightButton" and kind and addon.MuteHint then addon.MuteHint(kind) end
+    end)
+    addon.UI.BindTooltip(card, function()
+        if card.kind then return addon.L.HintMuteTitle, addon.L.HintMuteHelp:format(addon.HintLabel(card.kind)) end
+    end)
     card:SetScript("OnUpdate", function(self, elapsed)
         self.age = (self.age or 0) + (elapsed or 0)
         local alpha = 1
@@ -51,8 +59,9 @@ local function Create()
 end
 
 -- role: "accent" (default), "success", "warning" or another theme role for the bar.
-function addon.UI.ShowToast(text, role)
+function addon.UI.ShowToast(text, role, kind)
     local card = table.remove(pool) or Create()
+    card.kind = kind
     card.text:SetText(text)
     local r, g, b = addon.UI.Theme.Color(role or "accent")
     card.bar:SetColorTexture(r, g, b, 1)
@@ -85,7 +94,7 @@ function Log.MarkRead()
     if Log.changed then Log.changed(0) end
 end
 
-function addon.Notice(text, role)
+function addon.Notice(text, role, kind)
     if not text or text == "" then return end
     Log.Add(text, role, GetServerTime and GetServerTime() or nil)
     local settings = addon.SettingsController and addon.SettingsController.settings
@@ -93,5 +102,80 @@ function addon.Notice(text, role)
         print("FQN | " .. text)
         return
     end
-    return addon.UI.ShowToast(text, role)
+    return addon.UI.ShowToast(text, role, kind)
+end
+
+---------------------------------------------------------------------------------------------
+-- Unasked hints and questions go through the hint budget (Core/Calm.lua): never in combat
+-- or at a turn-in, at most one every 90 seconds, the rest waits a little. kind is the
+-- setting that controls the hint (or a key of settings.mutedHints); a right click on the
+-- card or "Don't ask again" switches it off.
+local Budget = addon.HintBudget
+Budget.state = Budget.New()
+local function Settings() return addon.SettingsController and addon.SettingsController.settings end
+local function Entry(kind)
+    for _, entry in ipairs(addon.SettingsController and addon.SettingsController.catalog or {}) do
+        if entry.key == kind and entry.kind == "boolean" then return entry end
+    end
+end
+function Budget.Muted(kind)
+    local settings = Settings()
+    if not (settings and kind) then return false end
+    if Entry(kind) then return settings[kind] == false end
+    return type(settings.mutedHints) == "table" and settings.mutedHints[kind] == true
+end
+-- Set by Core/NavigatorCalm.lua: the phase of the shown quest ("turnIn" blocks hints).
+function Budget.Busy()
+    if InCombatLockdown and InCombatLockdown() then return true end
+    return Budget.phase == "turnIn"
+end
+local function Now() return GetTime and GetTime() or 0 end
+local function Route(kind, urgent, show)
+    local settings = Settings()
+    if Budget.Muted(kind) then return end
+    if not settings or settings.hintBudget == false then return show() end
+    local decision = Budget.Decide(Budget.state, Now(), {busy = Budget.Busy(), urgent = urgent})
+    if decision == "show" then return show() end
+    if decision == "queue" then Budget.Queue(Budget.state, kind, Now(), show) end
+end
+function addon.Hint(kind, text, role, urgent)
+    if not text or text == "" then return end
+    return Route(kind, urgent, function() return addon.Notice(text, role, kind) end)
+end
+function addon.Ask(kind, title, text, label, action)
+    return Route(kind, false, function() return addon.ShowFieldAsk(title, text, label, action, kind) end)
+end
+-- Shows the next waiting hint when allowed (called every few seconds).
+function addon.HintPump()
+    local settings = Settings()
+    if settings and settings.hintBudget == false then
+        while Budget.state.queue[1] do table.remove(Budget.state.queue, 1).show() end
+        return
+    end
+    local item = Budget.Next(Budget.state, Now(), Budget.Busy(), Budget.Muted)
+    if item then return item.show() end
+end
+-- Name of a hint kind for the settings page and the mute notice.
+function addon.HintLabel(kind)
+    local entry = Entry(kind)
+    return entry and entry.name or addon.L["HintKind_" .. tostring(kind)] or tostring(kind)
+end
+addon.SettingEntry = Entry
+function addon.MuteHint(kind)
+    local settings, entry = Settings(), Entry(kind)
+    if not (settings and kind) then return end
+    if entry and entry.control then entry.control:SetValue(false)
+    elseif entry then settings[kind] = false
+    else
+        settings.mutedHints = type(settings.mutedHints) == "table" and settings.mutedHints or {}
+        settings.mutedHints[kind] = true
+    end
+    addon.Notice(addon.L.HintMuted:format(addon.HintLabel(kind)))
+end
+function addon.UnmuteHint(kind)
+    local settings, entry = Settings(), Entry(kind)
+    if not (settings and kind) then return end
+    if entry and entry.control then entry.control:SetValue(true)
+    elseif entry then settings[kind] = true
+    elseif type(settings.mutedHints) == "table" then settings.mutedHints[kind] = nil end
 end

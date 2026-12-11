@@ -39,7 +39,8 @@ function Hub.Configure(actions, options)
         {key = "history", label = L.HubHistory, pages = {
             Definition("session", L.HubSession, L.SessionTitle), Definition("notices", L.HubNotices, L.NoticesTitle),
             Definition("heat", L.HubHeat, L.HeatTitle), Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
-        {key = "settings", label = L.Settings, bottom = true, pages = {Definition("settings", L.HubOptions, L.QuickSettings)}},
+        {key = "settings", label = L.Settings, bottom = true, pages = {Definition("settings", L.HubOptions, L.QuickSettings),
+            Definition("active", L.HubActive, L.ActiveTitle)}},
         {key = "help", label = L.HubHelp, bottom = true, pages = {Definition("help", L.HubOverview, L.HubHelpTitle),
             Definition("commands", L.HubCommands, L.CommandMenuTitle), Definition("whatsnew", L.HubWhatsNew, L.WhatsNew),
             Definition("perf", L.HubPerf, L.PerformanceTitle, true)}},

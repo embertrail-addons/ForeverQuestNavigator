@@ -233,7 +233,7 @@ function addon.NavigatorComfort.Install(S, F)
         for _, name in ipairs(F.LeftoverNames()) do
             if not S.comfort.leftoverSeen[name] then S.comfort.leftoverSeen[name] = true fresh[#fresh + 1] = name end
         end
-        if #fresh > 0 then addon.Notice(L.LeftoverItems:format(table.concat(fresh, ", "))) end
+        if #fresh > 0 then addon.Hint("leftoverItems", L.LeftoverItems:format(table.concat(fresh, ", "))) end
         return fresh
     end
 
@@ -249,7 +249,7 @@ function addon.NavigatorComfort.Install(S, F)
             local free = addon.BagCheck.Free(F.BagAPI())
             S.comfort.bagWarned = S.comfort.bagWarned or {}
             local text = Comfort.BagWarning(C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(quest.id), free)
-            if text and not S.comfort.bagWarned[quest.id] then addon.Notice(text, "warning") S.comfort.bagWarned[quest.id] = true
+            if text and not S.comfort.bagWarned[quest.id] then addon.Hint("bagWarning", text, "warning") S.comfort.bagWarned[quest.id] = true
             elseif not text and free > 2 then S.comfort.bagWarned[quest.id] = nil end
         end
         if S.settings.hearthHint ~= false and IsResting and IsResting() and GetRealZoneText then
@@ -262,7 +262,7 @@ function addon.NavigatorComfort.Install(S, F)
                 end
                 local text = Comfort.HearthHint(zoneName, GetBindLocation and GetBindLocation(), true, count)
                 if count then S.comfort.hearthZones[zoneName] = true end
-                if text then addon.Notice(text) end
+                if text then addon.Hint("hearthHint", text) end
             end
         end
         -- Leaving a city or inn (resting ends): check food, drink and ammunition once.
@@ -270,14 +270,14 @@ function addon.NavigatorComfort.Install(S, F)
         if S.comfort.wasResting and not resting and S.settings.suppliesHint ~= false
             and not (IsInInstance and IsInInstance()) and not (UnitOnTaxi and UnitOnTaxi("player")) then
             local text = Comfort.Supplies(F.SupplyCounts())
-            if text then addon.Notice(text, "warning") end
+            if text then addon.Hint("suppliesHint", text, "warning") end
         end
         S.comfort.wasResting = resting
         -- At an inn: logging out here keeps collecting rested XP (once per stay).
         if resting and S.settings.hearthHint ~= false and not S.comfort.innHinted then
             S.comfort.innHinted = true
             local text = Comfort.InnHint(addon.Client.Rested(), addon.Client.XPMax())
-            if text then addon.Notice(text) end
+            if text then addon.Hint("hearthHint", text) end
         elseif not resting then S.comfort.innHinted = nil end
         F.TimerHints()
         F.EventQuestHints()
@@ -286,7 +286,7 @@ function addon.NavigatorComfort.Install(S, F)
         local full = S.questCapacity and S.questCapacity.full == true
         if full and not S.comfort.logWasFull and S.settings.cleanupHint ~= false then
             local lines = Comfort.DescribeCleanup(F.CleanupList())
-            if #lines > 0 then addon.Notice(L.CleanupNotice:format(table.concat(lines, ", "))) end
+            if #lines > 0 then addon.Hint("cleanupHint", L.CleanupNotice:format(table.concat(lines, ", "))) end
         end
         S.comfort.logWasFull = full
         if F.LogHints then F.LogHints() end
@@ -303,7 +303,7 @@ function addon.NavigatorComfort.Install(S, F)
             for _, entry in ipairs(F.DungeonPrep()) do
                 if #entry.members > 0 then
                     S.comfort.dungeonPrepNoticed = true
-                    addon.Notice(L.DungeonPrepNotice:format(entry.zone.name))
+                    addon.Hint("dungeonPrep", L.DungeonPrepNotice:format(entry.zone.name))
                     break
                 end
             end
@@ -440,7 +440,7 @@ function addon.NavigatorComfort.Install(S, F)
             if stage > (S.comfort.timerStage[questID] or 0) then
                 local title
                 for _, quest in ipairs(S.eligibleQuests or {}) do if quest.id == questID then title = quest.title break end end
-                addon.Notice(L.TimerWarning:format(title or L.QuestNumber:format(questID), Comfort.Clock(seconds)), "warning")
+                addon.Hint("timedQuests", L.TimerWarning:format(title or L.QuestNumber:format(questID), Comfort.Clock(seconds)), "warning", true)
             end
             S.comfort.timerStage[questID] = stage
         end
@@ -457,7 +457,7 @@ function addon.NavigatorComfort.Install(S, F)
             if not first and not known[quest.id] and addon.QuestieIntegration.IsReady() then
                 source = source or addon.ZoneAtlas.QuestieSource(C_QuestLog)
                 local ok, flags = pcall(source.field, quest.id, "specialFlags")
-                if ok and Comfort.IsEventQuest(flags) then addon.Notice(L.EventQuestHint:format(quest.title or L.QuestNumber:format(quest.id))) end
+                if ok and Comfort.IsEventQuest(flags) then addon.Hint("eventQuests", L.EventQuestHint:format(quest.title or L.QuestNumber:format(quest.id))) end
             end
         end
     end
@@ -471,6 +471,6 @@ function addon.NavigatorComfort.Install(S, F)
         S.comfort.deathHinted = true
         local seconds = Comfort.Seconds(measured.yards, S.valueModel and S.valueModel.speed, addon.Client.RunSpeed())
         local text = Comfort.DeathAdvice(measured.yards, seconds, addon.Client.Level())
-        if text then addon.Notice(text) end
+        if text then addon.Hint("deathAdvice", text) end
     end
 end

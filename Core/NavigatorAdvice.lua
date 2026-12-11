@@ -213,7 +213,7 @@ function addon.NavigatorAdvice.Install(S, F)
         if S.comfort.adviceShown[key] then return end
         S.comfort.adviceShown[key] = true
         local there, here = Advice.Describe(result)
-        addon.Notice(L.AdviceCard:format(there, here or "", L.AdviceWhere))
+        addon.Hint("zoneAdvice", L.AdviceCard:format(there, here or "", L.AdviceWhere))
     end
 
     -- Dungeons whose recommended level fits you now, with the atlas names where known.
@@ -233,7 +233,7 @@ function addon.NavigatorAdvice.Install(S, F)
         if not previous or level <= previous or S.settings.zoneAdvice == false then return end
         local _, Name = F.FittingDungeons(level)
         local fresh = addon.ZoneFacts.NewDungeons(previous, level, UnitFactionGroup and UnitFactionGroup("player"), Name)
-        if #fresh > 0 then addon.Notice(L.DungeonNewFit:format(addon.ZoneFacts.DescribeDungeons(fresh))) end
+        if #fresh > 0 then addon.Hint("zoneAdvice", L.DungeonNewFit:format(addon.ZoneFacts.DescribeDungeons(fresh))) end
     end
 
     -- The world map draws a line to the recommended zone (setting "Suggest better zones").

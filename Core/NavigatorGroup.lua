@@ -154,7 +154,7 @@ function addon.NavigatorGroup.Install(S, F, shared)
         S.insights.dangerWarned = S.insights.dangerWarned or {}
         if shown and #warned > 0 and not S.insights.dangerWarned[shown.id] then
             S.insights.dangerWarned[shown.id] = true
-            addon.Notice(L.DangerWarning:format(table.concat(warned, ", ")), "difficulty_red")
+            addon.Hint("dangerWarning", L.DangerWarning:format(table.concat(warned, ", ")), "difficulty_red", true)
         end
         return entries, extra
     end

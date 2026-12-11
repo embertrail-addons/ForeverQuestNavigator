@@ -132,7 +132,9 @@ end
 
 -- Supplies before leaving town. counts = {food, drink, ammo}; needs = {drink = true for
 -- mana users, ammo = true for hunters}. Returns the text or nil.
-function Comfort.Supplies(counts, needs, limits)
+-- needs.reagent = name of a class reagent (counts.reagent = how many), needs.poison = the
+-- weapon has no poison; format (optional) wraps the list (default L.SuppliesLow).
+function Comfort.Supplies(counts, needs, limits, format)
     local L = addon.L
     limits = limits or {food = 5, drink = 5, ammo = 200}
     counts, needs = counts or {}, needs or {}
@@ -140,8 +142,10 @@ function Comfort.Supplies(counts, needs, limits)
     if Number(counts.food) and counts.food < limits.food then parts[#parts + 1] = L.SupplyFood:format(counts.food) end
     if needs.drink and Number(counts.drink) and counts.drink < limits.drink then parts[#parts + 1] = L.SupplyDrink:format(counts.drink) end
     if needs.ammo and Number(counts.ammo) and counts.ammo < limits.ammo then parts[#parts + 1] = L.SupplyAmmo:format(counts.ammo) end
+    if needs.reagent and Number(counts.reagent) and counts.reagent < 1 then parts[#parts + 1] = L.SupplyReagent:format(needs.reagent) end
+    if needs.poison then parts[#parts + 1] = L.SupplyPoison end
     if #parts == 0 then return end
-    return L.SuppliesLow:format(table.concat(parts, ", "))
+    return (format or L.SuppliesLow):format(table.concat(parts, ", "))
 end
 
 -- "12:05" for a remaining time in seconds.

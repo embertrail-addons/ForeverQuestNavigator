@@ -104,6 +104,34 @@ function addon.CreateDirectionArrow(parent, size)
         for _, line in ipairs(lines) do line:SetColorTexture(r, g, b, 1) end
     end
     function arrow:GetLook() return style, tone end
+    -- Progress ring: twelve dots around the arrow, lit by the share of the quest done
+    -- (Core/Calm.lua addon.Ring); nil hides it. Colours are set directly (no theme binding
+    -- per call).
+    local dots, ringKey
+    function arrow:SetRing(fraction, role)
+        local lit = type(fraction) == "number" and addon.Ring.Lit(fraction) or nil
+        local key = lit and (lit .. ":" .. tostring(role)) or nil
+        if key == ringKey then return end
+        ringKey = key
+        if not lit then for _, dot in ipairs(dots or {}) do dot:Hide() end return end
+        if not dots then
+            dots = {}
+            local radius, dotSize = size / 2 + 3, math.max(2, math.floor(size / 9))
+            for index = 1, addon.Ring.SEGMENTS do
+                local dot = self:CreateTexture(nil, "BACKGROUND")
+                dot:SetSize(dotSize, dotSize)
+                local x, y = addon.Ring.Point(index, radius)
+                dot:SetPoint("CENTER", self, "CENTER", x, y)
+                dots[index] = dot
+            end
+        end
+        local r, g, b = addon.UI.Theme.Color(role or "accent")
+        local sr, sg, sb = addon.UI.Theme.Color("separator")
+        for index, dot in ipairs(dots) do
+            if index <= lit then dot:SetColorTexture(r, g, b, 1) else dot:SetColorTexture(sr, sg, sb, .5) end
+            dot:Show()
+        end
+    end
     return arrow
 end
 

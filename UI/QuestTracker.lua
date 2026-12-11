@@ -163,7 +163,8 @@ function addon.CreateQuestTracker(settings, actions, version)
             or (instanceMode and QuietLevel("quietInstanceView") == "minimal") or (mountedMode and QuietLevel("quietRideView") == "minimal") or false
     end
     local function IsNarrow() return settings.adaptiveLayout ~= false and frame:GetWidth() / ((settings.fontPercent or 100) / 100) < 340 end
-    local function IsCompact() return settings.simpleNavigator or settings.detailMode == "compact" or IsQuiet() or IsNarrow() end
+    -- frame.hoverDetail: the mouse rests on a compact navigator, which then shows its details.
+    local function IsCompact() return settings.simpleNavigator or (settings.detailMode == "compact" and not frame.hoverDetail) or IsQuiet() or IsNarrow() end
     local function FormatDistance(value) return addon.UI.FormatDistance(value, IsNarrow()) end
     local function AnchorTracker()
         frame:ClearAllPoints()
@@ -1129,6 +1130,43 @@ function addon.CreateQuestTracker(settings, actions, version)
         end
     end
     frame.activeCard = card
+    -- Progress ring around both arrows (card and screen arrow): fraction 0..1 or nil.
+    function frame:SetRing(fraction, role)
+        if arrow.SetRing then arrow:SetRing(fraction, role) end
+        if navigation and navigation.arrow and navigation.arrow.SetRing then navigation.arrow:SetRing(fraction, role) end
+    end
+    -- Mouse wheel over the title line: handler(delta) picks the next or previous quest. The
+    -- catcher only takes the wheel, clicks go through to the card.
+    function frame:SetWheelHandler(handler)
+        if not self.wheelCatcher then
+            local catcher = CreateFrame("Frame", nil, content)
+            catcher:SetPoint("TOPLEFT", title, "TOPLEFT", 0, 4)
+            catcher:SetPoint("BOTTOMRIGHT", activeDistance, "BOTTOMRIGHT", 0, -4)
+            if catcher.EnableMouse then catcher:EnableMouse(false) end
+            if catcher.EnableMouseWheel then catcher:EnableMouseWheel(true) end
+            catcher:SetScript("OnMouseWheel", function(_, delta) if self.wheelHandler then self.wheelHandler(delta) end end)
+            self.wheelCatcher = catcher
+        end
+        self.wheelHandler = handler
+    end
+    -- Compact navigator: resting the mouse on it shows the details (setting hoverDetails),
+    -- leaving it folds them again after a short moment.
+    local hoverClock, hoverLeft = 0, nil
+    frame:HookScript("OnUpdate", function(self, elapsed)
+        hoverClock = hoverClock + (elapsed or 0)
+        if hoverClock < .15 then return end
+        hoverClock = 0
+        local wanted = settings.hoverDetails ~= false and settings.detailMode == "compact" and self.IsMouseOver and self:IsMouseOver() or false
+        if wanted then hoverLeft = nil
+        elseif self.hoverDetail then
+            hoverLeft = hoverLeft or (GetTime and GetTime() or 0)
+            if (GetTime and GetTime() or 0) - hoverLeft < .8 then return end
+        end
+        if wanted ~= (self.hoverDetail == true) then
+            self.hoverDetail = wanted or nil
+            if self.UpdateNavigatorLayout then self:UpdateNavigatorLayout() end
+        end
+    end)
     function frame:SetStage(model)
         local key = model and table.concat({model.icon or "", model.chip or "", tostring(model.urgent), model.clock or ""}, "|") or ""
         if key == self.stageKey then return end

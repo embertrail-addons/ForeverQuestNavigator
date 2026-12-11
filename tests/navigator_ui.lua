@@ -711,6 +711,30 @@ return function(test, equal, near, mockUI, loadAddon)
         tracker:SetStage({phase = "turnIn", icon = "ICON", chip = "Turn in at Ulka", chipShort = "Ulka"})
         equal(card.chip.point[1], "TOPLEFT") equal(card.title.points.TOPRIGHT[2], -104)
     end)
+    test("Progress ring on both arrows, mouse wheel over the title and details on mouse-over in the compact view", function()
+        local _, tracker, settings, _, _, _, _, _, _, env = Fixture()
+        tracker:SetRing(.5, "accent")
+        tracker:SetRing(.5, "accent") -- same state: nothing redrawn
+        local wheel
+        tracker:SetWheelHandler(function(delta) wheel = delta end)
+        tracker.wheelCatcher.scripts.OnMouseWheel(tracker.wheelCatcher, -1)
+        equal(wheel, -1)
+        settings.detailMode = "compact"
+        local over = true
+        tracker.IsMouseOver = function() return over end
+        local clock = 10
+        tracker.navigation.arrow.SetRing(tracker.navigation.arrow, nil)
+        local update = tracker.scripts.OnUpdate
+        update(tracker, .2)
+        equal(tracker.hoverDetail, true)
+        over = false
+        update(tracker, .2) equal(tracker.hoverDetail, true) -- a short grace before folding
+        env.GetTime = function() clock = clock + 1 return clock end
+        update(tracker, .2) update(tracker, .2)
+        equal(tracker.hoverDetail, nil)
+        settings.hoverDetails = false over = true
+        update(tracker, .2) equal(tracker.hoverDetail, nil)
+    end)
     test("Guided board respects collapse, focus, flight and combat without changing presentation preferences", function()
         local _, tracker, settings = Fixture()
         settings.navigatorLayout = "guided"

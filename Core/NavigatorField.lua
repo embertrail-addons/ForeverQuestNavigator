@@ -99,7 +99,7 @@ function addon.NavigatorField.Install(S, F)
         local crowded = addon.CrowdCheck.Check(field.crowd, {questID = active.id, players = addon.NameplateMarks.OtherPlayers(),
             yards = measured and measured.yards, progressed = progressAt and now - progressAt < 30, now = now})
         if crowded then
-            addon.ShowFieldAsk(L.CrowdTitle, L.CrowdText:format(active.title or L.QuestNumber:format(active.id)), L.AnotherCamp,
+            addon.Ask("busyCamps", L.CrowdTitle, L.CrowdText:format(active.title or L.QuestNumber:format(active.id)), L.AnotherCamp,
                 function() F.SwitchCamp(active.id) F.ScheduleRefresh() end)
         end
     end
@@ -124,7 +124,7 @@ function addon.NavigatorField.Install(S, F)
         if addon.BindAdvice.Check({zone = zone, hearthZone = hearthZone, here = here, there = there}) then
             field.told["bind:" .. zone] = true
             local info = C_Map.GetMapInfo and C_Map.GetMapInfo(zone)
-            addon.Notice(L.BindHint:format(hearth.name or L.HearthUnknown, info and info.name or ""))
+            addon.Hint("bindHint", L.BindHint:format(hearth.name or L.HearthUnknown, info and info.name or ""))
         end
     end
 
@@ -157,7 +157,7 @@ function addon.NavigatorField.Install(S, F)
         if #missing > 0 then
             local names = {}
             for _, key in ipairs(missing) do names[#names + 1] = L["Gathering_" .. key] end
-            addon.Notice(L.GatheringHint:format(table.concat(names, ", ")))
+            addon.Hint("gatheringHint", L.GatheringHint:format(table.concat(names, ", ")))
         end
     end
 
@@ -204,13 +204,13 @@ function addon.NavigatorField.Install(S, F)
         local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(zone)
         local zoneName = info and info.name or ""
         if choice == "none" then
-            addon.Notice((inFlight and L.FlightNoQuest or L.LandedNoQuest):format(zoneName))
+            addon.Hint("flightSuggest", (inFlight and L.FlightNoQuest or L.LandedNoQuest):format(zoneName))
         elseif type(choice) == "number" then
             local title
             for _, quest in ipairs(ranked) do if quest.id == choice then title = quest.title break end end
             S.insights.landingPick = {id = choice, zone = zone}
             if inFlight then flight.questID = choice end
-            addon.Notice((inFlight and L.FlightSuggest or L.LandedSuggest):format(zoneName, title or L.QuestNumber:format(choice)))
+            addon.Hint("flightSuggest", (inFlight and L.FlightSuggest or L.LandedSuggest):format(zoneName, title or L.QuestNumber:format(choice)))
         end
     end
 

@@ -54,7 +54,7 @@ function addon.NavigatorMotion.Install(S, F, shared)
         if S.insights.leftInstance and S.questMeasurements and S.eligibleQuests then
             S.insights.leftInstance = nil
             local text = addon.InstanceQuests.NextTurnIn(S.eligibleQuests, S.questMeasurements, L)
-            if text then addon.Notice(text, "success") end
+            if text then addon.Hint("instanceQuests", text, "success") end
         end
         if fighting or flying then addon.HideLevelNotice() end
     end
@@ -143,11 +143,12 @@ function addon.NavigatorMotion.Install(S, F, shared)
         local extra = F.FieldStatus(active, working)
         if extra then status = status and (status .. "\n" .. extra) or extra end
         for _, more in ipairs({wayNote or false, F.ChronicleStatus and F.ChronicleStatus(active, working) or false,
-            F.StageStatus and F.StageStatus() or false}) do
+            F.StageStatus and F.StageStatus() or false, F.CalmStatus and F.CalmStatus() or false}) do
             if more then status = status and (status .. "\n" .. more) or more end
         end
         if F.ChronicleUpdate then F.ChronicleUpdate(active) end
         if F.StageTick then F.StageTick(active) end
+        if F.CalmTick then F.CalmTick(active) end
         if F.StageUpdate then F.StageUpdate(active, {arrived = arrived, working = working, yards = measurement and measurement.yards}) end
         if F.WaysRing then F.WaysRing(active, facing) end
         F.FieldUpdate(active, measurement)

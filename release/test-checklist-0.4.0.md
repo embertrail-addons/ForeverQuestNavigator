@@ -195,3 +195,22 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Timed quest: large countdown on the card, red in the last two minutes. Escort quest: one reminder notice.
 - [ ] Without Questie: after you were offered a quest somewhere (even declined), another character near that place sees "Offer nearby: <quest> (<person>)".
 - [ ] A notice names today's challenge after login; finishing it gives a notice and a journal entry; /fqn challenge shows the progress.
+
+## Calm hints, planning and checks (0.9.0)
+
+- [ ] Hints never appear in combat or while standing at a turn-in; after combat a held hint comes (at most one every 90 seconds).
+- [ ] Right-click a hint card: it closes, a notice says it will not come again; Settings, What is on lists it under the muted ones and a click brings it back.
+- [ ] Crowded camp question shows "Don't ask again"; clicking it stops the question.
+- [ ] What is on (Settings group, second tab, or /fqn active): new extras first, a click switches one off, it moves to the lower list.
+- [ ] Two quests with targets in one camp: status line "Here 2 quests: N left (...)".
+- [ ] Three quests ready: status line first names a nearby open quest, then the hearthstone wait, then "time to head back" (one hint).
+- [ ] In a town with a far target: one hint about missing food, drink, ammunition, Ankh / Soul Shard / Flash Powder or rogue poison.
+- [ ] After some questing, in town: bag forecast hint when the bags would be full within 30 minutes.
+- [ ] In a group with FQN group sync: quest mob tooltip shows "Group still needs: Name 1/3".
+- [ ] Twelve dots around the navigator and screen arrow fill with quest progress; full and green when ready to turn in.
+- [ ] Mouse wheel over the quest title cycles through the shown quests; clicks on the card still work.
+- [ ] Compact view: mouse over the navigator shows details, they fold shortly after leaving.
+- [ ] Minimap status (if on): phase symbol and the open objective under the title.
+- [ ] First login with 0.9.0 (existing player): news tour with four cards; Try it, Turn off and Done work; /fqn news shows it again.
+- [ ] /fqn check features lists all steps without errors; /fqn check perf shows times and memory.
+- [ ] Long turn-in names (e.g. Archdruid Hamuul Runetotem) stay inside the navigator next to the title.

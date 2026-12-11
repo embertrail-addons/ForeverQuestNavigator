@@ -54,7 +54,7 @@ return function(test, equal, near, mockUI, loadAddon)
         local byKey = {}
         for _, group in ipairs(hub.groups) do byKey[group.key] = group end
         equal(byKey.settings.bottom, true) equal(byKey.help.bottom, true)
-        equal(#byKey.settings.pages, 1) equal(byKey.help.pages[2].key, "commands")
+        equal(#byKey.settings.pages, 2) equal(byKey.settings.pages[2].key, "active") equal(byKey.help.pages[2].key, "commands")
         equal(hub.pages.log.group.key, "next") equal(hub.pages.profiles.group.key, "more")
         equal(hub.CONTENT_WIDTH, 650)
     end)

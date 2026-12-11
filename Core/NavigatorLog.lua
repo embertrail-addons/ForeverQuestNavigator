@@ -84,7 +84,7 @@ function addon.NavigatorLog.Install(S, F)
         local state = S.comfort.log
         local capacity = S.questCapacity
         if S.settings.logSpaceHint ~= false and Log.SpaceDue(capacity, state) then
-            addon.Notice(L.LogSpaceNotice:format(capacity.used, capacity.maximum), "warning")
+            addon.Hint("logSpaceHint", L.LogSpaceNotice:format(capacity.used, capacity.maximum), "warning")
         end
         if S.settings.classQuestHint ~= false and S.atlasRunner and S.atlasRunner.zones then
             local list = F.ClassQuests()
@@ -92,7 +92,7 @@ function addon.NavigatorLog.Install(S, F)
             local first = state.classKnown == nil
             state.classKnown = state.classKnown or {}
             local fresh = Log.Fresh(list, state.classKnown)
-            if not first and fresh[1] then addon.Notice(L.ClassQuestNotice:format(fresh[1].title or "?", fresh[1].zone.name)) end
+            if not first and fresh[1] then addon.Hint("classQuestHint", L.ClassQuestNotice:format(fresh[1].title or "?", fresh[1].zone.name)) end
         end
     end
 
@@ -116,7 +116,7 @@ function addon.NavigatorLog.Install(S, F)
         if not best then return end
         local values = {}
         for _, delta in ipairs(best.deltas) do values[#values + 1] = ("%+d %s"):format(delta.value, _G[delta.key] or delta.key) end
-        addon.Notice(L.UpgradePick:format(best.name or "?", table.concat(values, ", ")))
+        addon.Hint("upgradeHint", L.UpgradePick:format(best.name or "?", table.concat(values, ", ")))
         return best
     end
 end

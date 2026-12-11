@@ -64,9 +64,10 @@ local ask
 -- Small question with one action (crowded camp and other field notes). Nothing happens
 -- without the click.
 local fieldAsk
-function addon.ShowFieldAsk(title, text, actionLabel, action)
+-- kind (optional): the hint kind; the question then offers "Don't ask again".
+function addon.ShowFieldAsk(title, text, actionLabel, action, kind)
     if not fieldAsk then
-        fieldAsk = addon.UI.CreateUtilityPanel(420, 170, title, {hub = false})
+        fieldAsk = addon.UI.CreateUtilityPanel(420, 200, title, {hub = false})
         fieldAsk.body = addon.UI.CreateLabel(fieldAsk, "GameFontHighlightSmall")
         fieldAsk.body:SetPoint("TOPLEFT", 16, -44) fieldAsk.body:SetPoint("TOPRIGHT", -16, -44)
         fieldAsk.body:SetJustifyH("LEFT") fieldAsk.body:SetMaxLines(5)
@@ -78,7 +79,15 @@ function addon.ShowFieldAsk(title, text, actionLabel, action)
         fieldAsk.action:SetPoint("BOTTOMLEFT", 16, 14)
         fieldAsk.decline = addon.UI.CreateUtilityButton(fieldAsk, L.TourOfferDecline, 186, function() fieldAsk:Hide() end)
         fieldAsk.decline:SetPoint("BOTTOMRIGHT", -16, 14)
+        fieldAsk.never = addon.UI.CreateUtilityButton(fieldAsk, L.HintNeverAsk, 186, function()
+            local muted = fieldAsk.kind
+            fieldAsk:Hide()
+            if muted and addon.MuteHint then addon.MuteHint(muted) end
+        end)
+        fieldAsk.never:SetPoint("BOTTOMRIGHT", -16, 44)
     end
+    fieldAsk.kind = kind
+    fieldAsk.never:SetShown(kind ~= nil)
     if fieldAsk.heading then fieldAsk.heading:SetText(title) end
     fieldAsk.action:SetText(actionLabel)
     fieldAsk.run = action

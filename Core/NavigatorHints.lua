@@ -53,7 +53,7 @@ function addon.NavigatorHints.Install(S, F)
         S.insights.collector = S.insights.collector or {}
         local text = addon.TurnInCollector.Check(S.insights.collector, S.eligibleQuests, S.questMeasurements, Distance, L,
             S.valueModel and S.valueModel.speed)
-        if text then addon.Notice(text, "success") end
+        if text then addon.Hint("turnInCollector", text, "success") end
         local hearth = ForeverQuestNavigatorCharacterDB and ForeverQuestNavigatorCharacterDB.hearth
         if not (hearth and integration.IsReady()) then return end
         S.insights.hearthTurnIns = S.insights.hearthTurnIns or {}
@@ -71,7 +71,7 @@ function addon.NavigatorHints.Install(S, F)
         local measured = addon.TemporaryDetour.Measure(C_Map, hearth)
         S.insights.hearthHint = S.insights.hearthHint or {}
         text = addon.HearthHint.Suggest(S.insights.hearthHint, hearth, turnIns, measured and measured.yards, HearthReady(), Distance, L)
-        if text then addon.Notice(text) S.insights.hearthText, S.insights.hearthAt = text, F.SessionTime() end
+        if text then addon.Hint("hearthHint", text) S.insights.hearthText, S.insights.hearthAt = text, F.SessionTime() end
     end
 
     -- Soft sounds: an objective of the shown quest finished, or the recommendation changed by itself.

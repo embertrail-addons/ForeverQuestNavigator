@@ -246,7 +246,7 @@ function addon.NavigatorChronicle.Install(S, F)
         if #errands == 0 then return end
         local names = {}
         for _, entry in ipairs(errands) do names[#names + 1] = ErrandText(entry) end
-        addon.Notice((onTheWay and L.CityOnTheWay or L.CityVisit):format(ZoneName(cityZone), table.concat(names, ", ")))
+        addon.Hint("cityVisit", (onTheWay and L.CityOnTheWay or L.CityVisit):format(ZoneName(cityZone), table.concat(names, ", ")))
     end
     function F.ShowCityVisit()
         local zone = Zone()
@@ -299,7 +299,7 @@ function addon.NavigatorChronicle.Install(S, F)
         local done, total = 0, 0
         for _, goal in ipairs(Objectives(active.id)) do total = total + 1 if goal.finished then done = done + 1 end end
         local search = addon.Comfort.GroupSearchText(active, done, total)
-        addon.ShowFieldAsk(L.HardAloneTitle, L.HardAloneText:format(active.title or L.QuestNumber:format(active.id)), L.HardAloneCopy,
+        addon.Ask("hardAloneHint", L.HardAloneTitle, L.HardAloneText:format(active.title or L.QuestNumber:format(active.id)), L.HardAloneCopy,
             function() addon.ShowTextWindow("groupSearch", search, L.HardAloneTitle, L.HardAloneCopyHint) end)
     end
 
@@ -362,12 +362,12 @@ function addon.NavigatorChronicle.Install(S, F)
             local ghost = addon.Ghost.Compare(Account("alts"), me, questID, zoneSeconds)
             if ghost and ghost.seconds ~= 0 then
                 local minutes = math.floor(math.abs(ghost.seconds) / 60 + .5)
-                addon.Notice((ghost.seconds < 0 and L.GhostFaster or L.GhostSlower):format(ghost.name, minutes))
+                addon.Hint("altRoute", (ghost.seconds < 0 and L.GhostFaster or L.GhostSlower):format(ghost.name, minutes))
             end
             local inLog = {}
             for _, quest in ipairs(S.eligibleQuests or {}) do inLog[quest.id] = quest end
             local nextID, name = addon.Ghost.Next(Account("alts"), me, questID, inLog)
-            if nextID and inLog[nextID] then addon.Notice(L.AltNext:format(name, inLog[nextID].title or L.QuestNumber:format(nextID))) end
+            if nextID and inLog[nextID] then addon.Hint("altRoute", L.AltNext:format(name, inLog[nextID].title or L.QuestNumber:format(nextID))) end
             state.cache.altAt = nil
         end
         local chapter = ChapterOf(questID)
@@ -405,7 +405,7 @@ function addon.NavigatorChronicle.Install(S, F)
         for _, entry in ipairs(record.quests or {}) do if entry.zone == zone.mapID then quests = quests + 1 end end
         local best = seconds > 0 and addon.Mastery.Best(Account("zoneBests") or {}, zone.id or zone.mapID, seconds, me.name)
         Journal("master", {zone = zone.name, quests = quests, seconds = seconds, best = best or nil})
-        addon.Notice(L.ZoneMaster:format(zone.name, quests, Duration(seconds)) .. (best and (" " .. L.ZoneBest) or ""), "success")
+        addon.Hint("zoneMastery", L.ZoneMaster:format(zone.name, quests, Duration(seconds)) .. (best and (" " .. L.ZoneBest) or ""), "success")
     end
 
     ---------------------------------------------------------------------------------------
@@ -496,7 +496,7 @@ function addon.NavigatorChronicle.Install(S, F)
             state.bankAt = now
             for _, entry in ipairs(BankNeeds()) do
                 local key = "bank:" .. (entry.quest or "") .. ":" .. entry.name
-                if not state.told[key] then state.told[key] = true addon.Notice(L.BankHas:format(entry.count, entry.name, entry.quest or "")) end
+                if not state.told[key] then state.told[key] = true addon.Hint("bankItems", L.BankHas:format(entry.count, entry.name, entry.quest or "")) end
             end
         end
         -- On the way to a capital: what to do there.

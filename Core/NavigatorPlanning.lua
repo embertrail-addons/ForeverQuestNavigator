@@ -147,7 +147,7 @@ function addon.NavigatorPlanning.Install(S, F)
             for _, zone in ipairs(addon.ZoneAtlas.NearlyDone(previous, zones)) do
                 for _, step in ipairs(addon.ZoneAtlas.LevelPlan(zones, level, level and level + 5, 4)) do
                     if step.zone.id ~= zone.id then
-                        addon.Notice(L.AtlasNextZone:format(zone.name, step.zone.name, step.count))
+                        addon.Hint("atlasNext", L.AtlasNextZone:format(zone.name, step.zone.name, step.count))
                         break
                     end
                 end
@@ -499,8 +499,9 @@ function addon.NavigatorPlanning.Install(S, F)
                 if not pos or (issecretvalue and issecretvalue(pos)) then return end
                 local point = {mapID = id, x = pos.x, y = pos.y}
                 if not addon.TravelSupport.ValidPoint(point) then return end
-                local name = UnitName and UnitName("npc")
-                S.insights.knownVendors[#S.insights.knownVendors + 1] = {point = point, name = type(name) == "string" and name or L.JourneyVendor}
+                -- NPC names can be secret values (instances): Client.Text keeps only plain strings.
+                local name = addon.Client.Text(UnitName, "npc")
+                S.insights.knownVendors[#S.insights.knownVendors + 1] = {point = point, name = name or L.JourneyVendor}
                 while #S.insights.knownVendors > 20 do table.remove(S.insights.knownVendors, 1) end
             end,
             reviewChanges = function()

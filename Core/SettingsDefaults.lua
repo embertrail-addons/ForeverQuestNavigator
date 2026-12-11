@@ -36,6 +36,12 @@ function Defaults.Normalize(settings, limits, isNew)
     if not settings.groupSyncDefaultOn then settings.groupSync, settings.groupSyncDefaultOn = true, true end
     -- Sounds are opt-in since 0.8.0: switched off once for everyone, only an explicit choice turns them on.
     if not settings.soundsOptIn then settings.questSounds, settings.soundsOptIn = false, true end
+    -- Hint kinds switched off with a right click on a notice ("Don't show again").
+    local muted = {}
+    if type(settings.mutedHints) == "table" then
+        for kind, on in pairs(settings.mutedHints) do if type(kind) == "string" and on == true then muted[kind] = true end end
+    end
+    settings.mutedHints = muted
     -- The group search question for elite quests is opt-in as well (switched off once).
     if not settings.hardAloneOptIn then settings.hardAloneHint, settings.hardAloneOptIn = false, true end
     for _, key in ipairs({"showTravelPreparation", "quietNavigation", "showRouteMarkers", "showQuestRewards",
@@ -45,7 +51,9 @@ function Defaults.Normalize(settings, limits, isNew)
         "compactWhileMounted", "showArrivalTime", "bagWarning", "leftoverItems", "hearthHint", "suppliesHint", "cleanupHint", "zoneAdvice",
         "logSpaceHint", "upgradeHint", "classQuestHint", "naviFlights", "naviHearth", "spawnMemory", "busyCamps",
         "bindHint", "gatheringHint", "groupWaitHint", "arrowColors", "learnedWays", "minimapTrail", "routeDanger", "deathSpots", "flashOnAttack", "cityVisit", "bankItems", "paceHints", "altRoute", "chainChapters", "journal", "zoneMastery", "groupReady",
-        "situationStage", "microFeedback", "mapPlan", "tooltipHints", "logBadges", "greyItems", "groupPing", "mapClicks", "sessionHeat", "resumeHint", "timedQuests", "learnGivers", "dailyChallenge"}) do
+        "situationStage", "microFeedback", "mapPlan", "tooltipHints", "logBadges", "greyItems", "groupPing", "mapClicks", "sessionHeat", "resumeHint", "timedQuests", "learnGivers", "dailyChallenge",
+        "hintBudget", "questBundles", "returnPlanner", "departureSupplies", "bagForecast", "groupNeed", "navigatorWheel",
+        "hoverDetails", "progressRing", "newsTour"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",
@@ -81,6 +89,9 @@ function Defaults.Normalize(settings, limits, isNew)
     settings.opacityPercent = type(opacity) == "number" and opacity >= 0 and opacity <= 100 and opacity or limits.DEFAULT_OPACITY
     -- Experience level: fresh installs start simple; existing players keep their choice.
     if settings.simpleNavigator == nil then settings.simpleNavigator = isNew == true end
+    -- The news tour is for players who knew an older version; a fresh install starts with the
+    -- introduction instead.
+    if isNew == true and settings.tourVersion == nil then settings.tourVersion = addon.NewsTour and addon.NewsTour.VERSION end
     settings.simpleNavigator = settings.simpleNavigator == true
     if not (Finite(settings.hubX) and Finite(settings.hubY)) then settings.hubX, settings.hubY = nil, nil end
     return settings

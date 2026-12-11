@@ -68,7 +68,7 @@ function addon.NavigatorStage.Install(S, F)
         local words = {}
         for word in L.EscortWords:gmatch("[^,]+") do words[#words + 1] = word end
         state.told["escort:" .. active.id] = true
-        if Timed.Escort(texts, words) then addon.Notice(L.EscortHint:format(active.title or "")) end
+        if Timed.Escort(texts, words) then addon.Hint("timedQuests", L.EscortHint:format(active.title or "")) end
     end
 
     ---------------------------------------------------------------------------------------
@@ -129,9 +129,18 @@ function addon.NavigatorStage.Install(S, F)
             state.zenAlpha = nil
             tracker:SetAlpha(1)
         end
+        -- The hint budget holds hints back while you stand at a turn-in.
+        if addon.HintBudget then addon.HintBudget.phase = active and active.readyToTurnIn and info and info.arrived and "turnIn" or nil end
         if S.settings.situationStage == false then model = nil end
         state.stageLine = model and model.line or nil
         if tracker.SetStage then tracker:SetStage(model) end
+        if addon.MinimapStatus and addon.MinimapStatus.SetStage then
+            local line
+            for _, goal in ipairs(active and Objectives(active.id) or {}) do
+                if not goal.finished and goal.text and goal.text ~= "" then line = goal.text break end
+            end
+            addon.MinimapStatus.SetStage(model and model.icon, line)
+        end
         if active then CheckEscort(active) end
     end
     -- An objective moved: a glow, a check mark when it is done.
@@ -237,7 +246,7 @@ function addon.NavigatorStage.Install(S, F)
         if not challenge then return end
         if kind == "turnIn" then challenge.today = (challenge.today or 0) + 1 end
         if S.settings.dailyChallenge ~= false and addon.Challenges.Track(challenge, kind, Clock()) then
-            addon.Notice(L.ChallengeDone:format(ChallengeText(challenge)))
+            addon.Hint("dailyChallenge", L.ChallengeDone:format(ChallengeText(challenge)))
             if F.ChronicleJournal then F.ChronicleJournal("challenge", {text = ChallengeText(challenge)}) end
         end
     end
@@ -464,6 +473,9 @@ function addon.NavigatorStage.Install(S, F)
             if line.kind == "counts" then tooltip:AddLine(L.TipCounts:format(line.title, line.progress or ""), .4, .8, 1)
             else tooltip:AddLine(L.TipDrop:format(line.oneIn), .7, .7, .7) end
         end
+        -- Group mates (FQN group sync) who still need this mob for the same quest.
+        local need = F.GroupNeedLine and F.GroupNeedLine(entry.questID)
+        if need then tooltip:AddLine(need, 1, .82, .3) end
         if tooltip.Show then tooltip:Show() end
     end
     local function ItemTip(tooltip)

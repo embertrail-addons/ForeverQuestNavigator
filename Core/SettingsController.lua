@@ -25,7 +25,7 @@ function addon.SettingsController.Register(context)
     -- Essentials shown first; search and "Show all settings" reach every other option.
     local basic = { simpleNavigator = true, opacityPercent = true, fontPercent = true, toastNotices = true,
         showQuestieOffers = true, showTargetMarks = true, language = true, theme = true, zoneAdvice = true,
-        groupSync = true, showDirectionArrow = true, detailMode = true }
+        groupSync = true, showDirectionArrow = true, detailMode = true, hintBudget = true }
     -- Category of each setting on the settings page and in the game's Options (subcategories).
     -- Unlisted settings go to "general"; the order is addon.SettingsCategoryOrder.
     local CATEGORY = {
@@ -52,6 +52,8 @@ function addon.SettingsController.Register(context)
         reducedColors = "look", largeControls = "look", colorPalette = "look",
         learnedWays = "way", minimapTrail = "way", routeDanger = "way", deathSpots = "way", voiceNavigation = "way", ringView = "window", flashOnAttack = "hints", cityVisit = "hints", bankItems = "hints", paceHints = "advice", altRoute = "advice", chainChapters = "advice", journal = "hints", zoneMastery = "hints", groupReady = "group", hardAloneHint = "group", guildKnowledge = "group",
         situationStage = "window", microFeedback = "window", zenMode = "window", zoneColors = "look", mapPlan = "way", tooltipHints = "hints", logBadges = "hints", greyItems = "hints", groupPing = "group", mapClicks = "way", sessionHeat = "advice", resumeHint = "hints", timedQuests = "hints", learnGivers = "advice", dailyChallenge = "hints",
+        hintBudget = "general", questBundles = "advice", returnPlanner = "advice", departureSupplies = "hints", bagForecast = "hints",
+        groupNeed = "group", navigatorWheel = "window", hoverDetails = "window", progressRing = "way", newsTour = "general",
     }
     addon.SettingsController.CATEGORY = CATEGORY
     local Owner -- category or subcategory of the game's Options for a setting (set below)
@@ -360,6 +362,16 @@ function addon.SettingsController.Register(context)
         {"timedQuests", "FOREVERQUESTNAVIGATOR_TIMED_QUESTS", "TimedQuests", "TimedQuestsHelp", true},
         {"learnGivers", "FOREVERQUESTNAVIGATOR_LEARN_GIVERS", "LearnGivers", "LearnGiversHelp", true},
         {"dailyChallenge", "FOREVERQUESTNAVIGATOR_DAILY_CHALLENGE", "DailyChallenge", "DailyChallengeHelp", true},
+        {"hintBudget", "FOREVERQUESTNAVIGATOR_HINT_BUDGET", "HintBudgetSetting", "HintBudgetSettingHelp", true},
+        {"questBundles", "FOREVERQUESTNAVIGATOR_QUEST_BUNDLES", "QuestBundles", "QuestBundlesHelp", true},
+        {"returnPlanner", "FOREVERQUESTNAVIGATOR_RETURN_PLANNER", "ReturnPlanner", "ReturnPlannerHelp", true},
+        {"departureSupplies", "FOREVERQUESTNAVIGATOR_DEPARTURE_SUPPLIES", "DepartureSuppliesSetting", "DepartureSuppliesSettingHelp", true},
+        {"bagForecast", "FOREVERQUESTNAVIGATOR_BAG_FORECAST", "BagForecastSetting", "BagForecastSettingHelp", true},
+        {"groupNeed", "FOREVERQUESTNAVIGATOR_GROUP_NEED", "GroupNeed", "GroupNeedHelp", true},
+        {"navigatorWheel", "FOREVERQUESTNAVIGATOR_NAVIGATOR_WHEEL", "NavigatorWheel", "NavigatorWheelHelp", true},
+        {"hoverDetails", "FOREVERQUESTNAVIGATOR_HOVER_DETAILS", "HoverDetails", "HoverDetailsHelp", true},
+        {"progressRing", "FOREVERQUESTNAVIGATOR_PROGRESS_RING", "ProgressRing", "ProgressRingHelp", true},
+        {"newsTour", "FOREVERQUESTNAVIGATOR_NEWS_TOUR", "NewsTour", "NewsTourHelp", true},
     }) do
         local control = RegisterSetting(category, entry[2], entry[1], settings, Settings.VarType.Boolean, L[entry[3]], entry[5])
         control:SetValueChangedCallback(ScheduleRefresh)

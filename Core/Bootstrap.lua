@@ -586,6 +586,7 @@ addon.NavigatorField.Install(S, F)
 addon.NavigatorWays.Install(S, F)
 addon.NavigatorChronicle.Install(S, F)
 addon.NavigatorStage.Install(S, F)
+addon.NavigatorCalm.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({
@@ -730,6 +731,7 @@ local function AddonLoaded(name)
         F.StartWays()
         F.StartChronicle()
         F.StartStage()
+        F.StartCalm()
         addon.UI.Theme.SetAccent(S.settings.accentColor)
         addon.UI.SetLargeControls(S.settings.largeControls)
         F.LoadSkippedQuests()
@@ -853,7 +855,7 @@ addon.EventController.Bind(events, {
         if character then
             character.milestones = character.milestones or {}
             local mark = addon.Milestones.TurnIn(character.milestones, addon.Milestones.Day(WallClock()))
-            if mark then addon.Notice(L.MilestoneDaily:format(mark), "success") end
+            if mark then addon.Hint("milestones", L.MilestoneDaily:format(mark), "success") end
         end
         S.session:Save(SessionTime(), WallClock())
         S.comfort.leftoverDue = SessionTime() + 3
@@ -890,7 +892,7 @@ addon.EventController.Bind(events, {
             addon.LevelLog.Record(character.levelLog, level - 1, GetRealZoneText and GetRealZoneText() or nil, WallClock())
         end
         if type(level) == "number" and level % 2 == 0 and S.settings.showLevelHints ~= false then
-            addon.Notice(L.TrainerReminder:format(level))
+            addon.Hint("showLevelHints", L.TrainerReminder:format(level))
         end
         if S.shownQuests and S.shownQuests[1] then S.insights.levelHold = {id = S.shownQuests[1].id, untilTime = SessionTime() + 60} end
         S.outing, S.distanceOrder = nil, nil
@@ -935,7 +937,7 @@ addon.EventController.Bind(events, {
         local change = addon.InstanceQuests.Transition(S.insights.instance, inside, inside and GetInstanceInfo and GetInstanceInfo() or nil)
         if change == "enter" then
             local text = addon.InstanceQuests.Summary(addon.QuestLog.Read(C_QuestLog), S.insights.instance.name, L)
-            if text then addon.Notice(text) end
+            if text then addon.Hint("instanceQuests", text) end
         elseif change == "leave" then
             S.insights.leftInstance = true
         end
