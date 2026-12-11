@@ -2,7 +2,9 @@
 
 FQN helps you choose and navigate outdoor quests in World of Warcraft Forever. It compares known distance, level suitability, possible XP and supported follow-ups, including targets across zone borders.
 
-**Current release: 0.8.0.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+**Current release: 0.9.0.** FQN publishes regular releases only. Beta, alpha and release-candidate uploads are disabled in the publication pipeline.
+
+0.9.0 learns your XP from kills and quests for a level forecast along your quests (`/fqn pace`), gives one clear next-step instruction (accept quests, switch zone or continent, find quests), keeps hints calm (hint budget, right-click to mute, What is on page) and adds quest bundles, a return planner, supplies and bag forecast before leaving town, group need in tooltips, a progress ring and a news tour. [0.9.0 changes](release/curseforge-changelog-0.9.0.md).
 
 0.8.0 shows the quest phase as a symbol in the navigator with the turn-in person and the arrival clock, adds planning pages (timeline, cockpit, what-if), learned ways, a journal, session heatmap, daily challenges, waypoints and group pings, hints in tooltips and the quest log, and settings export. Sounds are now off until you switch them on. [0.8.0 changes](release/curseforge-changelog-0.8.0.md).
 
