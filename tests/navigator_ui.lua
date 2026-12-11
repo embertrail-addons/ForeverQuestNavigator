@@ -699,6 +699,17 @@ return function(test, equal, near, mockUI, loadAddon)
         assert(card.title.text:find("^|TRUN:14:14:0:0|t "), "kept after a new render")
         tracker:SetStage(nil)
         equal(card.distance.text, plain) equal(card.title.text:find("|T", 1, true), nil)
+        -- A long turn-in name stays inside the title column: the name alone, cut if needed.
+        card.title.width = 260
+        tracker:SetStage({phase = "turnIn", icon = "ICON", chip = "Turn in at Archdruid Hamuul Runetotem", chipShort = "Archdruid Hamuul Runetotem"})
+        -- (the mock title is as wide as the column: the chip moves to its right end)
+        equal(card.chip.point[1], "TOPRIGHT") equal(card.chip.point[4], -104)
+        assert(card.chip.width <= math.floor(260 * .45), "at most 45 % of the column")
+        equal(card.title.points.TOPRIGHT[2], -104 - card.chip.width - 8)
+        -- A short title keeps the chip right after it, the column at full width.
+        card.title.width = 600
+        tracker:SetStage({phase = "turnIn", icon = "ICON", chip = "Turn in at Ulka", chipShort = "Ulka"})
+        equal(card.chip.point[1], "TOPLEFT") equal(card.title.points.TOPRIGHT[2], -104)
     end)
     test("Guided board respects collapse, focus, flight and combat without changing presentation preferences", function()
         local _, tracker, settings = Fixture()

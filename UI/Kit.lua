@@ -46,15 +46,28 @@ function Kit.Chip(parent)
     chip.label = addon.UI.CreateLabel(chip, "GameFontHighlightSmall")
     chip.label:SetPoint("CENTER", 0, 0)
     chip.label:SetMaxLines(1)
-    function chip:Set(text, role)
+    -- maxWidth (optional): the chip never gets wider; shorter (optional) is used first when
+    -- text does not fit, and whatever still does not fit is cut with "...".
+    function chip:Set(text, role, maxWidth, shorter)
         self:SetShown(text ~= nil and text ~= "")
         if not text or text == "" then return end
         role = role or "muted"
+        if self.label.SetWidth then self.label:SetWidth(0) end
         self.label:SetText(text)
+        local width = self.label:GetStringWidth() or 0
+        if maxWidth and shorter and width + 12 > maxWidth then
+            self.label:SetText(shorter)
+            width = self.label:GetStringWidth() or 0
+        end
+        if maxWidth and width + 12 > maxWidth then
+            width = math.max(0, maxWidth - 12)
+            if self.label.SetWordWrap then self.label:SetWordWrap(false) end
+            if self.label.SetWidth then self.label:SetWidth(width) end
+        end
         self.label:SetTextColor(Theme.Color(role))
         local r, g, b = Theme.Color(role)
         self.background:SetColorTexture(r, g, b, .16)
-        self:SetWidth(math.ceil((self.label:GetStringWidth() or 0) + 12))
+        self:SetWidth(math.ceil(width + 12))
     end
     chip:Hide()
     return chip

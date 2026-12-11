@@ -1102,13 +1102,30 @@ function addon.CreateQuestTracker(settings, actions, version)
     end
     local function GuidedTitle(quest)
         local text, word, role = addon.UI.FormatCardTitle(quest, frame.presentationLevel)
+        local shorter
         if stage and stage.icon then text = "|T" .. stage.icon .. ":14:14:0:0|t " .. text end
-        if stage and stage.chip then word, role = stage.chip, stage.urgent and "warning" or "success" end
+        if stage and stage.chip then word, role, shorter = stage.chip, stage.urgent and "warning" or "success", stage.chipShort end
+        title:SetPoint("TOPRIGHT", -104, -35)
         title:SetText(text)
-        card.chip:Set(word, role)
-        if word then
-            card.chip:ClearAllPoints()
-            card.chip:SetPoint("TOPLEFT", title, "TOPLEFT", math.min(title:GetStringWidth() or 0, title:GetWidth() or 0) + 8, 1)
+        -- The chip stays inside the title column (the distance sits to its right). It follows
+        -- the title when there is room; otherwise it moves to the right end of the column and
+        -- the title wraps before it. A long name falls back to the short form and is cut.
+        local column = title:GetWidth() or 0
+        local used = math.min(title:GetStringWidth() or 0, column)
+        if not word then card.chip:Set(nil) return end
+        card.chip:ClearAllPoints()
+        if column <= 0 then
+            card.chip:Set(word, role)
+            card.chip:SetPoint("TOPLEFT", title, "TOPLEFT", used + 8, 1)
+            return
+        end
+        card.chip:Set(word, role, math.floor(column * .45), shorter)
+        local width = card.chip:GetWidth() or 0
+        if used + 8 + width <= column then
+            card.chip:SetPoint("TOPLEFT", title, "TOPLEFT", used + 8, 1)
+        else
+            title:SetPoint("TOPRIGHT", -104 - width - 8, -35)
+            card.chip:SetPoint("TOPRIGHT", content, "TOPRIGHT", -104, -34)
         end
     end
     frame.activeCard = card

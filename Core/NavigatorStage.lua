@@ -96,7 +96,7 @@ function addon.NavigatorStage.Install(S, F)
         elseif phase == "turnIn" then
             local destination = F.GetQuestDestination and F.GetQuestDestination(active.id)
             local name = destination and (destination.turnInName or destination.name)
-            if name then model.chip = L.StageTurnInAt:format(name) end
+            if name then model.chip, model.chipShort = L.StageTurnInAt:format(name), name end
         elseif phase == "travel" and info.yards then
             model.clock = addon.MapPlan.Clock(DaySeconds(), info.yards / Timeline.SPEED)
         end
