@@ -202,4 +202,23 @@ return function(test, equal, near, mockUI, loadAddon)
         now = 500 F.JourneyTick()
         equal(#hints, tips)
     end)
+
+    test("Next action key with a quest window open: no error, the window comes first", function()
+        local ui = Load()
+        local S, F = {settings = {}}, {SessionTime = function() return 0 end}
+        local asked = 0
+        F.NextStepDecision = function() asked = asked + 1 return {kind = "take", stop = {mapID = 1}} end
+        ui.NavigatorLookahead.Install(S, F)
+        ui.SmartKey.Dialog = function() return "accept" end
+        local extra = ui.SmartKey.extra()
+        equal(extra.dialog, "accept") equal(extra.guide, false) equal(asked, 0)
+        ui.SmartKey.Dialog = function() return nil end
+        extra = ui.SmartKey.extra()
+        equal(extra.dialog, nil) equal(extra.guide, true)
+        F.NextStepDecision = function() return nil end
+        equal(ui.SmartKey.extra().guide, false)
+        S.settings.smartKeyQuests = false
+        ui.SmartKey.Dialog = function() return "accept" end
+        equal(ui.SmartKey.extra().dialog, nil)
+    end)
 end

@@ -224,8 +224,10 @@ function addon.NavigatorLookahead.Install(S, F)
     -- One key: quest windows and the next step (UI/SmartKey.lua).
     addon.SmartKey.extra = function()
         local dialog = S.settings.smartKeyQuests ~= false and addon.SmartKey.Dialog() or nil
-        local decision = not dialog and F.NextStepDecision and F.NextStepDecision(false)
-        return {dialog = dialog, guide = decision ~= nil and decision.stop ~= nil}
+        -- With a quest window open the window comes first; no next step is asked for then.
+        local decision
+        if not dialog and F.NextStepDecision then decision = F.NextStepDecision(false) end
+        return {dialog = dialog, guide = type(decision) == "table" and decision.stop ~= nil}
     end
     addon.SmartKey.guide = function() if F.GuideNextStep then F.GuideNextStep(F.NextStepDecision(false)) end end
 
