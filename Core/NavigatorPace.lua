@@ -152,7 +152,7 @@ function addon.NavigatorPace.Install(S, F)
         local open = 0
         for _, quest in ipairs(S.eligibleQuests or {}) do if not quest.readyToTurnIn then open = open + 1 end end
         local ctx = {returning = returning, open = open, free = S.questCapacity and S.questCapacity.free or 0, take = TakeHere(result),
-            drop = F.CleanupList(rates)}
+            drop = F.LowXPQuests(rates)}
         -- With a group: a dungeon run that clearly beats questing here.
         if IsInGroup and IsInGroup() and result.current then
             for _, value in ipairs(result.ranked or {}) do
@@ -164,13 +164,25 @@ function addon.NavigatorPace.Install(S, F)
             local here = result.here
             ctx.best = {name = best.zone.name, stop = result.firstStop}
             if result.switch then
+                local alternatives = {}
+                for _, value in ipairs(result.ranked or {}) do
+                    if #alternatives >= 2 then break end
+                    if not value.dungeon and value ~= best and value.zone ~= (here or {}) then
+                        alternatives[#alternatives + 1] = L.WhyZoneRate:format(value.zone.name, PersonalRate(value, rates))
+                    end
+                end
                 ctx.switch = {name = best.zone.name, here = PersonalRate(result.current, rates), there = PersonalRate(best, rates),
                     minutes = best.travel and best.travel.minutes, kind = best.travel and best.travel.kind, node = best.travel and best.travel.node,
-                    otherContinent = here ~= nil and best.zone.continent ~= here.continent, stop = result.firstStop}
+                    otherContinent = here ~= nil and best.zone.continent ~= here.continent, stop = result.firstStop, alternatives = alternatives}
+                ctx.soon, ctx.chain, ctx.finish = F.LookaheadZone and F.LookaheadZone(here, rates)
             end
         end
-        return Next.Stable(state.next, Next.Decide(ctx), F.SessionTime())
+        local decision = Next.Stable(state.next, Next.Decide(ctx), F.SessionTime())
+        state.why = decision and Next.Why(decision) or nil
+        return decision
     end
+
+    function F.NextStepWhy() return state.why end
 
     -- Guide to where the instruction points (first quest giver there).
     function F.GuideNextStep(decision)
@@ -216,7 +228,7 @@ function addon.NavigatorPace.Install(S, F)
     function F.PaceLine() return state.line end
 
     -- Quests that hardly give XP any more (Core/Pace.lua LogCleanup).
-    function F.CleanupList(rates)
+    function F.LowXPQuests(rates)
         local level = addon.Client.Level()
         local quests = {}
         for _, quest in ipairs(S.eligibleQuests or {}) do
@@ -226,7 +238,7 @@ function addon.NavigatorPace.Install(S, F)
         return addon.LogCleanup.List(quests, level, rates and rates.questXP)
     end
     local function CleanupLine(rates)
-        local list, names = F.CleanupList(rates), {}
+        local list, names = F.LowXPQuests(rates), {}
         for index, entry in ipairs(list) do if index <= 4 then names[#names + 1] = entry.title end end
         return #names > 0 and L.CleanupLine:format(table.concat(names, ", ")) or nil
     end
@@ -259,8 +271,14 @@ function addon.NavigatorPace.Install(S, F)
         local lines = {Pace.DescribeRates(rates), F.LevelPace() or L.PaceNoForecast}
         local cleanup = rates and CleanupLine(rates)
         if cleanup then lines[#lines + 1] = cleanup end
+        local week = F.WeekGoalLine and F.WeekGoalLine()
+        if week then lines[#lines + 1] = week end
+        local group = F.GroupMatchLine and F.GroupMatchLine()
+        if group then lines[#lines + 1] = group end
         local decision = F.NextStepDecision(false)
         lines[#lines + 1] = decision and Next.Text(decision) or L.NextNone
+        local why = decision and Next.Why(decision)
+        if why then lines[#lines + 1] = L.WhyTitle .. "\n" .. why end
         addon.ShowTextWindow("pace", table.concat(lines, "\n\n"), L.PaceTitle, L.PaceHelp)
         return lines
     end

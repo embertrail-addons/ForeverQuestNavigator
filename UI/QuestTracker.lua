@@ -155,10 +155,12 @@ function addon.CreateQuestTracker(settings, actions, version)
     -- mob you kill may belong to another one.
     local function QuietLevel(key) return addon.TrackerPresentation.QuietLevel(settings, key) end
     local function IsQuiet()
+        if settings.focusMode == true then return true end
         return (flightMode and QuietLevel("quietFlightView") ~= "full") or (combatMode and QuietLevel("quietCombatView") ~= "full")
             or (instanceMode and QuietLevel("quietInstanceView") ~= "full") or (mountedMode and QuietLevel("quietRideView") ~= "full") or false
     end
     local function QuietGoals()
+        if settings.focusMode == true then return true end
         return (flightMode and QuietLevel("quietFlightView") == "minimal") or (combatMode and QuietLevel("quietCombatView") == "minimal")
             or (instanceMode and QuietLevel("quietInstanceView") == "minimal") or (mountedMode and QuietLevel("quietRideView") == "minimal") or false
     end

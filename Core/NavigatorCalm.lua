@@ -123,6 +123,7 @@ function addon.NavigatorCalm.Install(S, F)
         if not state.toured and now - state.started >= 10 then state.toured = true F.QueueTour() end
         addon.HintPump()
         if F.PaceTick then F.PaceTick() end
+        if F.LookaheadTick then F.LookaheadTick(active) end
         if S.tracker and S.tracker.SetRing then
             -- Only while a quest is under way: nothing at the start, nothing once it is ready
             -- (the quest mark already says so).

@@ -53,7 +53,8 @@ function addon.SettingsController.Register(context)
         learnedWays = "way", minimapTrail = "way", routeDanger = "way", deathSpots = "way", voiceNavigation = "way", ringView = "window", flashOnAttack = "hints", cityVisit = "hints", bankItems = "hints", paceHints = "advice", altRoute = "advice", chainChapters = "advice", journal = "hints", zoneMastery = "hints", groupReady = "group", hardAloneHint = "group", guildKnowledge = "group",
         situationStage = "window", microFeedback = "window", zenMode = "window", zoneColors = "look", mapPlan = "way", tooltipHints = "hints", logBadges = "hints", greyItems = "hints", groupPing = "group", mapClicks = "way", sessionHeat = "advice", resumeHint = "hints", timedQuests = "hints", learnGivers = "advice", dailyChallenge = "hints",
         hintBudget = "general", questBundles = "advice", returnPlanner = "advice", departureSupplies = "hints", bagForecast = "hints",
-        groupNeed = "group", navigatorWheel = "window", hoverDetails = "window", progressRing = "way", newsTour = "general", levelPace = "advice", nextStep = "advice",
+        groupNeed = "group", navigatorWheel = "window", hoverDetails = "window", progressRing = "way", newsTour = "general", levelPace = "advice", nextStep = "advice", lookahead = "advice", groupMatch = "group", followLeader = "group",
+        smartKeyQuests = "way", focusMode = "window",
     }
     addon.SettingsController.CATEGORY = CATEGORY
     local Owner -- category or subcategory of the game's Options for a setting (set below)
@@ -374,6 +375,11 @@ function addon.SettingsController.Register(context)
         {"newsTour", "FOREVERQUESTNAVIGATOR_NEWS_TOUR", "NewsTour", "NewsTourHelp", true},
         {"levelPace", "FOREVERQUESTNAVIGATOR_LEVEL_PACE", "LevelPace", "LevelPaceHelp", true},
         {"nextStep", "FOREVERQUESTNAVIGATOR_NEXT_STEP", "NextStepSetting", "NextStepSettingHelp", true},
+        {"lookahead", "FOREVERQUESTNAVIGATOR_LOOKAHEAD", "Lookahead", "LookaheadHelp", true},
+        {"groupMatch", "FOREVERQUESTNAVIGATOR_GROUP_MATCH", "GroupMatchSetting", "GroupMatchSettingHelp", true},
+        {"followLeader", "FOREVERQUESTNAVIGATOR_FOLLOW_LEADER", "FollowLeader", "FollowLeaderHelp", true},
+        {"smartKeyQuests", "FOREVERQUESTNAVIGATOR_SMART_KEY_QUESTS", "SmartKeyQuests", "SmartKeyQuestsHelp", true},
+        {"focusMode", "FOREVERQUESTNAVIGATOR_FOCUS_MODE", "FocusMode", "FocusModeHelp", false},
     }) do
         local control = RegisterSetting(category, entry[2], entry[1], settings, Settings.VarType.Boolean, L[entry[3]], entry[5])
         control:SetValueChangedCallback(ScheduleRefresh)

@@ -589,6 +589,7 @@ addon.NavigatorChronicle.Install(S, F)
 addon.NavigatorStage.Install(S, F)
 addon.NavigatorCalm.Install(S, F)
 addon.NavigatorPace.Install(S, F)
+addon.NavigatorLookahead.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({

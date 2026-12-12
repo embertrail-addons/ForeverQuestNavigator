@@ -157,7 +157,7 @@ end
 -- The next step. ctx = {returning (a return plan is shown), open (quests not ready), free
 -- (log slots), take = {count, name, yards, stop}, switch = {name, here, there, minutes,
 -- kind, node, otherContinent, stop}, best = {name, stop}}. Returns a decision or nil.
-local Next = {NEAR = 700, FEW = 3, CONTINENT_RATIO = 1.6, HOLD = 30, DUNGEON_RATIO = 1.3}
+local Next = {NEAR = 700, FEW = 3, CONTINENT_RATIO = 1.6, HOLD = 30, DUNGEON_RATIO = 1.3, SOON = 4, SOON_MINUTES = 25}
 addon.NextStep = Next
 
 function Next.Decide(ctx)
@@ -166,8 +166,18 @@ function Next.Decide(ctx)
     if switch then
         local ratio = (switch.here or 0) > 0 and switch.there / switch.here or math.huge
         if not switch.otherContinent or ratio >= Next.CONTINENT_RATIO then
+            -- Quests that open here at the next level beat leaving now.
+            local soon = ctx.soon
+            if soon and soon.count >= Next.SOON and Number(soon.minutes) and soon.minutes <= Next.SOON_MINUTES then
+                return {kind = "wait", name = switch.name, count = soon.count, minutes = soon.minutes, level = soon.level}
+            end
+            -- A chain close to its big reward is finished first.
+            local chain = ctx.chain
+            if chain then
+                return {kind = "chain", name = chain.title, id = chain.id, steps = chain.steps, xp = chain.xp, after = switch.name}
+            end
             return {kind = "switch", name = switch.name, here = switch.here, there = switch.there, minutes = switch.minutes,
-                travel = switch.kind, node = switch.node, stop = switch.stop}
+                travel = switch.kind, node = switch.node, stop = switch.stop, finish = ctx.finish, alternatives = switch.alternatives}
         end
     end
     local dungeon = ctx.dungeon
@@ -209,6 +219,8 @@ function Next.Text(decision)
     local text
     if decision.kind == "switch" then
         text = L.NextSwitch:format(decision.name, decision.here or 0, decision.there or 0)
+        local finish = decision.finish
+        if finish and finish.count > 0 then text = L.NextFinishFirst:format(finish.count, math.max(1, math.floor(finish.minutes + .5))) .. text end
         if decision.travel == "ship" then text = text .. L.NextTravelShip:format(decision.minutes or 0)
         elseif decision.travel == "flight" and decision.node then text = text .. L.NextTravelFlight:format(decision.node, decision.minutes or 0)
         elseif decision.minutes and decision.minutes > 0 then text = text .. L.NextTravelWalk:format(decision.minutes) end
@@ -220,6 +232,10 @@ function Next.Text(decision)
         text = L.NextDrop:format(decision.name, decision.count)
     elseif decision.kind == "dungeon" then
         text = L.NextDungeon:format(decision.name, decision.there, decision.here)
+    elseif decision.kind == "wait" then
+        text = L.NextWait:format(math.max(1, math.floor(decision.minutes + .5)), decision.level or 0, decision.count)
+    elseif decision.kind == "chain" then
+        text = L.NextChain:format(decision.name, decision.steps, decision.xp, decision.after)
     else
         text = L.NextFind:format(decision.name)
     end
@@ -342,4 +358,23 @@ function Pace.Lessons(use, deaths)
     if worst == "town" then return line, L.LessonTown:format(minutes) end
     if worst == "idle" then return line, L.LessonIdle:format(minutes) end
     return line, L.LessonFlight:format(minutes)
+end
+
+-- Why the instruction: the numbers behind it, for the tooltip of the navigator.
+function Next.Why(decision)
+    local L = addon.L
+    if not decision then return nil end
+    local lines = {}
+    if decision.kind == "switch" then
+        lines[1] = L.WhySwitch:format(decision.here or 0, decision.there or 0, decision.minutes or 0)
+        if decision.alternatives and decision.alternatives[1] then lines[#lines + 1] = L.WhyOthers:format(table.concat(decision.alternatives, ", ")) end
+    elseif decision.kind == "take" then
+        lines[1] = L.WhyTake:format(decision.count)
+        if (decision.withOpen or 0) > 0 then lines[#lines + 1] = L.WhyTakeOpen end
+    elseif decision.kind == "drop" then lines[1] = L.WhyDrop
+    elseif decision.kind == "dungeon" then lines[1] = L.WhyDungeon:format(decision.there or 0, decision.here or 0)
+    elseif decision.kind == "wait" then lines[1] = L.WhyWait:format(decision.name)
+    elseif decision.kind == "chain" then lines[1] = L.WhyChain:format(decision.after)
+    else lines[1] = L.WhyFind end
+    return table.concat(lines, "\n")
 end

@@ -143,7 +143,8 @@ function addon.NavigatorMotion.Install(S, F, shared)
         local extra = F.FieldStatus(active, working)
         if extra then status = status and (status .. "\n" .. extra) or extra end
         for _, more in ipairs({wayNote or false, F.ChronicleStatus and F.ChronicleStatus(active, working) or false,
-            F.StageStatus and F.StageStatus() or false, F.CalmStatus and F.CalmStatus() or false}) do
+            F.StageStatus and F.StageStatus() or false, F.CalmStatus and F.CalmStatus() or false,
+            F.LookaheadStatus and F.LookaheadStatus(active) or false}) do
             if more then status = status and (status .. "\n" .. more) or more end
         end
         if F.ChronicleUpdate then F.ChronicleUpdate(active) end
@@ -260,6 +261,7 @@ function addon.NavigatorMotion.Install(S, F, shared)
                 questTargetMaps = S.questTargetMaps,
                 valueModel = S.valueModel,
                 sharedQuests = S.insights.sharedCounts,
+                upgradeQuests = F.UpgradeQuests and F.UpgradeQuests() or nil,
                 altOrder = F.AltOrder and F.AltOrder() or nil,
                 manualOrder = F.TimelineBonus and F.TimelineBonus() or nil,
                 paceLeft = F.PaceLeftAll and F.PaceLeftAll() or nil,

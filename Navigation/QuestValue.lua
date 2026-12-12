@@ -162,6 +162,10 @@ function Value.Adjustments(context)
         local count = context.shared and context.shared[quest.id]
         if count and count > 0 then Add(quest.id, -math.min(60, 30 * count), "sharedMobs", count) end
     end
+    -- A reward that is an upgrade for you: a little earlier.
+    for _, quest in ipairs(open) do
+        if context.upgrades and context.upgrades[quest.id] then Add(quest.id, -40, "upgrade", true) end
+    end
     -- Learned preference for the kind of work.
     for _, quest in ipairs(open) do
         local preference = model.prefer[Value.Kind(quest)] or 0
@@ -236,6 +240,7 @@ function Value.Explain(factors, L)
     if factors.finishZone then parts[#parts + 1] = L.WhyFinishZone end
     if factors.finishNearly then parts[#parts + 1] = L.WhyFinishNearly end
     if factors.sharedMobs then parts[#parts + 1] = L.WhySharedMobs end
+    if factors.upgrade then parts[#parts + 1] = L.WhyUpgrade end
     if factors.learned and factors.learned > 0 then parts[#parts + 1] = L.WhyLearned end
     return #parts > 0 and table.concat(parts, " · ") or nil
 end

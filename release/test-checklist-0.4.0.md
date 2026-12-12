@@ -235,3 +235,20 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] In a group with a fitting dungeon that clearly beats questing: "with your group: <dungeon> · ~A XP/h instead of ~B".
 - [ ] /fqn tonight 90: quests that fit, XP and level afterwards, time left for new quests.
 - [ ] After a break the recap shows the time split (questing, town, flight, dead, standing still) and one tip.
+
+## Looking ahead (after 0.9.0)
+
+- [ ] Before a zone switch: "finish <chain> first: N more steps, ~X XP – then <zone>" when a chain nearby ends in a big reward.
+- [ ] Before a zone switch with 1–3 quests left here: "first N more quests here (~M min), then switch to …".
+- [ ] Shortly before a level-up with several quests opening here: "stay here: in ~M min (level N) K quests open up".
+- [ ] A quest whose reward is an upgrade ranks a little higher; its tooltip says "reward is an upgrade".
+- [ ] /fqn weekgoal 50: a line with the minutes a day needed and whether that fits your usual play; a hint a minute after login; /fqn weekgoal off.
+- [ ] On the way: "+N yd for <quest>" when another quest's target lies next to your way.
+- [ ] Item drops and kills of quests that are not shown are learned as field spots too.
+- [ ] Alone towards an elite target: "Elite at the target – risky alone. First: <quest>?" (only a line, no window).
+- [ ] On a flight: "After landing: 1. … · 2. … · 3. …".
+- [ ] In a group with FQN mates: one hint naming their quests you can accept here.
+- [ ] The group leader picks a quest you have too: your navigator follows once, with a notice; you can pick another one.
+- [ ] Next action key at a quest giver: accepts, continues, takes a reward without choice, picks the first quest in a gossip window; without a window it guides to the next step.
+- [ ] Focus mode (off by default): the navigator shows only arrow, current objective and instruction.
+- [ ] Mouse over the separate navigator: "Why:" with the numbers behind the next step; /fqn pace shows them too.

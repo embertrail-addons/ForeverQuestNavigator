@@ -3,7 +3,9 @@ local _, addon = ...
 --   1. use the quest item (when one is to be used and not on cooldown)
 --   2. target and mark the next quest mob (same as the mark-next key)
 --   3. target and mark the turn-in NPC
---   4. otherwise open the map at the target
+--   4. with a quest giver's window open: accept, continue or take a reward without a choice
+--      (setting smartKeyQuests; only on your key press, never on its own)
+--   5. otherwise follow the "Next step" (arrow to the quest giver) or open the map
 -- It is a secure button whose action is set out of combat only; in combat it keeps the
 -- last action (an item or a mark still works there).
 local Smart = {}
@@ -12,8 +14,12 @@ Smart.NAME = "ForeverQuestNavigatorSmartAction"
 
 local function Combat() return InCombatLockdown and InCombatLockdown() end
 
--- What the key would do now: "item", "mark", "turnIn" or "map" (pure, for tests and tooltips).
-function Smart.Choose(hint, entries, remaining)
+-- What the key would do now: "quest", "item", "mark", "turnIn", "guide" or "map" (pure, for
+-- tests and tooltips). extra = {dialog = kind of an open quest window, guide = true when the
+-- next step points somewhere}.
+function Smart.Choose(hint, entries, remaining, extra)
+    extra = extra or {}
+    if extra.dialog then return "quest" end
     if hint and (remaining or 0) <= 0 then return "item" end
     local mob, turnIn
     for _, entry in ipairs(entries or {}) do
@@ -21,7 +27,41 @@ function Smart.Choose(hint, entries, remaining)
     end
     if mob then return "mark" end
     if turnIn then return "turnIn" end
+    if extra.guide then return "guide" end
     return "map"
+end
+
+-- The open quest window and what a key press does there: "accept", "complete" (continue to
+-- the reward), "reward" (only without a choice), "gossip" (first quest offered or ready).
+function Smart.Dialog()
+    local function Shown(frame) return frame ~= nil and frame.IsShown ~= nil and frame:IsShown() == true end
+    if Shown(QuestFrame) then
+        if Shown(QuestFrameAcceptButton) then return "accept" end
+        if Shown(QuestFrameCompleteButton) and (not QuestFrameCompleteButton.IsEnabled or QuestFrameCompleteButton:IsEnabled()) then return "complete" end
+        if Shown(QuestFrameCompleteQuestButton) and GetNumQuestChoices and (GetNumQuestChoices() or 0) <= 1 then return "reward" end
+        return nil
+    end
+    local gossip = C_GossipInfo
+    if Shown(GossipFrame) and gossip then
+        local active = gossip.GetActiveQuests and gossip.GetActiveQuests() or {}
+        for _, quest in ipairs(active) do if quest.isComplete then return "gossip" end end
+        local available = gossip.GetAvailableQuests and gossip.GetAvailableQuests() or {}
+        if available[1] then return "gossip" end
+    end
+    return nil
+end
+
+function Smart.RunDialog(kind)
+    if kind == "accept" and AcceptQuest then AcceptQuest()
+    elseif kind == "complete" and CompleteQuest then CompleteQuest()
+    elseif kind == "reward" and GetQuestReward then GetQuestReward(GetNumQuestChoices and GetNumQuestChoices() == 1 and 1 or nil)
+    elseif kind == "gossip" and C_GossipInfo then
+        for _, quest in ipairs(C_GossipInfo.GetActiveQuests and C_GossipInfo.GetActiveQuests() or {}) do
+            if quest.isComplete and C_GossipInfo.SelectActiveQuest then C_GossipInfo.SelectActiveQuest(quest.questID) return end
+        end
+        local available = C_GossipInfo.GetAvailableQuests and C_GossipInfo.GetAvailableQuests() or {}
+        if available[1] and C_GossipInfo.SelectAvailableQuest then C_GossipInfo.SelectAvailableQuest(available[1].questID) end
+    end
 end
 
 -- source() -> hint, entries; openMap() opens the map at the shown quest's target.
@@ -34,7 +74,9 @@ function Smart.Start(source, openMap)
     -- The map needs no protected call: it runs after the (empty) secure action.
     button:SetScript("PostClick", function(_, _, down)
         if down then return end
-        if Smart.mode == "map" and openMap then openMap() end
+        if Smart.mode == "map" and openMap then openMap()
+        elseif Smart.mode == "quest" then Smart.RunDialog(Smart.dialog)
+        elseif Smart.mode == "guide" and Smart.guide then Smart.guide() end
     end)
     Smart.button = button
     Smart.driver = addon.Scheduler.Every("smartkey", 1, function() Smart.Update(source) end, {priority = 2})
@@ -50,7 +92,9 @@ function Smart.Update(source)
         local _, _, left = addon.QuestItemHints.Cooldown(hint, GetQuestLogSpecialItemCooldown, GetTime and GetTime() or 0)
         remaining = left or 0
     end
-    local mode = Smart.Choose(hint, entries, remaining)
+    local extra = Smart.extra and Smart.extra() or nil
+    local mode = Smart.Choose(hint, entries, remaining, extra)
+    Smart.dialog = extra and extra.dialog or nil
     local key = mode .. ":" .. tostring(hint and hint.id)
     if key == Smart.key then return end
     Smart.key, Smart.mode = key, mode

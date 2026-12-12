@@ -352,7 +352,7 @@ return function(test, equal, near, mockUI, loadAddon)
         S.settings.nextStep = false equal(F.NextStepLine(false), nil) S.settings.nextStep = nil
         -- /fqn pace
         local lines = F.ShowPace()
-        equal(#lines, 3) assert(shown:find(lines[1], 1, true))
+        equal(#lines, 4) assert(shown:find(lines[1], 1, true)) assert(lines[4]:find(ui.L.WhyTitle, 1, true))
     end)
 
     test("Leveling helpers: known kills, givers by your open quests, grey quests, tonight, lessons, dungeons", function()
@@ -433,6 +433,151 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(budget.done[1], "Good")
         equal(shown, body)
         assert(body:find(ui.L.CleanupLine:format("Old"), 1, true))
-        equal(F.CleanupList({questXP = 1000})[1].title, "Old")
+        equal(F.LowXPQuests({questXP = 1000})[1].title, "Old")
+    end)
+
+    test("Looking ahead: chains, detours, elite, flight preview, week goal, group match, leader, wait and why", function()
+        local ui = Load()
+        local L, Next = ui.L, ui.NextStep
+        -- Chains: follow-ups and their XP; the one close to a big reward wins.
+        local nextOf = {[1] = 2, [2] = 3, [10] = 11, [11] = 12, [12] = 13, [13] = 14, [20] = 20}
+        local xp = {[2] = 800, [3] = 2000, [11] = 100, [12] = 100, [13] = 100, [14] = 100}
+        local rest = ui.Chains.Remaining(1, function(id) return nextOf[id] end, function(id) return xp[id] end)
+        equal(rest.steps, 2) equal(rest.xp, 2800)
+        equal(ui.Chains.Remaining(20, function(id) return nextOf[id] end, function() return 0 end).steps, 0) -- loops stop
+        local chain = ui.Chains.Pick({{id = 1, title = "Raptor chain", xp = 500}, {id = 10, title = "Long", xp = 500}},
+            function(id) return nextOf[id] end, function(id) return xp[id] end, 600)
+        equal(chain.title, "Raptor chain") equal(chain.steps, 2) equal(chain.xp, 3300)
+        equal(ui.Chains.Pick({{id = 1, xp = 0}}, function(id) return nextOf[id] end, function(id) return xp[id] end, 5000), nil)
+        -- Detours: the cheap one before the target.
+        local function D(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) end
+        local detour = ui.Detour.Best({x = 0, y = 0}, {x = 500, y = 0}, {{id = 2, title = "Near", marker = {x = 200, y = 60}},
+            {id = 3, title = "Off", marker = {x = 200, y = 300}}, {id = 4, title = "Behind", marker = {x = 600, y = 0}}}, D)
+        equal(detour.title, "Near") equal(detour.extra, 10)
+        equal(ui.Detour.Best({x = 0, y = 0}, {x = 50, y = 0}, {}, D), nil)
+        -- Elite: alone and not three levels above.
+        equal(ui.EliteRisk({elite = true, level = 30}, false, 30), true)
+        equal(ui.EliteRisk({elite = true, level = 30}, true, 30), false)
+        equal(ui.EliteRisk({elite = true, level = 30}, false, 33), false)
+        equal(ui.EliteRisk({level = 30}, false, 30), false)
+        -- After the flight.
+        equal(ui.FlightPreview({{id = 1, title = "A"}, {id = 2, title = "B", readyToTurnIn = true}, {id = 3, title = "C"}, {id = 4, title = "D"}}),
+            L.FlightPreview:format("1. A · 2. " .. L.FlightPreviewTurnIn:format("B") .. " · 3. C"))
+        -- Week goal.
+        equal(ui.WeekGoal.DaysToSunday(1), 1) equal(ui.WeekGoal.DaysToSunday(2), 7) equal(ui.WeekGoal.DaysToSunday(7), 2)
+        local plan = ui.WeekGoal.Plan({need = 60000, perHour = 10000, days = 3, minutesPerDay = 150})
+        equal(plan.perDay, 120) equal(plan.onTrack, true)
+        equal(ui.WeekGoal.Describe({level = 50}, plan), L.WeekGoalOnTrack:format(50, ui.XPPace.Duration(120)))
+        plan = ui.WeekGoal.Plan({need = 60000, perHour = 10000, days = 3, minutesPerDay = 60})
+        equal(ui.WeekGoal.Describe({level = 50}, plan), L.WeekGoalBehind:format(50, ui.XPPace.Duration(120), ui.XPPace.Duration(60)))
+        equal(ui.WeekGoal.MinutesPerDay({{ended = 999000, seconds = 7 * 3600}, {ended = 1, seconds = 99999}}, 1000000), 60) -- older than a week: left out
+        -- Group: mates' quests you can take here; the leader's target.
+        local peers = {Anna = {state = {target = 7, quests = {{id = 5}, {id = 6}}}}, Bob = {state = {target = 9, quests = {{id = 5}}}}}
+        local match = ui.GroupMatch.Match(peers, {[5] = "Wolves", [6] = "Bears"}, {[6] = true})
+        equal(#match, 1) equal(match[1].title, "Wolves") equal(table.concat(match[1].members, ","), "Anna,Bob")
+        equal(ui.GroupMatch.Describe(match), L.GroupMatchLine:format(1, "Wolves (Anna, Bob)"))
+        equal(ui.GroupMatch.LeaderTarget(peers, function(name) return name == "Bob" end, {[9] = true}), 9)
+        equal(ui.GroupMatch.LeaderTarget(peers, function(name) return name == "Bob" end, {[7] = true}), nil)
+        -- Next step: wait for quests at the next level, finish a chain, the last quests first.
+        local switch = {name = "Feralas", here = 4000, there = 11000, minutes = 12, kind = "walk"}
+        local wait = Next.Decide({switch = switch, soon = {count = 5, minutes = 18, level = 31}})
+        equal(wait.kind, "wait") equal(Next.Text(wait), L.NextPrefix .. L.NextWait:format(18, 31, 5))
+        equal(Next.Decide({switch = switch, soon = {count = 5, minutes = 60, level = 31}}).kind, "switch")
+        local finish = Next.Decide({switch = switch, chain = {id = 1, title = "Raptor chain", steps = 2, xp = 3300}})
+        equal(Next.Text(finish), L.NextPrefix .. L.NextChain:format("Raptor chain", 2, 3300, "Feralas"))
+        local last = Next.Decide({switch = switch, finish = {count = 2, minutes = 12}})
+        equal(Next.Text(last), L.NextPrefix .. L.NextFinishFirst:format(2, 12) .. L.NextSwitch:format("Feralas", 4000, 11000) .. L.NextTravelWalk:format(12))
+        -- Why, for the tooltip.
+        switch.alternatives = {"Desolace ~6000 XP/h"}
+        local why = Next.Why(Next.Decide({switch = switch}))
+        assert(why:find(L.WhySwitch:format(4000, 11000, 12), 1, true)) assert(why:find(L.WhyOthers:format("Desolace ~6000 XP/h"), 1, true))
+        equal(Next.Why({kind = "drop"}), L.WhyDrop)
+        -- Upgrade rewards count in the ranking explanation.
+        assert(ui.QuestValue.Explain({upgrade = true}, L):find(L.WhyUpgrade, 1, true))
+        local adjustments = ui.QuestValue.Adjustments({quests = {{id = 1}, {id = 2}}, measurements = {[1] = {yards = 100}, [2] = {yards = 100}},
+            model = {prefer = {}}, upgrades = {[2] = true}})
+        equal(adjustments[2], -40) equal(adjustments[1], nil)
+    end)
+
+    test("One key for quest windows and the next step; focus mode", function()
+        local ui, env = Load()
+        local Smart = ui.SmartKey
+        equal(Smart.Choose(nil, {}, 0, {dialog = "accept"}), "quest")
+        equal(Smart.Choose({id = 1}, {}, 0, {guide = true}), "item")
+        equal(Smart.Choose(nil, {}, 0, {guide = true}), "guide")
+        equal(Smart.Choose(nil, {}, 0), "map")
+        local function Frame(shown) return {IsShown = function() return shown end, IsEnabled = function() return true end} end
+        env.QuestFrame, env.QuestFrameAcceptButton = Frame(true), Frame(true)
+        equal(Smart.Dialog(), "accept")
+        env.QuestFrameAcceptButton, env.QuestFrameCompleteButton = Frame(false), Frame(true)
+        equal(Smart.Dialog(), "complete")
+        env.QuestFrameCompleteButton, env.QuestFrameCompleteQuestButton = Frame(false), Frame(true)
+        env.GetNumQuestChoices = function() return 3 end
+        equal(Smart.Dialog(), nil) -- a choice stays yours
+        env.GetNumQuestChoices = function() return 0 end
+        equal(Smart.Dialog(), "reward")
+        env.QuestFrame = Frame(false)
+        env.GossipFrame = Frame(true)
+        local selected
+        env.C_GossipInfo = {GetActiveQuests = function() return {{questID = 4, isComplete = false}} end,
+            GetAvailableQuests = function() return {{questID = 9}} end, SelectAvailableQuest = function(id) selected = id end}
+        equal(Smart.Dialog(), "gossip")
+        Smart.RunDialog("gossip") equal(selected, 9)
+        local accepted, rewarded = false, "none"
+        env.AcceptQuest = function() accepted = true end
+        env.GetQuestReward = function(choice) rewarded = choice end
+        Smart.RunDialog("accept") equal(accepted, true)
+        Smart.RunDialog("reward") equal(rewarded, nil)
+    end)
+
+    test("Lookahead wiring: flight preview, elite and detour lines, leader, group match, item spots, week goal", function()
+        local ui, env = Load()
+        env.ForeverQuestNavigatorDB, env.ForeverQuestNavigatorCharacterDB = {}, {sessionHistory = {}}
+        env.UnitLevel = function() return 30 end
+        env.UnitXP = function() return 0 end
+        env.UnitXPMax = function() return 10000 end
+        env.GetServerTime = function() return 1000000 end
+        local grouped = false
+        env.IsInGroup = function() return grouped end
+        env.UnitIsGroupLeader = function(unit) return unit == "Bob" end
+        env.C_Map = {GetBestMapForUnit = function() return 5 end, GetPlayerMapPosition = function() return {x = 0, y = 0} end}
+        local goals = {[2] = {{numRequired = 5, numFulfilled = 1}}}
+        env.C_QuestLog = {GetQuestObjectives = function(id) return goals[id] or {} end}
+        ui.QuestLocation.GetDistanceMetric = function() return function(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) * 1000 end end
+        local hints, selected, learned = {}, nil, {}
+        ui.Hint = function(kind, text) hints[#hints + 1] = {kind = kind, text = text} end
+        local elite = {id = 1, title = "Ogres", elite = true, level = 31}
+        local near = {id = 2, title = "Wolves"}
+        local S = {settings = {}, flight = {active = true}, eligibleQuests = {elite, near}, shownQuests = {elite},
+            navigationSnapshot = {ranked = {elite, near}}, questMeasurements = {[1] = {yards = 500, marker = {mapID = 5, x = .5, y = 0}},
+                [2] = {yards = 200, marker = {mapID = 5, x = .2, y = .06}}}}
+        local now = 0
+        local F = {SessionTime = function() return now end, SelectQuest = function(id) selected = id end,
+            FieldProgress = function(id, index) learned[#learned + 1] = id .. ":" .. index end}
+        ui.NavigatorLookahead.Install(S, F)
+        equal(F.LookaheadStatus(elite), ui.FlightPreview(S.navigationSnapshot.ranked, 3))
+        S.flight.active = false
+        equal(F.LookaheadStatus(elite), ui.L.EliteAheadFirst:format("Wolves"))
+        elite.elite = nil
+        equal(F.LookaheadStatus(elite), ui.L.DetourLine:format(10, "Wolves"))
+        S.settings.lookahead = false equal(F.LookaheadStatus(elite), nil) S.settings.lookahead = nil
+        -- Item and mob spots of every quest: progress on Wolves is learned.
+        F.LookaheadTick(elite)
+        goals[2][1].numFulfilled = 2
+        now = 3 F.LookaheadTick(elite)
+        equal(learned[1], "2:1")
+        -- The leader's target becomes yours once, with a notice.
+        grouped = true
+        ui.GroupSync.Showing = function() return true end
+        ui.GroupSync.peers = {Bob = {state = {target = 2, quests = {}}}}
+        now = 6 F.LookaheadTick(elite)
+        equal(selected, 2) equal(hints[#hints].kind, "followLeader")
+        selected = nil now = 9 F.LookaheadTick(elite) equal(selected, nil)
+        -- Week goal: set until Sunday, a line with the plan.
+        F.WeekGoal("weekgoal 35")
+        equal(env.ForeverQuestNavigatorCharacterDB.weekGoal.level, 35)
+        assert(env.ForeverQuestNavigatorCharacterDB.weekGoal["until"] >= 1000000)
+        assert(F.WeekGoalLine():find("35", 1, true))
+        F.WeekGoal("off") equal(env.ForeverQuestNavigatorCharacterDB.weekGoal, nil)
     end)
 end

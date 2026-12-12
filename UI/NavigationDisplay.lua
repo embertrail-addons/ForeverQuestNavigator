@@ -187,7 +187,11 @@ function addon.CreateNavigationDisplay(settings)
     navigation:SetScript("OnEnter", function(self)
         self.expanded = true
         self:UpdateLayout()
-        addon.UI.ShowTextTooltip(self, self.title:GetText(), self.goal:GetText() ~= "" and self.goal:GetText() or nil)
+        local body = self.goal:GetText() ~= "" and self.goal:GetText() or nil
+        -- Why the "Next step" says what it says (Core/Pace.lua Next.Why).
+        local why = addon.NextStepWhy and addon.NextStepWhy()
+        if why then body = (body and (body .. "\n\n") or "") .. addon.L.WhyTitle .. "\n" .. why end
+        addon.UI.ShowTextTooltip(self, self.title:GetText(), body)
     end)
     navigation:SetScript("OnLeave", function(self)
         HideTextTooltip(self) self.expanded = false self:UpdateLayout()
