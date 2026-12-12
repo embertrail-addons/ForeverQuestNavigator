@@ -590,6 +590,7 @@ addon.NavigatorStage.Install(S, F)
 addon.NavigatorCalm.Install(S, F)
 addon.NavigatorPace.Install(S, F)
 addon.NavigatorLookahead.Install(S, F)
+addon.NavigatorJourney.Install(S, F)
 
 local function RegisterSettings()
     return addon.SettingsController.Register({
@@ -735,6 +736,7 @@ local function AddonLoaded(name)
         F.StartChronicle()
         F.StartStage()
         F.StartCalm()
+        F.StartJourney()
         addon.UI.Theme.SetAccent(S.settings.accentColor)
         addon.UI.SetLargeControls(S.settings.largeControls)
         F.LoadSkippedQuests()
@@ -893,7 +895,8 @@ addon.EventController.Bind(events, {
         if character and type(level) == "number" then
             character.levelLog = character.levelLog or {}
             addon.LevelLog.Tick(character.levelLog, SessionTime())
-            addon.LevelLog.Record(character.levelLog, level - 1, GetRealZoneText and GetRealZoneText() or nil, WallClock())
+            local entry = addon.LevelLog.Record(character.levelLog, level - 1, GetRealZoneText and GetRealZoneText() or nil, WallClock())
+            if F.JourneyLevelUp then F.JourneyLevelUp(level, entry) end
         end
         if type(level) == "number" and level % 2 == 0 and S.settings.showLevelHints ~= false then
             addon.Hint("showLevelHints", L.TrainerReminder:format(level))

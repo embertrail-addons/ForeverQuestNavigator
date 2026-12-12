@@ -166,6 +166,11 @@ function Value.Adjustments(context)
     for _, quest in ipairs(open) do
         if context.upgrades and context.upgrades[quest.id] then Add(quest.id, -40, "upgrade", true) end
     end
+    -- Above the level range where you often die (your own fights): later.
+    for _, quest in ipairs(open) do
+        local penalty = addon.Safety and addon.Safety.Penalty(context.safety, quest.level, context.level)
+        if penalty then Add(quest.id, penalty, "unsafe", quest.level - context.level) end
+    end
     -- Learned preference for the kind of work.
     for _, quest in ipairs(open) do
         local preference = model.prefer[Value.Kind(quest)] or 0
@@ -241,6 +246,7 @@ function Value.Explain(factors, L)
     if factors.finishNearly then parts[#parts + 1] = L.WhyFinishNearly end
     if factors.sharedMobs then parts[#parts + 1] = L.WhySharedMobs end
     if factors.upgrade then parts[#parts + 1] = L.WhyUpgrade end
+    if factors.unsafe then parts[#parts + 1] = L.WhyUnsafe:format(factors.unsafe) end
     if factors.learned and factors.learned > 0 then parts[#parts + 1] = L.WhyLearned end
     return #parts > 0 and table.concat(parts, " · ") or nil
 end

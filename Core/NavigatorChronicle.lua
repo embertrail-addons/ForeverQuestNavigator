@@ -420,6 +420,12 @@ function addon.NavigatorChronicle.Install(S, F)
         if stats.longest then lines[#lines + 1] = L.JournalLongest:format(stats.longest.name or "", stats.longest.steps) end
         lines[#lines + 1] = L.JournalCounts:format(stats.mastered or 0, stats.close or 0, stats.deaths or 0)
         lines[#lines + 1] = ""
+        -- By day: zone, quests, levels and deaths.
+        local days = character.milestones and character.milestones.days
+        local byDay = addon.JournalDays.Lines(journal.events, function(at) return type(days) == "table" and days[addon.Milestones.Day(at)] or nil end,
+            function(at) return date and date("%d.%m.", at) or "" end, 7)
+        for _, line in ipairs(byDay) do lines[#lines + 1] = line end
+        if #byDay > 0 then lines[#lines + 1] = "" end
         local events = journal.events or {}
         for index = #events, math.max(1, #events - 80), -1 do
             local event = events[index]

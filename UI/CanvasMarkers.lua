@@ -7,7 +7,7 @@ function Canvas.New(map, api, create)
     if not (map and map.GetCanvas and map.GetMapID and map.IsShown) then return end
     local canvas = map:GetCanvas()
     if not canvas or not canvas.GetWidth or not canvas.GetHeight then return end
-    local self = {map = map, api = api, pins = {}, lines = {}, dashes = {}, clocks = {}, revision = 0, count = 0, lineCount = 0}
+    local self = {map = map, api = api, pins = {}, lines = {}, dashes = {}, ghost = {}, clocks = {}, revision = 0, count = 0, lineCount = 0}
     self.watcher = create("Frame", nil, map)
     self.watcher:Hide()
     local function Remove()
@@ -99,9 +99,32 @@ function Canvas.New(map, api, create)
             dash:Show()
         end
     end
+    -- The ghost: the path another character of yours walked on this map, faint and thin
+    -- (Canvas.GhostPath(mapID) -> points or nil).
+    function self:DrawGhost(mapID, width, height, scale)
+        for _, line in ipairs(self.ghost) do line:Hide() end
+        local points = Canvas.GhostPath and Canvas.GhostPath(mapID)
+        if not (points and canvas.CreateLine) then return end
+        local count = 0
+        for index = 3, #points, 2 do
+            local from, to = points[index - 2], points[index]
+            if math.abs(from.x - to.x) + math.abs(from.y - to.y) < .05 then
+                count = count + 1
+                local line = self.ghost[count] or canvas:CreateLine(nil, "OVERLAY", nil, 5)
+                self.ghost[count] = line
+                if line.SetThickness then line:SetThickness(2 * scale) end
+                if line.SetColorTexture then line:SetColorTexture(.85, .85, .95, .35) end
+                line:SetStartPoint("TOPLEFT", canvas, width * from.x, -height * from.y)
+                line:SetEndPoint("TOPLEFT", canvas, width * to.x, -height * to.y)
+                line:Show()
+            end
+        end
+        self.ghostCount = count
+    end
     function self:Refresh()
         local started = addon.Performance:Begin()
         self.refreshing = true
+        for _, line in ipairs(self.ghost) do line:Hide() end
         for _, pin in ipairs(self.pins) do pin:Hide() end
         for _, line in ipairs(self.lines) do line:Hide() end
         for _, dash in ipairs(self.dashes) do dash:Hide() end
@@ -147,6 +170,7 @@ function Canvas.New(map, api, create)
         end
         self:DrawRoute(mapID, width, height, scale)
         self:DrawFlight(mapID, width, height, scale)
+        self:DrawGhost(mapID, width, height, scale)
         for index, group in ipairs(groups) do
             local pin = self.pins[index]
             if not pin then pin = NewPin() self.pins[index] = pin end

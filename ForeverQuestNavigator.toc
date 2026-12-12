@@ -104,6 +104,7 @@ Core\Stagecraft.lua
 Core\Calm.lua
 Core\Pace.lua
 Core\Lookahead.lua
+Core\Journey.lua
 Core\Milestones.lua
 Core\Integrations.lua
 Core\DemoData.lua
@@ -206,4 +207,5 @@ Core\NavigatorStage.lua
 Core\NavigatorCalm.lua
 Core\NavigatorPace.lua
 Core\NavigatorLookahead.lua
+Core\NavigatorJourney.lua
 Core\Bootstrap.lua

@@ -252,3 +252,20 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Next action key at a quest giver: accepts, continues, takes a reward without choice, picks the first quest in a gossip window; without a window it guides to the next step.
 - [ ] Focus mode (off by default): the navigator shows only arrow, current objective and instruction.
 - [ ] Mouse over the separate navigator: "Why:" with the numbers behind the next step; /fqn pace shows them too.
+
+## Levelling as a journey
+
+- [ ] Progress line: "time 12:10 / best 56:40" once a level has a best time; /fqn splits lists all levels.
+- [ ] Level-up: a card with time (and split), quests, deaths, XP/h, zone; at trainer levels with known costs the money check.
+- [ ] Screenshot at level-up (off by default): one screenshot shortly after the level-up.
+- [ ] After some fights: /fqn pace shows "Your safe range: up to +N levels"; quests far above rank later once deaths pile up.
+- [ ] Walk around a mountain once, then target something behind it: "Known way: ~N yd (straight N yd)"; running into a wall: "The straight way leads nowhere".
+- [ ] Second character in a zone the first one walked: a faint ghost line on the world map (only with a target set).
+- [ ] Mobs tagged by another player get no nameplate mark.
+- [ ] Visit an inn, then /fqn until 20: plan message; near the end "Time to go: <inn> is ~N min away" and an arrow to it; at the inn: "Good place to log out" with rested bubbles.
+- [ ] After 90 minutes without a break: a hint right after the next turn-in.
+- [ ] Open the class trainer: /fqn pace shows the next trainer visit with its cost.
+- [ ] Below level 40: riding savings line in /fqn pace (and every 5 levels); /fqn mount <gold> sets the price.
+- [ ] /fqn route shows a code; on another character /fqn route <code> loads that order.
+- [ ] Journal (/fqn journal): days at the top with zone, quests, levels and deaths.
+- [ ] /fqn trend after some play this week (and last week); one tip of the day a few minutes after login.

@@ -75,7 +75,8 @@ function Marks.Update(unit)
     if not plate then return end
     units[unit] = plate
     local name = Name(unit)
-    local entry = Marks.enabled and name ~= nil and Alive(unit) and byName[name]
+    -- Mobs another player already tagged give you nothing: no mark.
+    local entry = Marks.enabled and name ~= nil and Alive(unit) and Client.Flag(UnitIsTapDenied, unit) ~= true and byName[name]
     -- A group member's quest mob: faded skull with the member's name.
     local member = Marks.enabled and name ~= nil and not entry and Alive(unit) and sharedBy[name]
     local raidIcon = Client.Value(GetRaidTargetIndex, unit)

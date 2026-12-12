@@ -54,7 +54,8 @@ function Defaults.Normalize(settings, limits, isNew)
         "situationStage", "microFeedback", "mapPlan", "tooltipHints", "logBadges", "greyItems", "groupPing", "mapClicks", "sessionHeat", "resumeHint", "timedQuests", "learnGivers", "dailyChallenge",
         "hintBudget", "questBundles", "returnPlanner", "departureSupplies", "bagForecast", "groupNeed", "navigatorWheel",
         "hoverDetails", "progressRing", "newsTour", "levelPace", "nextStep",
-        "lookahead", "groupMatch", "followLeader", "smartKeyQuests"}) do
+        "lookahead", "groupMatch", "followLeader", "smartKeyQuests", "splits", "levelCard", "safeLevels", "learnPaths",
+        "ghostPath", "breakHint", "mountPlan", "dailyTip"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",

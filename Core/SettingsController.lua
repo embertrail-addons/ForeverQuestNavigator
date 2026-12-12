@@ -55,6 +55,7 @@ function addon.SettingsController.Register(context)
         hintBudget = "general", questBundles = "advice", returnPlanner = "advice", departureSupplies = "hints", bagForecast = "hints",
         groupNeed = "group", navigatorWheel = "window", hoverDetails = "window", progressRing = "way", newsTour = "general", levelPace = "advice", nextStep = "advice", lookahead = "advice", groupMatch = "group", followLeader = "group",
         smartKeyQuests = "way", focusMode = "window",
+        splits = "advice", levelCard = "advice", levelPhoto = "advice", safeLevels = "advice", learnPaths = "way", ghostPath = "way", breakHint = "advice", mountPlan = "advice", dailyTip = "advice",
     }
     addon.SettingsController.CATEGORY = CATEGORY
     local Owner -- category or subcategory of the game's Options for a setting (set below)
@@ -380,6 +381,15 @@ function addon.SettingsController.Register(context)
         {"followLeader", "FOREVERQUESTNAVIGATOR_FOLLOW_LEADER", "FollowLeader", "FollowLeaderHelp", true},
         {"smartKeyQuests", "FOREVERQUESTNAVIGATOR_SMART_KEY_QUESTS", "SmartKeyQuests", "SmartKeyQuestsHelp", true},
         {"focusMode", "FOREVERQUESTNAVIGATOR_FOCUS_MODE", "FocusMode", "FocusModeHelp", false},
+        {"splits", "FOREVERQUESTNAVIGATOR_SPLITS", "SplitsSetting", "SplitsSettingHelp", true},
+        {"levelCard", "FOREVERQUESTNAVIGATOR_LEVEL_CARD", "LevelCard", "LevelCardHelp", true},
+        {"levelPhoto", "FOREVERQUESTNAVIGATOR_LEVEL_PHOTO", "LevelPhoto", "LevelPhotoHelp", false},
+        {"safeLevels", "FOREVERQUESTNAVIGATOR_SAFE_LEVELS", "SafeLevels", "SafeLevelsHelp", true},
+        {"learnPaths", "FOREVERQUESTNAVIGATOR_LEARN_PATHS", "LearnPaths", "LearnPathsHelp", true},
+        {"ghostPath", "FOREVERQUESTNAVIGATOR_GHOST_PATH", "GhostPathSetting", "GhostPathSettingHelp", true},
+        {"breakHint", "FOREVERQUESTNAVIGATOR_BREAK_HINT", "BreakHint", "BreakHintHelp", true},
+        {"mountPlan", "FOREVERQUESTNAVIGATOR_MOUNT_PLAN", "MountPlanSetting", "MountPlanSettingHelp", true},
+        {"dailyTip", "FOREVERQUESTNAVIGATOR_DAILY_TIP", "DailyTip", "DailyTipHelp", true},
     }) do
         local control = RegisterSetting(category, entry[2], entry[1], settings, Settings.VarType.Boolean, L[entry[3]], entry[5])
         control:SetValueChangedCallback(ScheduleRefresh)
