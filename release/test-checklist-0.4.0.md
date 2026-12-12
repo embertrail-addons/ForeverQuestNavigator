@@ -225,3 +225,13 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Almost no open quests: "hardly any quests left · get new ones in <zone>".
 - [ ] The instruction does not flicker (holds at least 30 seconds); with three ready turn-ins the return planner line comes first.
 - [ ] Each instruction asks only once (card with Guide me); right-click on the card mutes it; settings Level forecast / Next step switch both off.
+
+## Leveling helpers (after 0.9.0)
+
+- [ ] Navi line in German ends with "Min" without a doubled dot when it is cut.
+- [ ] A kill quest with many mobs left shortens the level forecast compared with a collect quest.
+- [ ] Next step prefers quest givers where your open quests are and says so "(where N of your quests are)".
+- [ ] Full log with good quests nearby: "abandon <grey quest> (hardly any XP)"; /fqn pace lists quests with hardly any XP.
+- [ ] In a group with a fitting dungeon that clearly beats questing: "with your group: <dungeon> · ~A XP/h instead of ~B".
+- [ ] /fqn tonight 90: quests that fit, XP and level afterwards, time left for new quests.
+- [ ] After a break the recap shows the time split (questing, town, flight, dead, standing still) and one tip.

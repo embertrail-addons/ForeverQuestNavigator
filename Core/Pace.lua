@@ -90,16 +90,18 @@ function Pace.Rates(data, level)
     return rates
 end
 
--- input = {need, rested, rates, steps = {{title, xp, minutes}}} in the order you will do
--- them. Kill XP accrues while you work (doubled while rested XP lasts), turn-in XP at the
--- end of each step. Returns {minutes, count, last, extra, rough} or nil.
+-- input = {need, rested, rates, steps = {{title, xp, minutes, killXP}}} in the order you
+-- will do them. Kill XP accrues while you work (doubled while rested XP lasts): the known XP
+-- of the kills a step still needs (killXP) or your usual kill XP per minute, whichever is
+-- more; turn-in XP comes at the end of each step. Returns {minutes, count, last, extra,
+-- rough} or nil.
 function Pace.Forecast(input)
     local rates = input and input.rates
     if not (rates and Number(input.need) and input.need > 0) then return nil end
     local need, rested = input.need, Number(input.rested) and input.rested or 0
     local perMinute = rates.killPerMinute or 0
-    local function Kill(minutes)
-        local raw = perMinute * minutes
+    local function Kill(minutes, known)
+        local raw = math.max(perMinute * minutes, Number(known) and known or 0)
         local bonus = math.min(raw, rested)
         rested = rested - bonus
         return raw + bonus
@@ -107,7 +109,7 @@ function Pace.Forecast(input)
     local minutes, gained, count, last = 0, 0, 0, nil
     for _, step in ipairs(input.steps or {}) do
         local work = Number(step.minutes) and math.max(0, step.minutes) or 0
-        local killed = Kill(work)
+        local killed = Kill(work, step.killXP)
         if gained + killed >= need and killed > 0 then
             return {minutes = minutes + work * (need - gained) / killed, count = count, last = last, rough = rates.rough}
         end
@@ -155,7 +157,7 @@ end
 -- The next step. ctx = {returning (a return plan is shown), open (quests not ready), free
 -- (log slots), take = {count, name, yards, stop}, switch = {name, here, there, minutes,
 -- kind, node, otherContinent, stop}, best = {name, stop}}. Returns a decision or nil.
-local Next = {NEAR = 700, FEW = 3, CONTINENT_RATIO = 1.6, HOLD = 30}
+local Next = {NEAR = 700, FEW = 3, CONTINENT_RATIO = 1.6, HOLD = 30, DUNGEON_RATIO = 1.3}
 addon.NextStep = Next
 
 function Next.Decide(ctx)
@@ -168,9 +170,19 @@ function Next.Decide(ctx)
                 travel = switch.kind, node = switch.node, stop = switch.stop}
         end
     end
+    local dungeon = ctx.dungeon
+    if dungeon and (dungeon.here or 0) > 0 and dungeon.there >= dungeon.here * Next.DUNGEON_RATIO then
+        return {kind = "dungeon", name = dungeon.name, here = dungeon.here, there = dungeon.there}
+    end
     local take, free = ctx.take, ctx.free or 0
-    if take and take.count > 0 and free > 0 and ((take.yards or math.huge) <= Next.NEAR or (ctx.open or 0) < Next.FEW) then
-        return {kind = "take", count = math.min(take.count, free), name = take.name, yards = take.yards, stop = take.stop}
+    local near = take and take.count > 0 and ((take.yards or math.huge) <= Next.NEAR or (ctx.open or 0) < Next.FEW or (take.withOpen or 0) > 0)
+    if near and free > 0 then
+        return {kind = "take", count = math.min(take.count, free), name = take.name, yards = take.yards, stop = take.stop,
+            withOpen = take.withOpen}
+    end
+    -- Log full but better quests wait: drop the one that gives the least.
+    if near and free == 0 and ctx.drop and ctx.drop[1] then
+        return {kind = "drop", name = ctx.drop[1].title, id = ctx.drop[1].id, count = take.count}
     end
     if (ctx.open or 0) == 0 and ctx.best then return {kind = "find", name = ctx.best.name, stop = ctx.best.stop} end
     return nil
@@ -203,8 +215,131 @@ function Next.Text(decision)
     elseif decision.kind == "take" then
         local where = decision.name or (decision.yards and L.NextNear:format(math.floor(decision.yards / 10 + .5) * 10)) or L.NextHere
         text = decision.count == 1 and L.NextTakeOne:format(where) or L.NextTake:format(decision.count, where)
+        if (decision.withOpen or 0) > 0 then text = text .. L.NextWithOpen:format(decision.withOpen) end
+    elseif decision.kind == "drop" then
+        text = L.NextDrop:format(decision.name, decision.count)
+    elseif decision.kind == "dungeon" then
+        text = L.NextDungeon:format(decision.name, decision.there, decision.here)
     else
         text = L.NextFind:format(decision.name)
     end
     return L.NextPrefix .. text
+end
+
+-- Quest givers to visit: clusters of takeable quests (map units, radius .06); a cluster that
+-- lies where your open quests are wins, then the bigger one. givers = {{mapID, x, y, npc}},
+-- open = {{mapID, x, y}}. Returns {mapID, x, y, count, npc, withOpen} or nil.
+function Next.PickStop(givers, open, radius, openRadius)
+    radius, openRadius = radius or .06, openRadius or .1
+    local best, bestScore
+    for _, giver in ipairs(givers or {}) do
+        local count, withOpen = 0, 0
+        for _, other in ipairs(givers) do
+            if other.mapID == giver.mapID and (other.x - giver.x) ^ 2 + (other.y - giver.y) ^ 2 <= radius * radius then count = count + 1 end
+        end
+        for _, point in ipairs(open or {}) do
+            if point.mapID == giver.mapID and (point.x - giver.x) ^ 2 + (point.y - giver.y) ^ 2 <= openRadius * openRadius then withOpen = withOpen + 1 end
+        end
+        local score = count + 2 * withOpen
+        if not bestScore or score > bestScore then
+            best, bestScore = {mapID = giver.mapID, x = giver.x, y = giver.y, count = count, npc = giver.npc, withOpen = withOpen}, score
+        end
+    end
+    return best
+end
+
+---------------------------------------------------------------------------------------------
+-- Quests that hardly give XP any more: far below your level (grey) or known to give less
+-- than a quarter of your usual turn-in. Ready quests stay (turning in is quick). quests =
+-- {{id, title, level, xp}}. Returns the list, least XP first.
+local Cleanup = {GREY = 8, SHARE = .25}
+addon.LogCleanup = Cleanup
+function Cleanup.List(quests, level, usualXP)
+    local list = {}
+    if not Number(level) then return list end
+    for _, quest in ipairs(quests or {}) do
+        if not quest.readyToTurnIn then
+            local grey = Number(quest.level) and level - quest.level >= Cleanup.GREY
+            local small = Number(quest.xp) and Number(usualXP) and usualXP > 0 and quest.xp < usualXP * Cleanup.SHARE
+            if grey or small then list[#list + 1] = {id = quest.id, title = quest.title, xp = Number(quest.xp) and quest.xp or 0} end
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.xp ~= b.xp then return a.xp < b.xp end
+        return a.id < b.id
+    end)
+    return list
+end
+
+---------------------------------------------------------------------------------------------
+-- Tonight: what fits into `minutes`. input = Forecast input plus minutes, xp, maximum,
+-- level. Steps are done in order while time is left; the rest of the time counts at your
+-- usual pace. Returns {done = {titles}, xp, level (with fraction), left (minutes after the
+-- quests), rough}.
+function Pace.Budget(input)
+    local rates = input and input.rates
+    if not (rates and Number(input.minutes) and input.minutes > 0 and Number(input.maximum) and input.maximum > 0) then return nil end
+    local time, gained, rested, done = input.minutes, 0, Number(input.rested) and input.rested or 0, {}
+    local perMinute = rates.killPerMinute or 0
+    local function Kill(minutes, known)
+        local raw = math.max(perMinute * minutes, Number(known) and known or 0)
+        local bonus = math.min(raw, rested)
+        rested = rested - bonus
+        return raw + bonus
+    end
+    for _, step in ipairs(input.steps or {}) do
+        local work = Number(step.minutes) and math.max(0, step.minutes) or 0
+        if work > time then break end
+        time = time - work
+        gained = gained + Kill(work, step.killXP) + (Number(step.xp) and step.xp or 0)
+        done[#done + 1] = step.title
+    end
+    local left = time
+    if left > 0 then
+        local questRate = (rates.questXP or Pace.MobXP(input.level or 1) * 10) / (rates.minutesPerQuest or 8)
+        gained = gained + Kill(left) + questRate * left
+    end
+    -- Level with a fraction; XP to the next levels approximated with the current maximum.
+    local level, xp, maximum = input.level or 0, (input.xp or 0) + gained, input.maximum
+    while xp >= maximum do xp, level = xp - maximum, level + 1 end
+    return {done = done, xp = math.floor(gained), level = level + xp / maximum, left = math.floor(left + .5), rough = rates.rough}
+end
+
+function Pace.DescribeBudget(budget, minutes)
+    local L = addon.L
+    if not budget then return L.PaceNoForecast end
+    local lines = {L.TonightHead:format(Pace.Duration(minutes), budget.xp, math.floor(budget.level * 10) / 10)}
+    for index, title in ipairs(budget.done) do lines[#lines + 1] = index .. ". " .. title end
+    if budget.left >= 5 then lines[#lines + 1] = L.TonightMore:format(Pace.Duration(budget.left)) end
+    if budget.rough then lines[#lines + 1] = L.TonightRough end
+    return table.concat(lines, "\n")
+end
+
+---------------------------------------------------------------------------------------------
+-- Where the time went in a session: use = {quest, town, flight, dead, idle} in seconds,
+-- deaths = count. Returns the share line and one tip for the biggest avoidable loss, or nil
+-- below ten minutes of play.
+local Lessons = {MIN = 600, TOWN = .2, FLIGHT = .15, DEAD = .05, IDLE = .1}
+Pace.LESSONS = Lessons
+function Pace.Lessons(use, deaths)
+    local L = addon.L
+    if type(use) ~= "table" then return nil end
+    local total = 0
+    for _, key in ipairs({"quest", "town", "flight", "dead", "idle"}) do total = total + (Number(use[key]) and use[key] or 0) end
+    if total < Lessons.MIN then return nil end
+    local function Share(key) return (Number(use[key]) and use[key] or 0) / total end
+    local function Percent(key) return math.floor(Share(key) * 100 + .5) end
+    local line = L.LessonShares:format(Percent("quest"), Percent("town"), Percent("flight"), Percent("dead"), Percent("idle"))
+    local worst, over
+    for _, key in ipairs({"dead", "town", "idle", "flight"}) do
+        local limit = ({dead = Lessons.DEAD, town = Lessons.TOWN, idle = Lessons.IDLE, flight = Lessons.FLIGHT})[key]
+        local excess = Share(key) / limit
+        if excess > 1 and (not over or excess > over) then worst, over = key, excess end
+    end
+    if not worst then return line, L.LessonGood end
+    local minutes = math.floor((Number(use[worst]) and use[worst] or 0) / 60 + .5)
+    if worst == "dead" then return line, L.LessonDead:format(deaths or 0, minutes) end
+    if worst == "town" then return line, L.LessonTown:format(minutes) end
+    if worst == "idle" then return line, L.LessonIdle:format(minutes) end
+    return line, L.LessonFlight:format(minutes)
 end

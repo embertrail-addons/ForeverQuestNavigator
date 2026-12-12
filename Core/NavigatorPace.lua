@@ -24,13 +24,18 @@ function addon.NavigatorPace.Install(S, F)
     function F.PaceXP(level, delta) Pace.AddXP(Data(), level, delta) end
     function F.PaceQuest(xp) Pace.AddQuest(Data(), addon.Client.Level(), xp) end
 
-    -- Questing time: not at rest, not on a flight, not away, not dead.
-    local function Questing()
-        if IsResting and IsResting() then return false end
-        if UnitOnTaxi and UnitOnTaxi("player") then return false end
-        if UnitIsAFK and UnitIsAFK("player") then return false end
-        if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
-        return true
+    -- What you are doing right now: quest, town, flight, dead, idle (standing still for a
+    -- minute out of combat) or nil while away. Only "quest" counts for the pace.
+    local function Activity(elapsed)
+        if UnitIsAFK and UnitIsAFK("player") then return nil end
+        if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return "dead" end
+        if UnitOnTaxi and UnitOnTaxi("player") then return "flight" end
+        if IsResting and IsResting() then state.still = 0 return "town" end
+        local speed = addon.Client.Speed()
+        local fighting = InCombatLockdown and InCombatLockdown()
+        if (speed and speed > 0) or fighting then state.still = 0 return "quest" end
+        state.still = (state.still or 0) + elapsed
+        return state.still >= 60 and "idle" or "quest"
     end
 
     function F.PaceRates()
@@ -44,15 +49,24 @@ function addon.NavigatorPace.Install(S, F)
         return rates.questXP or addon.ZoneAdvice.EstimateXP(quest.level or level, level)
     end
 
-    local function Left(quest)
+    -- Share of the quest still to do, and the XP of the kills it still needs.
+    local function Left(quest, level)
         local goals = C_QuestLog and C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(quest.id)
-        local fraction = type(goals) == "table" and addon.Ring.Fraction(goals) or nil
-        return 1 - (fraction or 0)
+        if type(goals) ~= "table" then return 1, 0 end
+        local fraction = addon.Ring.Fraction(goals)
+        local kills = 0
+        for _, goal in ipairs(goals) do
+            if goal.type == "monster" and not goal.finished and addon.Client.Number(goal.numRequired) and addon.Client.Number(goal.numFulfilled) then
+                kills = kills + math.max(0, goal.numRequired - goal.numFulfilled)
+            end
+        end
+        local mob = Pace.MobXP(math.min(level, quest.level or level)) * addon.ZoneAdvice.LevelFactor(quest.level, level)
+        return 1 - (fraction or 0), kills * mob
     end
 
     -- Steps in the order you will do them: ready quests nearest first, then the navigator's
     -- ranking (at most twelve).
-    local function Steps(rates, level)
+    local function Steps(rates, level, limit)
         local ready, open = {}, {}
         local pace = S.valueModel and addon.Client.Number(S.valueModel.speed) and S.valueModel.speed or Pace.RUN
         local ranked = S.navigationSnapshot and S.navigationSnapshot.ranked or S.eligibleQuests or {}
@@ -62,12 +76,16 @@ function addon.NavigatorPace.Install(S, F)
             local walk = math.min(10, yards / pace)
             local step = {title = quest.title or L.QuestNumber:format(quest.id), xp = QuestXP(quest, rates, level), yards = yards}
             if quest.readyToTurnIn then step.minutes = math.max(.5, walk) ready[#ready + 1] = step
-            else step.minutes = math.max(.5, rates.minutesPerQuest * Left(quest) + walk) open[#open + 1] = step end
+            else
+                local left, killXP = Left(quest, level)
+                step.minutes, step.killXP = math.max(.5, rates.minutesPerQuest * left + walk), killXP
+                open[#open + 1] = step
+            end
         end
         table.sort(ready, function(a, b) return a.yards < b.yards end)
         local steps = {}
         for _, list in ipairs({ready, open}) do
-            for _, step in ipairs(list) do if #steps < 12 then steps[#steps + 1] = step end end
+            for _, step in ipairs(list) do if #steps < (limit or 12) then steps[#steps + 1] = step end end
         end
         return steps
     end
@@ -114,10 +132,15 @@ function addon.NavigatorPace.Install(S, F)
         for _, giver in ipairs(addon.ZoneAtlas.Givers(addon.ZoneAtlas.QuestieSource(C_QuestLog), here, 40)) do
             if take[giver.questID] then givers[#givers + 1] = giver end
         end
-        local stop = addon.ZoneAdvice.FirstStop(givers)
+        local open = {}
+        for _, quest in ipairs(S.eligibleQuests or {}) do
+            local measured = not quest.readyToTurnIn and S.questMeasurements and S.questMeasurements[quest.id]
+            if measured and measured.marker and measured.marker.mapID then open[#open + 1] = measured.marker end
+        end
+        local stop = Next.PickStop(givers, open)
         if not stop then return nil end
         local own = PlayerPoint()
-        state.take = {count = stop.count, name = stop.npc, stop = stop, yards = own and Distance(own, stop) or nil}
+        state.take = {count = stop.count, name = stop.npc, stop = stop, withOpen = stop.withOpen, yards = own and Distance(own, stop) or nil}
         return state.take
     end
 
@@ -128,7 +151,14 @@ function addon.NavigatorPace.Install(S, F)
         local rates = F.PaceRates() or {}
         local open = 0
         for _, quest in ipairs(S.eligibleQuests or {}) do if not quest.readyToTurnIn then open = open + 1 end end
-        local ctx = {returning = returning, open = open, free = S.questCapacity and S.questCapacity.free or 0, take = TakeHere(result)}
+        local ctx = {returning = returning, open = open, free = S.questCapacity and S.questCapacity.free or 0, take = TakeHere(result),
+            drop = F.CleanupList(rates)}
+        -- With a group: a dungeon run that clearly beats questing here.
+        if IsInGroup and IsInGroup() and result.current then
+            for _, value in ipairs(result.ranked or {}) do
+                if value.dungeon then ctx.dungeon = {name = value.zone.name, here = result.current.perHour, there = value.perHour} break end
+            end
+        end
         local best = result.best
         if best then
             local here = result.here
@@ -169,7 +199,14 @@ function addon.NavigatorPace.Install(S, F)
         local elapsed = state.tickAt and now - state.tickAt or 0
         state.tickAt = now
         local level = addon.Client.Level()
-        if level and elapsed > 0 and Questing() then Pace.AddTime(Data(), level, elapsed) end
+        if elapsed > 0 then
+            local activity = Activity(elapsed)
+            local use = S.session and S.session.data and S.session.data.timeUse
+            if activity and use then use[activity] = (use[activity] or 0) + math.min(elapsed, 5) end
+            if activity == "dead" and state.activity ~= "dead" and S.session then S.session.data.deaths = (S.session.data.deaths or 0) + 1 end
+            state.activity = activity
+            if level and activity == "quest" then Pace.AddTime(Data(), level, elapsed) end
+        end
         if not state.lineAt or now - state.lineAt >= 5 then
             state.lineAt = now
             state.line = F.LevelPace()
@@ -178,10 +215,50 @@ function addon.NavigatorPace.Install(S, F)
     end
     function F.PaceLine() return state.line end
 
+    -- Quests that hardly give XP any more (Core/Pace.lua LogCleanup).
+    function F.CleanupList(rates)
+        local level = addon.Client.Level()
+        local quests = {}
+        for _, quest in ipairs(S.eligibleQuests or {}) do
+            quests[#quests + 1] = {id = quest.id, title = quest.title or L.QuestNumber:format(quest.id), level = quest.level,
+                xp = addon.QuestLog.GetTurnInXP(quest), readyToTurnIn = quest.readyToTurnIn}
+        end
+        return addon.LogCleanup.List(quests, level, rates and rates.questXP)
+    end
+    local function CleanupLine(rates)
+        local list, names = F.CleanupList(rates), {}
+        for index, entry in ipairs(list) do if index <= 4 then names[#names + 1] = entry.title end end
+        return #names > 0 and L.CleanupLine:format(table.concat(names, ", ")) or nil
+    end
+
+    -- /fqn tonight 90: what fits into the time you have.
+    function F.Tonight(minutes)
+        local level, xp, maximum = addon.Client.Level(), addon.Client.XP(), addon.Client.XPMax()
+        if not (level and xp and maximum) then return nil end
+        local rates = Pace.Rates(Data(), level)
+        return Pace.Budget({minutes = minutes, xp = xp, maximum = maximum, level = level, rested = addon.Client.Rested(),
+            rates = rates, steps = Steps(rates, level, 30)}), rates
+    end
+    function F.ShowTonight(text)
+        local minutes = tonumber(text and text:match("%d+")) or 60
+        minutes = math.max(15, math.min(360, minutes))
+        local budget, rates = F.Tonight(minutes)
+        local lines = {Pace.DescribeBudget(budget, minutes)}
+        local cleanup = rates and CleanupLine(rates)
+        if cleanup then lines[#lines + 1] = cleanup end
+        local decision = F.NextStepDecision(false)
+        if decision then lines[#lines + 1] = Next.Text(decision) end
+        local body = table.concat(lines, "\n\n")
+        addon.ShowTextWindow("tonight", body, L.TonightTitle, L.TonightHelp)
+        return body, budget
+    end
+
     -- /fqn pace: forecast, where your XP comes from and the next step.
     function F.ShowPace()
         local rates = F.PaceRates()
         local lines = {Pace.DescribeRates(rates), F.LevelPace() or L.PaceNoForecast}
+        local cleanup = rates and CleanupLine(rates)
+        if cleanup then lines[#lines + 1] = cleanup end
         local decision = F.NextStepDecision(false)
         lines[#lines + 1] = decision and Next.Text(decision) or L.NextNone
         addon.ShowTextWindow("pace", table.concat(lines, "\n\n"), L.PaceTitle, L.PaceHelp)

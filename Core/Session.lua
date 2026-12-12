@@ -34,6 +34,11 @@ function Session.New(data, now)
     end
     data.zones = zones
     data.lastActive = Valid(data.lastActive) and data.lastActive or nil
+    -- Where the time went (seconds) and deaths, for the lessons in the recap (Core/Pace.lua).
+    local use = type(data.timeUse) == "table" and data.timeUse or {}
+    for _, key in ipairs({"quest", "town", "flight", "dead", "idle"}) do use[key] = Valid(use[key]) and use[key] or 0 end
+    data.timeUse = use
+    data.deaths = Valid(data.deaths) and data.deaths or 0
     return setmetatable({ data = data, started = now or 0 }, Session)
 end
 
@@ -136,6 +141,9 @@ function Session:Recap(now, suggestion)
     if summary.xpPerHour then lines[#lines + 1] = L.RecapRate:format(summary.xpPerHour) end
     if summary.levels > 0 then lines[#lines + 1] = L.RecapLevels:format(summary.levels) end
     if summary.topZone then lines[#lines + 1] = L.RecapZone:format(summary.topZone, summary.topZoneQuests) end
+    local shares, tip = addon.XPPace.Lessons(self.data.timeUse, self.data.deaths)
+    if shares then lines[#lines + 1] = shares end
+    if tip then lines[#lines + 1] = tip end
     if suggestion then lines[#lines + 1] = L.RecapNext:format(suggestion) end
     return table.concat(lines, "\n")
 end

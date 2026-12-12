@@ -354,4 +354,85 @@ return function(test, equal, near, mockUI, loadAddon)
         local lines = F.ShowPace()
         equal(#lines, 3) assert(shown:find(lines[1], 1, true))
     end)
+
+    test("Leveling helpers: known kills, givers by your open quests, grey quests, tonight, lessons, dungeons", function()
+        local ui = Load()
+        local Pace, Next, L = ui.XPPace, ui.NextStep, ui.L
+        -- Known kill XP beats the usual rate when a quest still needs many kills.
+        local flat = {killPerMinute = 100, minutesPerQuest = 5, questXP = 500}
+        local f = Pace.Forecast({need = 1000, rates = flat, steps = {{title = "Wolves", xp = 0, minutes = 2, killXP = 1200}}})
+        equal(f.count, 0) near(f.minutes, 2 * 1000 / 1200)
+        -- Givers: the cluster next to your open quests wins over a slightly bigger one.
+        local givers = {{mapID = 1, x = .1, y = .1, npc = "Far"}, {mapID = 1, x = .11, y = .1}, {mapID = 1, x = .12, y = .1},
+            {mapID = 1, x = .6, y = .6, npc = "Near"}, {mapID = 1, x = .61, y = .6}}
+        local stop = Next.PickStop(givers, {{mapID = 1, x = .62, y = .62}})
+        equal(stop.npc, "Near") equal(stop.count, 2) equal(stop.withOpen, 1)
+        equal(Next.PickStop(givers, {}).npc, "Far")
+        -- Take with open quests there even when far; text names it.
+        local take = Next.Decide({take = {count = 2, yards = 3000, withOpen = 1, name = "Near"}, free = 3, open = 6})
+        equal(take.kind, "take") equal(Next.Text(take), L.NextPrefix .. L.NextTake:format(2, "Near") .. L.NextWithOpen:format(1))
+        -- Grey and tiny quests; a full log with better quests nearby says which to drop.
+        local list = ui.LogCleanup.List({{id = 1, title = "Old", level = 20}, {id = 2, title = "Small", level = 29, xp = 90},
+            {id = 3, title = "Good", level = 30, xp = 900}, {id = 4, title = "Old ready", level = 10, readyToTurnIn = true}}, 30, 800)
+        equal(#list, 2) equal(list[1].title, "Old") equal(list[2].title, "Small")
+        local drop = Next.Decide({take = {count = 3, yards = 100}, free = 0, open = 8, drop = list})
+        equal(drop.kind, "drop") equal(Next.Text(drop), L.NextPrefix .. L.NextDrop:format("Old", 3))
+        -- Dungeon with a group only when it clearly beats questing here.
+        equal(Next.Decide({dungeon = {name = "Wailing Caverns", here = 5000, there = 9000}}).kind, "dungeon")
+        equal(Next.Decide({dungeon = {name = "Wailing Caverns", here = 8000, there = 9000}}), nil)
+        -- Tonight: what fits in 30 minutes.
+        local budget = Pace.Budget({minutes = 30, xp = 0, maximum = 5000, level = 30, rates = flat,
+            steps = {{title = "A", xp = 500, minutes = 10}, {title = "B", xp = 500, minutes = 15}, {title = "C", xp = 500, minutes = 20}}})
+        equal(#budget.done, 2) equal(budget.left, 5) equal(budget.xp, 25 * 100 + 1000 + 5 * 100 + 500)
+        near(budget.level, 30 + 4500 / 5000)
+        local text = Pace.DescribeBudget(budget, 30)
+        assert(text:find("1. A", 1, true)) assert(text:find(L.TonightMore:format(Pace.Duration(5)), 1, true))
+        -- Lessons: shares, and a tip for the biggest loss.
+        equal(Pace.Lessons({quest = 300}), nil)
+        local shares, tip = Pace.Lessons({quest = 1800, town = 900, flight = 0, dead = 300, idle = 0}, 3)
+        equal(shares, L.LessonShares:format(60, 30, 0, 10, 0))
+        equal(tip, L.LessonDead:format(3, 5))
+        local _, good = Pace.Lessons({quest = 3000, town = 300}, 0)
+        equal(good, L.LessonGood)
+        -- The recap carries them.
+        local session = ui.Session.New({timeUse = {quest = 1800, town = 900, dead = 300}, deaths = 3, completed = 2}, 0)
+        assert(session:Recap(3000):find(L.LessonDead:format(3, 5), 1, true))
+    end)
+
+    test("Leveling wiring: time use and deaths in the session, /fqn tonight, drop advice from the log", function()
+        local ui, env, frames, createFrame = Load()
+        env.ForeverQuestNavigatorDB, env.ForeverQuestNavigatorCharacterDB = {}, {}
+        env.UnitLevel = function() return 30 end
+        env.UnitXP = function() return 1000 end
+        env.UnitXPMax = function() return 5000 end
+        local dead, resting, speed = false, false, 7
+        env.UnitIsDeadOrGhost = function() return dead end
+        env.IsResting = function() return resting end
+        env.GetUnitSpeed = function() return speed end
+        env.C_QuestLog = {GetQuestObjectives = function() return {{type = "monster", numRequired = 10, numFulfilled = 4}} end}
+        local shown
+        ui.ShowTextWindow = function(key, text) shown = text end
+        ui.QuestLog.GetTurnInXP = function(quest) return quest.xp end
+        local old = {id = 1, title = "Old", level = 18}
+        local good = {id = 2, title = "Good", level = 30, xp = 1500}
+        local now = 0
+        local S = {settings = {}, eligibleQuests = {old, good}, navigationSnapshot = {ranked = {good, old}}, questMeasurements = {},
+            session = ui.Session.New(nil, 0)}
+        local F = {SessionTime = function() return now end}
+        ui.NavigatorPace.Install(S, F)
+        F.PaceTick() now = 5 F.PaceTick()
+        dead = true now = 10 F.PaceTick() now = 15 F.PaceTick()
+        dead, resting = false, true now = 20 F.PaceTick()
+        resting, speed = false, 0
+        for second = 25, 120, 5 do now = second F.PaceTick() end
+        local use = S.session.data.timeUse
+        equal(use.dead, 10) equal(S.session.data.deaths, 1) equal(use.town, 5)
+        equal(use.quest, 5 + 55) equal(use.idle, 45) -- standing still counts after a minute
+        -- Tonight: the good quest first (navigator order), the grey one named as hardly worth it.
+        local body, budget = F.ShowTonight("tonight 45")
+        equal(budget.done[1], "Good")
+        equal(shown, body)
+        assert(body:find(ui.L.CleanupLine:format("Old"), 1, true))
+        equal(F.CleanupList({questXP = 1000})[1].title, "Old")
+    end)
 end
