@@ -1,1 +1,1 @@
-Quest recommendations based on distance, level and follow-ups, with a navigation arrow and Questie integration.
+Quest recommendations with an arrow to quests, givers, attunements and the nearest inn, plus a safety net and Questie integration.
