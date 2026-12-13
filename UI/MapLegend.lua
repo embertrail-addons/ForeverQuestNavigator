@@ -1,5 +1,5 @@
 local _, addon = ...
--- Compact FQN controls on the world map: a small "FQN" button (menu: legend, route line,
+-- Compact FQN controls on the world map: a round button with the FQN compass (menu: legend, route line,
 -- zone badge filter, clear markers) and, while an FQN target is shown, an "x" that clears
 -- FQN's markers.
 local function ClearMarkers()
@@ -33,18 +33,39 @@ local function OpenMenu(owner)
     end)
 end
 
+-- Round like the minimap button and the other map buttons: the FQN compass in a gold ring.
+local function MenuButton(parent)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(28, 28) -- same geometry as the minimap button (UI/QuestTracker.lua)
+    if button.RegisterForClicks then button:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+    local background = button:CreateTexture(nil, "BACKGROUND")
+    background:SetSize(24, 24) background:SetPoint("CENTER")
+    background:SetTexture(136467) -- Minimap button background
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(20, 20) icon:SetPoint("CENTER")
+    icon:SetTexture("Interface\\AddOns\\ForeverQuestNavigator\\Media\\icon")
+    if icon.SetMask then icon:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+    else icon:SetTexCoord(.08, .92, .08, .92) end
+    button.icon = icon
+    local border = button:CreateTexture(nil, "OVERLAY")
+    border:SetSize(53, 53) border:SetPoint("CENTER", 10, -10)
+    border:SetTexture(136430) -- Minimap tracking border
+    if button.SetHighlightTexture then button:SetHighlightTexture(136477, "ADD") end -- Minimap button highlight
+    button:SetScript("OnClick", function(self) OpenMenu(self) end)
+    return button
+end
+
 function addon.UpdateMapLegend(map, target)
     if not map or not map.HookScript or not map.GetWidth then return end
     local legend = map.FQNLegend
     if not legend then
         local L = addon.L
         legend = CreateFrame("Frame", nil, map)
-        map.FQNLegend = legend legend:SetSize(80, 22)
+        map.FQNLegend = legend legend:SetSize(80, 36)
         if map.GetFrameLevel then legend:SetFrameLevel(map:GetFrameLevel() + 30) end
-        legend:SetPoint("BOTTOMLEFT", 18, 38)
-        legend.menu = addon.UI.CreateUtilityButton(legend, "FQN", 52, function(self) OpenMenu(self) end)
+        legend:SetPoint("BOTTOMLEFT", 14, 32)
+        legend.menu = MenuButton(legend)
         legend.menu:SetPoint("LEFT")
-        if addon.UI.Kit and addon.UI.Kit.Outline then addon.UI.Kit.Outline(legend.menu, "accent") end
         legend.clear = addon.UI.CreateUtilityButton(legend, "x", 24, ClearMarkers)
         legend.clear:SetPoint("LEFT", legend.menu, "RIGHT", 4, 0)
         addon.UI.BindTooltip(legend.menu, function() return addon.L.MapLegend, addon.L.MapLegendHelp end)
