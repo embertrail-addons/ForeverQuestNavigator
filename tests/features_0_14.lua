@@ -189,4 +189,25 @@ return function(test, equal, near, mockUI, loadAddon)
         money = 40000 now = 700 F.ToolkitTick()
         equal(F.EndgameLine(), L.EndgameGold:format(ui.TrainerCosts.Money(180000)))
     end)
+
+    test("Unknown events of this client do not stop the start of the new modules", function()
+        local ui, env = Load()
+        local create = env.CreateFrame
+        local registered = {}
+        env.CreateFrame = function(...)
+            local frame = create(...)
+            frame.RegisterEvent = function(_, event)
+                if event == "LEARNED_SPELL_IN_TAB" or event == "PLAYER_UPDATE_RESTING" then error("Attempt to register unknown event") end
+                registered[event] = true
+            end
+            return frame
+        end
+        local S, F = {settings = {}, insights = {}}, {SessionTime = function() return 0 end}
+        ui.NavigatorJourney.Install(S, F)
+        ui.NavigatorToolkit.Install(S, F)
+        F.StartJourney()
+        F.StartToolkit()
+        equal(registered.LEARNED_SPELL_IN_SKILL_LINE, true) equal(registered.QUEST_DETAIL, true) equal(registered.QUEST_TURNED_IN, true)
+        assert(F.ToolkitFrame().scripts.OnEvent) assert(F.JourneyFrame().scripts.OnEvent)
+    end)
 end

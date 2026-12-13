@@ -413,7 +413,8 @@ function addon.NavigatorJourney.Install(S, F)
         if not (events and events.RegisterEvent) then return end
         for _, event in ipairs({"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_TARGET_CHANGED",
             "TRAINER_SHOW", "PLAYER_MONEY", "PLAYER_UPDATE_RESTING", "QUEST_TURNED_IN"}) do
-            events:RegisterEvent(event)
+            -- An event this client does not know must not stop the start (it raises an error).
+            pcall(events.RegisterEvent, events, event)
         end
         events:SetScript("OnEvent", addon.ErrorLog.Wrap("journey", function(_, event)
             if event == "PLAYER_REGEN_DISABLED" then state.fight = nil StartFight()

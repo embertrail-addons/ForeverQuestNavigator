@@ -676,7 +676,8 @@ function addon.NavigatorStage.Install(S, F)
         state.events = state.events or events
         if not (events and events.RegisterEvent) then return end
         for _, event in ipairs({"QUEST_DETAIL", "ZONE_CHANGED_NEW_AREA", "PLAYER_LOGOUT", "CHAT_MSG_ADDON", "ADDON_LOADED", "PLAYER_ENTERING_WORLD"}) do
-            events:RegisterEvent(event)
+            -- An event this client does not know must not stop the start (it raises an error).
+            pcall(events.RegisterEvent, events, event)
         end
         events:SetScript("OnEvent", addon.ErrorLog.Wrap("stage", function(_, event, a, b, c, d)
             if event == "QUEST_DETAIL" then SeenQuest()

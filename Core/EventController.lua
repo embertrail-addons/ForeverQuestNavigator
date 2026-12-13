@@ -53,7 +53,8 @@ local itemEvents = {
 addon.EventController.itemEvents = itemEvents
 
 function addon.EventController.RegisterRuntime(frame)
-    for _, event in ipairs(runtimeEvents) do frame:RegisterEvent(event) end
+    -- An event the client does not know raises an error; it must not stop the others.
+    for _, event in ipairs(runtimeEvents) do pcall(frame.RegisterEvent, frame, event) end
 end
 
 function addon.EventController.Handle(context, event, payload, rewardXP, ...)

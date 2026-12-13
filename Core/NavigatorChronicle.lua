@@ -554,7 +554,8 @@ function addon.NavigatorChronicle.Install(S, F)
     if events and events.RegisterEvent then
         for _, event in ipairs({"QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "BANKFRAME_OPENED", "TRAINER_SHOW", "PLAYER_REGEN_DISABLED",
             "PLAYER_REGEN_ENABLED", "UNIT_HEALTH", "ZONE_CHANGED_NEW_AREA", "CHAT_MSG_ADDON"}) do
-            events:RegisterEvent(event)
+            -- An event this client does not know must not stop the start (it raises an error).
+            pcall(events.RegisterEvent, events, event)
         end
         events:SetScript("OnEvent", addon.ErrorLog.Wrap("chronicle", function(_, event, a, b, c, d)
             if event == "QUEST_TURNED_IN" then TurnedIn(a)

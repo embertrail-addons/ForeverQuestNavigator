@@ -204,7 +204,7 @@ function Marks.Start(source, settingsTable)
         driver = CreateFrame("Frame")
         for _, event in ipairs({"NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "UNIT_HEALTH",
             "RAID_TARGET_UPDATE", "LOOT_OPENED", "PLAYER_REGEN_ENABLED"}) do
-            driver:RegisterEvent(event)
+            pcall(driver.RegisterEvent, driver, event)
         end
         local function OnEvent(event, unit)
             if event == "PLAYER_REGEN_ENABLED" then driver.signature = nil

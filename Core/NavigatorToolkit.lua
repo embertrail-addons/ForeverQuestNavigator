@@ -614,16 +614,19 @@ function addon.NavigatorToolkit.Install(S, F)
         local events = not state.events and CreateFrame and CreateFrame("Frame")
         state.events = state.events or events
         if not (events and events.RegisterEvent) then return end
-        for _, event in ipairs({"PLAYER_LOGIN", "UNIT_COMBAT", "PLAYER_DEAD", "LEARNED_SPELL_IN_TAB", "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
+        -- LEARNED_SPELL_IN_TAB on older clients, LEARNED_SPELL_IN_SKILL_LINE on newer ones.
+        for _, event in ipairs({"PLAYER_LOGIN", "UNIT_COMBAT", "PLAYER_DEAD", "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE", "SPELLS_CHANGED",
+            "TRAINER_CLOSED", "SKILL_LINES_CHANGED",
             "PLAYER_LEVEL_UP", "CHARACTER_POINTS_CHANGED", "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MERCHANT_SHOW", "QUEST_DETAIL",
             "QUEST_FINISHED", "TAXIMAP_CLOSED"}) do
-            events:RegisterEvent(event)
+            -- An event this client does not know must not stop the start (it raises an error).
+            pcall(events.RegisterEvent, events, event)
         end
         events:SetScript("OnEvent", addon.ErrorLog.Wrap("toolkit", function(_, event, a, b, _, d, e)
             if event == "PLAYER_LOGIN" then RegisterWay()
             elseif event == "UNIT_COMBAT" and a == "player" and b == "WOUND" then addon.DeathRecap.Add(state.hits, GetTime and GetTime() or 0, Plain(d), e)
             elseif event == "PLAYER_DEAD" then Died()
-            elseif event == "LEARNED_SPELL_IN_TAB" or event == "TRAINER_CLOSED" then CheckRanks()
+            elseif event == "LEARNED_SPELL_IN_TAB" or event == "LEARNED_SPELL_IN_SKILL_LINE" or event == "TRAINER_CLOSED" then CheckRanks()
             elseif event == "SKILL_LINES_CHANGED" then SkillsChanged()
             elseif event == "PLAYER_LEVEL_UP" or event == "CHARACTER_POINTS_CHANGED" then Talents()
             elseif event == "MAIL_SHOW" then MailShown()
