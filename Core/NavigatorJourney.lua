@@ -106,10 +106,35 @@ function addon.NavigatorJourney.Install(S, F)
         for _, entry in ipairs(type(character) == "table" and type(character.levelLog) == "table" and character.levelLog.entries or {}) do
             if entry.level and entry.seconds and entry.seconds > 0 and not mine[entry.level] then mine[entry.level] = entry.seconds end
         end
-        local lines = addon.Splits.Page(Account("levelSplits"), mine)
-        local live = F.SplitText()
-        if live then table.insert(lines, 1, live .. "\n") end
-        addon.ShowTextWindow("splits", #lines > 0 and table.concat(lines, "\n") or L.SplitsEmpty, L.SplitsTitle, L.SplitsHint)
+        return addon.ShowReport("splits", L.SplitsTitle, function()
+            local store = Account("levelSplits")
+            local blocks = {{kind = "text", text = L.SplitsHint, muted = true}}
+            local live = F.SplitText()
+            if live then blocks[#blocks + 1] = {kind = "text", text = live} end
+            local levels = {}
+            for level, best in pairs(type(store) == "table" and store or {}) do
+                if type(level) == "number" and type(best) == "table" and type(best.seconds) == "number" then levels[#levels + 1] = level end
+            end
+            table.sort(levels, function(a, b) return a > b end)
+            if #levels > 0 then blocks[#blocks + 1] = {kind = "section", text = L.SplitsBest, count = #levels} end
+            local slowest = 0
+            for _, level in ipairs(levels) do slowest = math.max(slowest, store[level].seconds, mine[level] or 0) end
+            for _, level in ipairs(levels) do
+                local best, own = store[level], mine[level]
+                local chip, role
+                if own then
+                    local gap = own - best.seconds
+                    chip = gap <= 0 and L.SplitsYours or ("+" .. addon.Splits.Clock(gap))
+                    role = gap <= 0 and "success" or "muted"
+                end
+                blocks[#blocks + 1] = {kind = "row", title = L.SplitsLevel:format(level),
+                    detail = L.SplitsBy:format(addon.Splits.Clock(best.seconds), best.name or "?"), chip = chip, chipRole = role,
+                    fraction = slowest > 0 and (own or best.seconds) / slowest or nil,
+                    tooltip = own and L.SplitPageMine:format(addon.Splits.Clock(own)) or nil}
+            end
+            if #levels == 0 and not live then blocks[#blocks + 1] = {kind = "text", text = L.SplitsEmpty} end
+            return {blocks = blocks, live = true}
+        end)
     end
 
     ---------------------------------------------------------------------------------------
@@ -362,11 +387,25 @@ function addon.NavigatorJourney.Install(S, F)
         addon.Hint("dailyTip", L["Tip_" .. kind]:format(a, b))
     end
     function F.ShowTrend()
-        local lines = {F.TrendLine() or L.TrendNone}
-        local store, week = Week()
-        local kind, a, b = addon.Trend.Tip(store and store[week], F.SafeWindow())
-        if kind then lines[#lines + 1] = L["Tip_" .. kind]:format(a, b) end
-        addon.ShowTextWindow("trend", table.concat(lines, "\n\n"), L.TrendTitle)
+        return addon.ShowReport("trend", L.TrendTitle, function()
+            local store, week = Week()
+            local result = store and addon.Trend.Compare(store, week)
+            local blocks = {}
+            if result then
+                blocks[#blocks + 1] = {kind = "tiles", tiles = {
+                    {L.TrendTileRate, result.rate and tostring(math.floor(result.rate + .5)) or "–"},
+                    {L.TrendTileChange, result.change and ((result.change >= 0 and "+" or "") .. result.change .. " %") or "–"},
+                    {L.TrendTileTown, result.town and (math.floor(result.town * 100 + .5) .. " %") or "–"},
+                    {L.TrendTileSink, result.sink and (L["TimeUse_" .. result.sink] or result.sink) or "–"}}}
+            end
+            blocks[#blocks + 1] = {kind = "text", text = F.TrendLine() or L.TrendNone}
+            local kind, a, b = addon.Trend.Tip(store and store[week], F.SafeWindow())
+            if kind then
+                blocks[#blocks + 1] = {kind = "section", text = L.TrendTip}
+                blocks[#blocks + 1] = {kind = "text", text = L["Tip_" .. kind]:format(a, b)}
+            end
+            return {blocks = blocks, actions = {{label = L.HubWeek, run = function() if F.ShowWeek then F.ShowWeek() end end}}}
+        end)
     end
 
     -- Extra lines for /fqn pace.

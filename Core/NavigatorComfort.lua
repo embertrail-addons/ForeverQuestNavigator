@@ -92,8 +92,17 @@ function addon.NavigatorComfort.Install(S, F)
         return #parts > 0 and L.ReputationQuest:format(table.concat(parts, ", ")) or nil
     end
     function F.ShowReputation()
-        local lines = Comfort.DescribeReputation(Comfort.Reputation(S.eligibleQuests, RepRewards, FactionName))
-        addon.ShowTextWindow("reputation", #lines > 0 and table.concat(lines, "\n") or L.ReputationNone, L.ReputationTitle, L.ReputationHelp)
+        return addon.ShowReport("reputation", L.ReputationTitle, function()
+            local list = Comfort.Reputation(S.eligibleQuests, RepRewards, FactionName)
+            local blocks = {{kind = "text", text = L.ReputationHelp, muted = true}}
+            local top = list[1] and list[1].value or 0
+            for _, entry in ipairs(list) do
+                blocks[#blocks + 1] = {kind = "row", title = entry.name, detail = L.RepQuestCount:format(entry.quests),
+                    chip = "+" .. entry.value, chipRole = "success", fraction = top > 0 and entry.value / top or nil}
+            end
+            if #list == 0 then blocks[#blocks + 1] = {kind = "text", text = L.ReputationNone} end
+            return {blocks = blocks}
+        end)
     end
 
     -- Zone goal: finish one zone (per character), progress in the navigator footer.
@@ -361,8 +370,30 @@ function addon.NavigatorComfort.Install(S, F)
     end
     function F.ShowCharacters()
         F.RecordCharacter()
-        local lines = Comfort.DescribeCharacters(S.settings.characters, GetServerTime and GetServerTime(), CharacterKey())
-        addon.ShowTextWindow("alts", #lines > 0 and table.concat(lines, "\n") or L.AltNone, L.AltTitle, L.AltHelp)
+        return addon.ShowReport("alts", L.AltTitle, function()
+            local now, current = GetServerTime and GetServerTime(), CharacterKey()
+            local top = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60
+            local blocks = {{kind = "text", text = L.AltHelp, muted = true}}
+            for _, item in ipairs(Comfort.CharacterList(S.settings.characters, current)) do
+                local entry = item.entry
+                local details = {}
+                if entry.zone then details[#details + 1] = entry.zone end
+                if item.key ~= current and type(entry.updated) == "number" and type(now) == "number" then
+                    local days = math.floor((now - entry.updated) / 86400)
+                    details[#details + 1] = days <= 0 and L.AltToday or L.AltDaysAgo:format(days)
+                end
+                local tip = {}
+                if type(entry.quests) == "number" then tip[#tip + 1] = L.AltQuests:format(entry.quests) end
+                if entry.hearth then tip[#tip + 1] = L.AltHearth:format(entry.hearth) end
+                if type(entry.goal) == "number" then tip[#tip + 1] = L.AltGoal:format(entry.goal) end
+                blocks[#blocks + 1] = {kind = "row", title = ("%s (%s)"):format(entry.name, entry.class or "?"),
+                    detail = table.concat(details, " · "), chip = L.AltLevel:format(entry.level or 0),
+                    chipRole = item.key == current and "accent" or "muted", fraction = (entry.level or 0) / top,
+                    tooltip = #tip > 0 and table.concat(tip, "\n") or nil}
+            end
+            if #blocks == 1 then blocks[#blocks + 1] = {kind = "text", text = L.AltNone} end
+            return {blocks = blocks}
+        end)
     end
 
     -- Weekly review: last seven days from the session history and daily turn-ins.
@@ -371,7 +402,30 @@ function addon.NavigatorComfort.Install(S, F)
         local clock = GetServerTime and GetServerTime()
         local week = Comfort.Week(character and character.sessionHistory, character and character.milestones and character.milestones.days,
             addon.Milestones.Day(clock))
-        addon.ShowTextWindow("week", Comfort.DescribeWeek(week), L.WeekTitle, L.WeekHelp)
+        return addon.ShowReport("week", L.WeekTitle, function()
+            local blocks = {{kind = "text", text = L.WeekHelp, muted = true}, {kind = "tiles", tiles = {
+                {L.WeekTileQuests, tostring(week.quests)},
+                {L.WeekTileTime, ("%d:%02d"):format(math.floor(week.seconds / 3600), math.floor(week.seconds / 60) % 60)},
+                {L.WeekTileLevels, tostring(week.levels)}, {L.WeekTileXP, tostring(week.xp)}}}}
+            local top = 0
+            for _, entry in ipairs(week.daily) do top = math.max(top, entry.quests) end
+            blocks[#blocks + 1] = {kind = "section", text = L.WeekDays}
+            for _, entry in ipairs(week.daily) do
+                blocks[#blocks + 1] = {kind = "row", title = date and date("%d.%m.", entry.day * 86400 + 43200) or tostring(entry.day),
+                    chip = L.WeekDayQuests:format(entry.quests), chipRole = entry.quests > 0 and "accent" or "muted",
+                    fraction = top > 0 and entry.quests / top or 0, muted = entry.quests == 0}
+            end
+            local zones = {}
+            for zone, count in pairs(week.zones) do zones[#zones + 1] = {zone = zone, count = count} end
+            table.sort(zones, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.zone < b.zone end)
+            if #zones > 0 then
+                blocks[#blocks + 1] = {kind = "section", text = L.WeekZoneTitle}
+                for index = 1, math.min(5, #zones) do
+                    blocks[#blocks + 1] = {kind = "row", title = zones[index].zone, chip = L.WeekSessions:format(zones[index].count)}
+                end
+            end
+            return {blocks = blocks, actions = {{label = L.HubTrend, run = function() if F.ShowTrend then F.ShowTrend() end end}}}
+        end)
     end
 
     function F.CleanupList(limit)

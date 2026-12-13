@@ -210,4 +210,86 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(registered.LEARNED_SPELL_IN_SKILL_LINE, true) equal(registered.QUEST_DETAIL, true) equal(registered.QUEST_TURNED_IN, true)
         assert(F.ToolkitFrame().scripts.OnEvent) assert(F.JourneyFrame().scripts.OnEvent)
     end)
+
+    test("Report pages: tiles, sections, rows with a click, buttons, copy as text, old text windows as pages", function()
+        local ui = Load()
+        local L = ui.L
+        local clicked, copied = 0, nil
+        local spec = {blocks = {{kind = "text", text = "Hello", muted = true}, {kind = "tiles", tiles = {{"XP", "100"}, {"Time", "1:00"}}},
+            {kind = "section", text = "Steps", count = 2}, {kind = "row", title = "One", detail = "Giver", chip = "next", fraction = .5,
+            run = function() clicked = clicked + 1 end}, {kind = "row", title = "Two", muted = true},
+            {kind = "buttons", buttons = {{label = "Go", run = function() clicked = clicked + 10 end}}}},
+            actions = {{label = "Act", run = function() clicked = clicked + 100 end}}}
+        equal(ui.Report.Text(spec), "Hello\nXP: 100 · Time: 1:00\n\nSteps · 2\nOne – Giver [next]\nTwo")
+        local page = ui.ShowReport("demo", "Demo", function() return spec end)
+        equal(page:IsShown(), true) equal(page.pools.row.used, 2) equal(page.pools.tiles.used, 1)
+        page.pools.row[1]:Click() equal(clicked, 1)
+        page.pools.row[2]:Click() equal(clicked, 1)
+        page.pools.buttons[1].buttons[1]:Click() equal(clicked, 11)
+        page.actionBar.buttons[1]:Click() equal(clicked, 111)
+        ui.ShowTextWindow = function(key, text) copied = text end
+        page.copy:Click() equal(copied, ui.Report.Text(spec))
+        -- A broken page shows a line instead of an error.
+        page = ui.ShowReport("broken", "Broken", function() error("boom") end)
+        equal(page.spec.blocks[1].text, L.ReportError)
+        -- Old text: paragraphs, a caption line ending with ":".
+        local blocks = ui.Report.FromText("Intro line\n\nZones:\nBarrens\nAshenvale", "hint").blocks
+        equal(blocks[1].text, "hint") equal(blocks[2].text, "Intro line") equal(blocks[3].kind, "section") equal(blocks[3].text, "Zones")
+        equal(blocks[4].text, "Barrens\nAshenvale")
+        -- Quest givers: first valid spawn, the dungeon entrance when the giver stands inside.
+        local point = ui.Attunements.GiverPoint({[20] = {{0, 0}, {50, 25}}, [10] = {{-1, 5}}}, function(area) return area == 20 and 1413 or nil end)
+        equal(point.mapID, 1413) near(point.x, .5) near(point.y, .25)
+        point = ui.Attunements.GiverPoint({[30] = {{40, 40}}}, function() return nil end, function() return {mapID = 5, x = .1, y = .2} end)
+        equal(point.mapID, 5) equal(point.dungeon, true)
+        equal(ui.Attunements.GiverPoint(nil, function() end), nil)
+    end)
+
+    test("Attunement page: chain steps, click leads to the giver or selects the quest in the log", function()
+        local ui, env = Load()
+        local L = ui.L
+        env.ForeverQuestNavigatorDB = {} env.ForeverQuestNavigatorCharacterDB = {}
+        env.UnitName = function() return "Me" end env.GetRealmName = function() return "Realm" end
+        env.UnitFactionGroup = function() return "Horde" end env.UnitLevel = function() return 58 end
+        local done = {[100] = true}
+        env.C_QuestLog = {IsQuestFlaggedCompleted = function(id) return done[id] == true end}
+        local names = {[7848] = "Attunement to the Core", [100] = "First", [101] = "Second"}
+        local pre = {[7848] = {101}, [101] = {100}}
+        local source = {field = function(id, name)
+                if name == "name" then return names[id] end
+                if name == "preQuestSingle" then return pre[id] end
+                if name == "startedBy" then return {{id + 1000}} end
+            end,
+            npc = function(id, name)
+                if name == "name" then return "Giver " .. id end
+                if name == "spawns" then return {[1] = {{40, 60}}} end
+            end,
+            uiMap = function() return 1428 end}
+        ui.ZoneAtlas.QuestieSource = function() return source end
+        local notices = {}
+        ui.Notice = function(text) notices[#notices + 1] = text end
+        local selected
+        local S = {settings = {}, insights = {}, eligibleQuests = {}}
+        local F = {SessionTime = function() return 0 end, ScheduleRefresh = function() end, SelectQuest = function(id) selected = id end}
+        ui.NavigatorToolkit.Install(S, F)
+        local page = F.ShowAttunements()
+        local text = ui.Report.Text(page.spec)
+        assert(text:find(L.Attune_mc .. " · " .. L.AttuneCount:format(1, 3), 1, true), text)
+        assert(text:find("Second – Giver 1101 [" .. L.AttuneStepNext .. "]", 1, true), text)
+        -- Click on the next step: the arrow to its giver.
+        local row = page.pools.row[1]
+        equal(row.entry.title, "Second") row:Click()
+        equal(S.temporaryDetour.mapID, 1428) near(S.temporaryDetour.x, .4)
+        equal(notices[#notices], L.AttuneGoing:format("Giver 1101", "Second"))
+        -- All steps on request.
+        page.pools.row[2]:Click()
+        text = ui.Report.Text(ui.Report.Page("attune").spec)
+        assert(text:find("1. First [" .. L.AttuneStepDone .. "]", 1, true), text)
+        assert(text:find("3. Attunement to the Core – Giver 8848", 1, true), text)
+        -- In the log: selecting the quest instead.
+        S.eligibleQuests = {{id = 101}}
+        equal(F.GoToQuest(101), true) equal(selected, 101)
+        -- Without a place.
+        source.npc = function(id, name) if name == "name" then return "Ghost" end end
+        equal(F.GoToQuest(7848), false) equal(notices[#notices], L.AttuneNoPoint:format("Attunement to the Core"))
+    end)
 end

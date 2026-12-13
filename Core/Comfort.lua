@@ -262,8 +262,9 @@ end
 
 -- Alt overview: one line per character from the account store
 -- {[key] = {name, class, level, zone, quests, hearth, goal, updated}}, current first, then by level.
-function Comfort.DescribeCharacters(store, now, current)
-    local L, list = addon.L, {}
+-- Characters of the account: this one first, then by level and name.
+function Comfort.CharacterList(store, current)
+    local list = {}
     for key, entry in pairs(type(store) == "table" and store or {}) do
         if type(entry) == "table" and type(entry.name) == "string" then list[#list + 1] = {key = key, entry = entry} end
     end
@@ -272,6 +273,11 @@ function Comfort.DescribeCharacters(store, now, current)
         if (a.entry.level or 0) ~= (b.entry.level or 0) then return (a.entry.level or 0) > (b.entry.level or 0) end
         return a.entry.name < b.entry.name
     end)
+    return list
+end
+
+function Comfort.DescribeCharacters(store, now, current)
+    local L, list = addon.L, Comfort.CharacterList(store, current)
     local lines = {}
     for _, item in ipairs(list) do
         local entry = item.entry

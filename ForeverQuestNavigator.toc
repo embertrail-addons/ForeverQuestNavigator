@@ -131,6 +131,7 @@ UI\CoachMarks.lua
 UI\Diagnostics.lua
 UI\ManagementWindows.lua
 UI\ToolHub.lua
+UI\ReportPage.lua
 UI\ListPage.lua
 UI\PlanPages.lua
 UI\CalmPages.lua

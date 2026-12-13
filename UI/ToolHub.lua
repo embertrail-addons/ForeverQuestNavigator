@@ -15,6 +15,7 @@ local BOTTOM_NAV = 76
 -- One icon per sidebar group.
 local ICONS = {next = "Interface\\Icons\\INV_Misc_Spyglass_03", atlas = "Interface\\Icons\\INV_Misc_Map_01",
     route = "Interface\\Icons\\Ability_Rogue_Sprint", history = "Interface\\Icons\\INV_Misc_PocketWatch_01",
+    journey = "Interface\\Icons\\Ability_Hunter_Pathfinding", goals = "Interface\\Icons\\INV_Misc_Key_14",
     settings = "Interface\\Icons\\INV_Misc_Gear_01", help = "Interface\\Icons\\INV_Misc_QuestionMark"}
 -- advanced pages are hidden in simple mode unless they are the page being shown.
 local function Definition(key, label, title, advanced) return {key = key, label = label, title = title, advanced = advanced} end
@@ -36,6 +37,13 @@ function Hub.Configure(actions, options)
             Definition("tour", L.HubTour, L.QuestWorkspace, true), Definition("automatic", L.HubSuggestions, L.PlanningOverview, true),
             Definition("outing", L.HubOutingPage, L.ExcursionTitle, true), Definition("adventure", L.HubAdventure, L.AdventureTitle, true),
             Definition("detour", L.HubDetour, L.TemporaryDetour, true)}},
+        -- Report pages (UI/ReportPage.lua): progress and goals.
+        {key = "journey", label = L.HubJourney, pages = {Definition("pace", L.HubPace, L.PaceTitle),
+            Definition("tonight", L.HubTonight, L.TonightTitle), Definition("splits", L.HubSplits, L.SplitsTitle),
+            Definition("trend", L.HubTrend, L.TrendTitle), Definition("week", L.HubWeek, L.WeekTitle)}},
+        {key = "goals", label = L.HubGoals, pages = {Definition("attune", L.HubAttune, L.AttuneTitle),
+            Definition("guide", L.HubGuide, L.GuideTitle), Definition("reputation", L.HubReputation, L.ReputationTitle),
+            Definition("alts", L.HubAlts, L.AltTitle), Definition("journal", L.HubJournal, L.HubJournal)}},
         {key = "history", label = L.HubHistory, pages = {
             Definition("session", L.HubSession, L.SessionTitle), Definition("notices", L.HubNotices, L.NoticesTitle),
             Definition("heat", L.HubHeat, L.HeatTitle), Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
@@ -48,7 +56,13 @@ function Hub.Configure(actions, options)
             Definition("search", L.HubSearch, L.HubSearchTitle), Definition("details", L.DetailsShort, L.NavigatorDetails),
             Definition("notes", L.HubNotes, L.QuestNotepad), Definition("feedback", L.HubFeedback, L.FeedbackManager),
             Definition("access", L.HubAccess, L.AccessManager), Definition("share", L.HubShare, L.DisplayTransfer),
-            Definition("profiles", L.HubAppearance, L.AppearanceProfiles), Definition("history", L.HubChanges, L.ChangeHistory)}},
+            Definition("profiles", L.HubAppearance, L.AppearanceProfiles), Definition("history", L.HubChanges, L.ChangeHistory),
+            Definition("city", L.HubReport, L.HubReport), Definition("altRoute", L.HubReport, L.HubReport),
+            Definition("levelChanges", L.HubReport, L.HubReport), Definition("decision", L.HubReport, L.HubReport),
+            Definition("sessionHistory", L.HubReport, L.HubReport), Definition("mapLegend", L.HubReport, L.HubReport),
+            Definition("timeBudget", L.HubReport, L.HubReport), Definition("comparison", L.HubReport, L.HubReport),
+            Definition("planningDetail", L.HubReport, L.HubReport), Definition("adventureHelp", L.HubReport, L.HubReport),
+            Definition("adventureDetail", L.HubReport, L.HubReport)}},
     }
     for _, group in ipairs(Hub.groups) do for _, page in ipairs(group.pages) do page.group = group Hub.pages[page.key] = page end end
     Hub.ready = true

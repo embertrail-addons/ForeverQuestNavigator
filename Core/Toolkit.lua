@@ -314,3 +314,22 @@ function Attune.Progress(chain, done)
     end
     return {done = count, total = #chain, next = nextID}
 end
+-- Where a quest giver stands: the first valid spawn as {mapID, x, y} (x/y 0..1).
+-- spawns = Questie's {[areaID] = {{x, y}, ...}} (0..100); uiMap(areaID) -> map id or nil;
+-- entrance(areaID) -> {mapID, x, y} for givers inside a dungeon (optional).
+function Attune.GiverPoint(spawns, uiMap, entrance)
+    if type(spawns) ~= "table" then return nil end
+    local areas = {}
+    for area in pairs(spawns) do if Number(area) then areas[#areas + 1] = area end end
+    table.sort(areas)
+    for _, area in ipairs(areas) do
+        local mapID = uiMap(area)
+        for _, point in ipairs(type(spawns[area]) == "table" and spawns[area] or {}) do
+            local x, y = type(point) == "table" and point[1], type(point) == "table" and point[2]
+            if mapID and Number(x) and Number(y) and x > 0 and y > 0 and x <= 100 and y <= 100 then return {mapID = mapID, x = x / 100, y = y / 100} end
+        end
+        local door = not mapID and entrance and entrance(area)
+        if type(door) == "table" and door.mapID then return {mapID = door.mapID, x = door.x, y = door.y, dungeon = true} end
+    end
+    return nil
+end

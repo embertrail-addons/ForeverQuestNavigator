@@ -3,6 +3,10 @@ local dialogs = {}
 
 -- action (optional): {label, run(text)} adds a button under the text (import windows).
 function addon.ShowTextWindow(key, text, title, hintText, action)
+    -- Pages to read (journal, city visit, ...) open as a report page in the main window.
+    if not action and addon.Report and addon.Report.TEXT_PAGES[key] and addon.ShowReport then
+        return addon.ShowReport(key, title, function() return addon.Report.FromText(text, hintText) end)
+    end
     local dialog = dialogs[key]
     if not dialog then
         dialog = addon.UI.CreateWindow(570, 420, title, {hub = false})

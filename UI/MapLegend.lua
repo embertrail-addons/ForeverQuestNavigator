@@ -18,6 +18,12 @@ local function OpenMenu(owner)
         menu:CreateButton(L.MapLegend, ShowLegend)
         menu:CreateButton(L.RouteLineShort, function() if addon.ToggleRouteLine then addon.ToggleRouteLine() end end)
         menu:CreateButton(L.ClearFQNMarkers, ClearMarkers)
+        -- Straight into the main window: progress and goals (attunements lead to their givers).
+        local hub = addon.UI.ToolHub
+        if hub and hub.Open then
+            menu:CreateButton(L.HubPace, function() hub.Open("pace") end)
+            menu:CreateButton(L.HubAttune, function() hub.Open("attune") end)
+        end
         local layer = addon.AtlasMapLayer
         if layer then
             menu:CreateTitle(L.MapBadges)

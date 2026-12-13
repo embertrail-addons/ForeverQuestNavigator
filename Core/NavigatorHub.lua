@@ -240,6 +240,10 @@ function addon.NavigatorHub.Install(S, F)
             timeline = function() F.ShowTimeline() end, cockpit = function() F.ShowCockpit() end,
             heat = function() F.ShowHeat() end, whatif = function() F.ShowWhatIf() end, active = function() F.ShowActive() end,
             perf = function() addon.ShowPerfPage() end,
+            pace = function() F.ShowPace() end, tonight = function() F.ShowTonight() end, splits = function() F.ShowSplits() end,
+            trend = function() F.ShowTrend() end, week = function() F.ShowWeek() end, attune = function() F.ShowAttunements() end,
+            guide = function() F.Guide("") end, reputation = function() F.ShowReputation() end, alts = function() F.ShowCharacters() end,
+            journal = function() F.ShowJournal() end,
             access = F.ShowAccessManager, detour = function() addon.OpenDetourTools() end,
             session = F.ShowSession, history = function() addon.ShowUndoHistory(addon.Undo) end,
             changes = function()

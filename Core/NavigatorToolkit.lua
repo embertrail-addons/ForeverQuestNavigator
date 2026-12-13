@@ -68,6 +68,38 @@ function addon.NavigatorToolkit.Install(S, F)
     local function SetDetour(point, name)
         local detour = addon.TemporaryDetour.New(point.mapID, point.x, point.y, name)
         if detour then S.temporaryDetour, S.detourMeasurement = detour, nil if F.ScheduleRefresh then F.ScheduleRefresh() end end
+        return detour ~= nil
+    end
+    -- Who starts a quest and where they stand (Questie): {name, point} or nil.
+    function F.QuestGiver(id)
+        local source = Source()
+        if not (source and id) then return nil end
+        local ok, by = pcall(source.field, id, "startedBy")
+        local npc = ok and type(by) == "table" and type(by[1]) == "table" and by[1][1]
+        if not npc then return nil end
+        local fine, name = pcall(source.npc, npc, "name")
+        local found, spawns = pcall(source.npc, npc, "spawns")
+        local point = found and addon.Attunements.GiverPoint(spawns, function(area)
+            local okMap, mapID = pcall(source.uiMap, area)
+            return okMap and mapID or nil
+        end, function(area)
+            if not source.entrance then return nil end
+            local okDoor, door = pcall(source.entrance, area)
+            return okDoor and door or nil
+        end)
+        return {name = fine and type(name) == "string" and name or nil, point = point or nil}
+    end
+    -- A quest in the log is selected (FQN guides to its objectives); otherwise the arrow
+    -- points to its quest giver.
+    function F.GoToQuest(id)
+        if LogSet()[id] and F.SelectQuest then F.SelectQuest(id) addon.Notice(L.AttuneSelected:format(QuestName(id)), "success") return true end
+        local giver = F.QuestGiver(id)
+        if giver and giver.point and SetDetour(giver.point, giver.name or QuestName(id)) then
+            addon.Notice(L.AttuneGoing:format(giver.name or QuestName(id), QuestName(id)) .. (giver.point.dungeon and (" " .. L.AttuneInDungeon) or ""), "success")
+            return true
+        end
+        addon.Notice(L.AttuneNoPoint:format(QuestName(id)), "warning")
+        return false
     end
     local Money = function(copper) return addon.TrainerCosts.Money(copper) end
 
@@ -152,21 +184,36 @@ function addon.NavigatorToolkit.Install(S, F)
             end})
             return
         end
-        local lines = {}
+        return addon.ShowReport("guide", L.GuideTitle, F.GuidePage)
+    end
+    function F.GuidePage()
+        local blocks = {{kind = "text", text = L.GuideHint, muted = true}}
         local guide = TextGuide()
+        local actions = {{label = L.GuideImportApply, run = function() F.Guide("import") end}}
         if guide then
-            lines[#lines + 1] = L.GuideTextTitle
-            for index = guide.index or 1, math.min(#guide.steps, (guide.index or 1) + 9) do
-                lines[#lines + 1] = index .. ". " .. StepText(guide.steps[index])
+            local current = guide.index or 1
+            blocks[#blocks + 1] = {kind = "section", text = L.GuideTextTitle, count = ("%d/%d"):format(current, #guide.steps)}
+            for index = current, math.min(#guide.steps, current + 14) do
+                local step = guide.steps[index]
+                local point = StepPoint(step)
+                blocks[#blocks + 1] = {kind = "row", title = index .. ". " .. StepText(step), chip = index == current and L.GuideNow or nil,
+                    chipRole = "accent", fraction = index == current and (current - 1) / math.max(1, #guide.steps) or nil,
+                    run = (point and function() SetDetour(point, StepText(step)) end) or (step.id and function() F.GoToQuest(step.id) end) or nil,
+                    tooltip = (point or step.id) and L.AttuneGoHelp or nil}
             end
-            lines[#lines + 1] = ""
+            actions[#actions + 1] = {label = L.GuideStop, run = function() F.Guide("off") F.Guide("") end}
         end
         local ids, name = GhostSteps(nil, 10)
         if ids and ids[1] then
-            lines[#lines + 1] = L.GhostGuideTitle:format(name)
-            for index, id in ipairs(ids) do lines[#lines + 1] = index .. ". " .. QuestName(id) end
+            blocks[#blocks + 1] = {kind = "section", text = L.GhostGuideTitle:format(name)}
+            for index, id in ipairs(ids) do
+                local giver = F.QuestGiver(id)
+                blocks[#blocks + 1] = {kind = "row", title = index .. ". " .. QuestName(id), detail = giver and giver.name or nil,
+                    icon = "Interface\\GossipFrame\\AvailableQuestIcon", run = function() F.GoToQuest(id) end, tooltip = L.AttuneGoHelp}
+            end
         end
-        addon.ShowTextWindow("guide", #lines > 0 and table.concat(lines, "\n") or L.GuideNone, L.GuideTitle, L.GuideHint)
+        if #blocks == 1 then blocks[#blocks + 1] = {kind = "text", text = L.GuideNone} end
+        return {blocks = blocks, actions = actions}
     end
 
     ---------------------------------------------------------------------------------------
@@ -537,16 +584,9 @@ function addon.NavigatorToolkit.Install(S, F)
                 return pre
             end)
             local progress = addon.Attunements.Progress(chain, Done)
-            local starter
-            if progress.next then
-                local ok, by = pcall(source.field, progress.next, "startedBy")
-                local npc = ok and type(by) == "table" and type(by[1]) == "table" and by[1][1]
-                if npc then
-                    local fine, name = pcall(source.npc, npc, "name")
-                    starter = fine and type(name) == "string" and name or nil
-                end
-            end
-            list[#list + 1] = {key = entry.key, progress = progress, nextName = progress.next and QuestName(progress.next), starter = starter}
+            local giver = progress.next and F.QuestGiver(progress.next)
+            list[#list + 1] = {key = entry.key, chain = chain, progress = progress, nextName = progress.next and QuestName(progress.next),
+                starter = giver and giver.name, giver = giver}
         end
         return list
     end
@@ -557,12 +597,59 @@ function addon.NavigatorToolkit.Install(S, F)
         else text = text .. " – " .. L.AttuneDone end
         return text
     end
-    function F.ShowAttunements()
-        local list = AttuneList()
-        local lines = {}
-        for _, item in ipairs(list or {}) do lines[#lines + 1] = AttuneText(item) end
-        addon.ShowTextWindow("attune", #lines > 0 and table.concat(lines, "\n") or L.AttuneNoQuestie, L.AttuneTitle, L.AttuneHint)
+    local expanded = {}
+    local function StepRow(id, index, state)
+        local giver = state ~= "done" and F.QuestGiver(id) or nil
+        local inLog = LogSet()[id] ~= nil
+        local chip, role = nil, nil
+        if state == "done" then chip, role = L.AttuneStepDone, "success"
+        elseif inLog then chip, role = L.AttuneInLog, "accent"
+        elseif state == "next" then chip, role = L.AttuneStepNext, "accent" end
+        return {kind = "row", title = index .. ". " .. QuestName(id), detail = giver and giver.name or nil, chip = chip, chipRole = role,
+            muted = state == "done", run = state ~= "done" and function() F.GoToQuest(id) end or nil,
+            tooltip = state ~= "done" and (inLog and L.AttuneSelectHelp or L.AttuneGoHelp) or nil}
     end
+    function F.AttunePage()
+        local list = AttuneList()
+        if not list then return {blocks = {{kind = "text", text = L.AttuneNoQuestie}}} end
+        local blocks = {{kind = "text", text = L.AttunePageHint, muted = true}}
+        local finished, first = 0, nil
+        for _, item in ipairs(list) do if not item.progress.next then finished = finished + 1 elseif not first then first = item end end
+        blocks[#blocks + 1] = {kind = "tiles", tiles = {{L.AttuneTileDone, ("%d/%d"):format(finished, #list)},
+            {L.AttuneTileNext, first and L["Attune_" .. first.key] or L.AttuneAllDone}, {L.AttuneTileLevel, tostring(addon.Client.Level() or "–")}}}
+        for _, item in ipairs(list) do
+            local progress = item.progress
+            blocks[#blocks + 1] = {kind = "section", text = L["Attune_" .. item.key], count = L.AttuneCount:format(progress.done, progress.total)}
+            if progress.next then
+                local id = progress.next
+                local inLog = LogSet()[id] ~= nil
+                blocks[#blocks + 1] = {kind = "row", title = item.nextName, detail = item.starter,
+                    chip = inLog and L.AttuneInLog or L.AttuneStepNext, chipRole = "accent",
+                    fraction = progress.total > 0 and progress.done / progress.total or nil,
+                    icon = "Interface\\GossipFrame\\AvailableQuestIcon",
+                    run = function() F.GoToQuest(id) end, tooltip = inLog and L.AttuneSelectHelp or L.AttuneGoHelp}
+            else
+                blocks[#blocks + 1] = {kind = "row", title = L.AttuneAllDone, chip = L.AttuneStepDone, chipRole = "success", fraction = 1}
+            end
+            if #item.chain > 1 then
+                local open = expanded[item.key]
+                blocks[#blocks + 1] = {kind = "row", title = open and L.AttuneHideSteps or L.AttuneShowSteps:format(#item.chain), muted = true,
+                    run = function() expanded[item.key] = not open F.ShowAttunements() end}
+                if open then
+                    local seenNext = false
+                    for index, id in ipairs(item.chain) do
+                        local state = Done(id) and "done" or (not seenNext and "next" or "open")
+                        if state == "next" then seenNext = true end
+                        blocks[#blocks + 1] = StepRow(id, index, state)
+                    end
+                end
+            end
+        end
+        local actions = {}
+        if first then actions[1] = {label = L.AttuneGoNext, run = function() F.GoToQuest(first.progress.next) end} end
+        return {blocks = blocks, actions = actions}
+    end
+    function F.ShowAttunements() return addon.ShowReport("attune", L.AttuneTitle, F.AttunePage) end
     function F.AttuneLine()
         local level = addon.Client.Level()
         if not (On("endgame") and level and level >= 55) then return nil end

@@ -3052,10 +3052,10 @@ return function(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
             local levelButton
             for _, button in ipairs(frames) do if button.text == "One quest now fits your level better — click" then levelButton = button end end
             env.SlashCmdList.FOREVERQUESTNAVIGATOR("levels")
-            assert(levelButton and levelButton:IsShown(), Window("Quests after your level-up").edit.text)
+            assert(levelButton and levelButton:IsShown())
             levelButton:Click()
-            local levelReport = Window("Quests after your level-up")
-            assert(levelReport.edit.text:find("Other patrol", 1, true))
+            local levelReport = reloadedAddon.Report.Text(reloadedAddon.Report.Page("levelChanges").spec)
+            assert(levelReport:find("Other patrol", 1, true), levelReport)
 
             local compute, computations = reloadedAddon.NavigationController.Compute, 0
             reloadedAddon.NavigationController.Compute = function(input) computations = computations + 1 return compute(input) end

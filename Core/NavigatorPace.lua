@@ -253,18 +253,45 @@ function addon.NavigatorPace.Install(S, F)
         return Pace.Budget({minutes = minutes, xp = xp, maximum = maximum, level = level, rested = addon.Client.Rested(),
             rates = rates, steps = Steps(rates, level, 30)}), rates
     end
+    local tonightMinutes = 60
     function F.ShowTonight(text)
-        local minutes = tonumber(text and text:match("%d+")) or 60
-        minutes = math.max(15, math.min(360, minutes))
-        local budget, rates = F.Tonight(minutes)
-        local lines = {Pace.DescribeBudget(budget, minutes)}
-        local cleanup = rates and CleanupLine(rates)
-        if cleanup then lines[#lines + 1] = cleanup end
-        local decision = F.NextStepDecision(false)
-        if decision then lines[#lines + 1] = Next.Text(decision) end
-        local body = table.concat(lines, "\n\n")
-        addon.ShowTextWindow("tonight", body, L.TonightTitle, L.TonightHelp)
-        return body, budget
+        local minutes = tonumber(text and text:match("%d+")) or tonightMinutes
+        tonightMinutes = math.max(15, math.min(360, minutes))
+        local body, result
+        addon.ShowReport("tonight", L.TonightTitle, function()
+            local budget, rates = F.Tonight(tonightMinutes)
+            local lines = {Pace.DescribeBudget(budget, tonightMinutes)}
+            local blocks = {{kind = "text", text = L.TonightHelp, muted = true}}
+            local buttons = {}
+            for _, choice in ipairs({30, 60, 90, 120, 180}) do
+                buttons[#buttons + 1] = {label = Pace.Duration(choice), run = function() F.ShowTonight(tostring(choice)) end}
+            end
+            blocks[#blocks + 1] = {kind = "buttons", buttons = buttons}
+            if budget then
+                blocks[#blocks + 1] = {kind = "tiles", tiles = {{L.TonightTileTime, Pace.Duration(tonightMinutes)},
+                    {L.TonightTileXP, tostring(math.floor(budget.xp + .5))}, {L.TonightTileLevel, tostring(math.floor(budget.level * 10) / 10)},
+                    {L.TonightTileQuests, tostring(#budget.done)}}}
+                blocks[#blocks + 1] = {kind = "section", text = L.TonightPlan, count = #budget.done}
+                for index, title in ipairs(budget.done) do blocks[#blocks + 1] = {kind = "row", title = index .. ". " .. title} end
+                if budget.left >= 5 then blocks[#blocks + 1] = {kind = "text", text = L.TonightMore:format(Pace.Duration(budget.left))} end
+                if budget.rough then blocks[#blocks + 1] = {kind = "text", text = L.TonightRough, muted = true} end
+            else blocks[#blocks + 1] = {kind = "text", text = L.PaceNoForecast} end
+            local cleanup = rates and CleanupLine(rates)
+            if cleanup then
+                lines[#lines + 1] = cleanup
+                blocks[#blocks + 1] = {kind = "section", text = L.PaceCleanup}
+                blocks[#blocks + 1] = {kind = "text", text = cleanup}
+            end
+            local decision = F.NextStepDecision(false)
+            if decision then
+                lines[#lines + 1] = Next.Text(decision)
+                blocks[#blocks + 1] = {kind = "section", text = L.PaceNext}
+                blocks[#blocks + 1] = {kind = "text", text = Next.Text(decision)}
+            end
+            body, result = table.concat(lines, "\n\n"), budget
+            return {blocks = blocks, actions = {{label = L.HubPace, run = function() F.ShowPace() end}}}
+        end)
+        return body, result
     end
 
     -- /fqn pace: forecast, where your XP comes from and the next step.
@@ -283,7 +310,50 @@ function addon.NavigatorPace.Install(S, F)
         lines[#lines + 1] = decision and Next.Text(decision) or L.NextNone
         local why = decision and Next.Why(decision)
         if why then lines[#lines + 1] = L.WhyTitle .. "\n" .. why end
-        addon.ShowTextWindow("pace", table.concat(lines, "\n\n"), L.PaceTitle, L.PaceHelp)
+        addon.ShowReport("pace", L.PaceTitle, F.PacePage)
         return lines
+    end
+    -- The pace page: tiles, the forecast, where XP comes from, the extras and the next step.
+    function F.PacePage()
+        local rates = F.PaceRates()
+        local level, xp, maximum = addon.Client.Level(), addon.Client.XP(), addon.Client.XPMax()
+        local rested = addon.Client.Rested()
+        local forecastText, forecast = F.LevelPace()
+        local known = level and xp and maximum and maximum > 0
+        local blocks = {{kind = "text", text = L.PaceHelp, muted = true}, {kind = "tiles", tiles = {
+            {L.PaceTileLevel, known and L.LevelProgress:format(level, math.floor(xp / maximum * 100)) or "–"},
+            {L.PaceTileRate, rates and rates.perHour and L.PaceTileRateValue:format(rates.perHour) or "–"},
+            {L.PaceTileNext, forecast and forecast.minutes and Pace.Duration(forecast.minutes) or "–"},
+            {L.PaceTileRested, known and rested and rested > 0 and ("%d %%"):format(math.floor(rested / maximum * 100)) or "–"}}}}
+        local function Section(title, text)
+            if not text or text == "" then return end
+            blocks[#blocks + 1] = {kind = "section", text = title}
+            blocks[#blocks + 1] = {kind = "text", text = text}
+        end
+        Section(L.PaceForecast, forecastText or L.PaceNoForecast)
+        Section(L.PaceSources, Pace.DescribeRates(rates))
+        Section(L.PaceCleanup, rates and CleanupLine(rates))
+        local extras = {}
+        local week = F.WeekGoalLine and F.WeekGoalLine()
+        if week then extras[#extras + 1] = week end
+        for _, line in ipairs(F.JourneyLines and F.JourneyLines() or {}) do extras[#extras + 1] = line end
+        for _, line in ipairs(F.ToolkitLines and F.ToolkitLines() or {}) do extras[#extras + 1] = line end
+        local group = F.GroupMatchLine and F.GroupMatchLine()
+        if group then extras[#extras + 1] = group end
+        if #extras > 0 then
+            blocks[#blocks + 1] = {kind = "section", text = L.PaceExtras, count = #extras}
+            for _, line in ipairs(extras) do blocks[#blocks + 1] = {kind = "text", text = line} end
+        end
+        local decision = F.NextStepDecision(false)
+        Section(L.PaceNext, decision and Next.Text(decision) or L.NextNone)
+        local why = decision and Next.Why(decision)
+        if why then
+            blocks[#blocks + 1] = {kind = "section", text = L.WhyTitle}
+            blocks[#blocks + 1] = {kind = "text", text = why, muted = true}
+        end
+        return {live = true, blocks = blocks, actions = {
+            {label = L.HubTonight, run = function() F.ShowTonight() end},
+            {label = L.HubSplits, run = function() if F.ShowSplits then F.ShowSplits() end end},
+            {label = L.HubTrend, run = function() if F.ShowTrend then F.ShowTrend() end end}}}
     end
 end

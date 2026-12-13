@@ -315,6 +315,7 @@ return function(test, equal, near, mockUI, loadAddon)
         local asked, guided, shown = nil, nil, nil
         ui.Ask = function(kind, title, text, label, action) asked = {kind = kind, text = text, action = action} end
         ui.ShowTextWindow = function(key, text) shown = text end
+        ui.ShowReport = function(key, title, build) shown = ui.Report.Text(build()) end
         ui.QuestLog.GetTurnInXP = function(quest) return quest.xp end
         local tracker = createFrame("Frame")
         function tracker:SetPace(text) self.pace = text end
@@ -412,6 +413,7 @@ return function(test, equal, near, mockUI, loadAddon)
         env.C_QuestLog = {GetQuestObjectives = function() return {{type = "monster", numRequired = 10, numFulfilled = 4}} end}
         local shown
         ui.ShowTextWindow = function(key, text) shown = text end
+        ui.ShowReport = function(key, title, build) shown = ui.Report.Text(build()) end
         ui.QuestLog.GetTurnInXP = function(quest) return quest.xp end
         local old = {id = 1, title = "Old", level = 18}
         local good = {id = 2, title = "Good", level = 30, xp = 1500}
@@ -431,7 +433,7 @@ return function(test, equal, near, mockUI, loadAddon)
         -- Tonight: the good quest first (navigator order), the grey one named as hardly worth it.
         local body, budget = F.ShowTonight("tonight 45")
         equal(budget.done[1], "Good")
-        equal(shown, body)
+        assert(shown:find("1. Good", 1, true), shown) assert(shown:find(ui.L.CleanupLine:format("Old"), 1, true))
         assert(body:find(ui.L.CleanupLine:format("Old"), 1, true))
         equal(F.LowXPQuests({questXP = 1000})[1].title, "Old")
     end)

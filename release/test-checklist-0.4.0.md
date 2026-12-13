@@ -289,3 +289,13 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Streamer bar (off by default): movable, shows level time/best, quest and XP/h.
 - [ ] With Titan Panel/ElvUI/Bazooka: a FQN entry with the forecast; click opens /fqn pace.
 - [ ] Level 60: progress line shows gold per hour (and top reputation); from 55 /fqn pace names the next attunement step; /fqn attune lists all.
+
+## Report pages in the main window
+
+- [ ] Sidebar has "Progress" (Forecast, Tonight, Splits, Trend, Week) and "Goals" (Attunements, Guide, Reputation, Characters, Journal); every tab opens a page, not a text box.
+- [ ] /fqn pace, /fqn tonight 90, /fqn attune, /fqn guide, /fqn alts and the others open the same pages; long pages scroll with the mouse wheel.
+- [ ] Tonight: the 30 min to 3 h buttons recompute the plan; Forecast refreshes by itself every few seconds.
+- [ ] Attunements: each one with a progress bar; "Show all steps" lists the chain; clicking a step sets the arrow to its quest giver (dungeon givers: the entrance); a quest in the log is selected instead.
+- [ ] Guide: steps and the ghost guide's quests are clickable and lead there; "Use guide" and "Remove guide" buttons.
+- [ ] "Copy as text" on every page gives the plain text; journal, city visit, level changes and the other reports also open as pages.
+- [ ] World map FQN button menu: Forecast and Attunements entries.
