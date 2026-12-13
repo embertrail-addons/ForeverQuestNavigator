@@ -2,15 +2,17 @@
 
 **Know what to do next, and get there.**
 
-Forever Quest Navigator (FQN) is a levelling companion for **World of Warcraft: Forever 1.60.1**. It looks at all your accepted quests across zone borders, recommends what to do next and guides you there with an arrow, distances and map markers: to quest mobs, quest givers, attunement steps, dungeon entrances and the nearest innkeeper. You stay in control: FQN never accepts, completes or turns in quests for you.
+Forever Quest Navigator (FQN) is a levelling companion for **World of Warcraft: Forever 1.60.1**. It looks at all your accepted quests across zone borders, recommends what to do next and guides you there with an arrow, distances and map markers: to quest mobs, quest givers, attunement steps, dungeon entrances, the nearest innkeeper or vendor and your gathering spots. You stay in control: FQN never accepts, completes or turns in quests for you.
 
-**New in 0.10.0:** pages in the main window instead of text boxes, with a **Today** page; the arrow to the nearest innkeeper, mailbox or flight master; attunements, class quests and dungeon quests that lead to their givers; a **safety net** with an escape way, a careful mode and a death recap; quest rewards marked for your class; guides; chapters, records and an opt-in guild race. The full list for each version is in the changelog of its file (Files tab).
+**New in 0.11.0:** a **reputation page** that shows your rank with each faction and whether your quests reach the next one; hints for items that start a quest and for failed quests (with the way back to the giver); **gathering spots** on the world map; **dungeon runs** with best times; gold per hour while levelling; vendors in "Where is ...?"; a calmer navigator on arrival and a lighter tracker while walking.
+
+**New in 0.10.0:** pages in the main window with a **Today** page; the arrow to the nearest innkeeper, mailbox or flight master; attunements, class quests and dungeon quests that lead to their givers; a **safety net**; quest rewards marked for your class; guides, chapters, records and an opt-in guild race. The full list for each version is in the changelog of its file (Files tab).
 
 ## At a glance
 
 *   **One recommendation, clearly explained:** FQN weighs distance, level, XP per minute, the way to the turn-in, follow-up quests and nearly finished quests, and tells you why.
 *   **Guided all the way:** a direction arrow with distance and arrival time, numbered stops and a route line on the world map, `/way` even without TomTom.
-*   **Your levelling in numbers:** a level forecast from your own XP, split times per level, a Today page and one clear next step.
+*   **Your levelling in numbers:** a level forecast from your own XP, split times per level, gold per hour, a Today page and one clear next step.
 *   **Safer questing:** a way out when a fight goes wrong, warnings for adds, elites and places where you died before.
 *   **Light and quiet:** smooth in cities, calm hints that never come in combat or at a turn-in, quiet in dungeons, on flights and while riding.
 
@@ -26,15 +28,17 @@ Forever Quest Navigator (FQN) is a levelling companion for **World of Warcraft: 
 Everything is a page with tiles, sections and clickable rows: a click leads you there. Back and forward work like in a browser, and FQN reopens the page you had open last.
 
 *   **Next up:** what you can do now (ready to turn in, in your log, nearby offers), with rewards, your note and the reason for each quest.
-*   **Progress:** **Today** (level, rested XP, streak, goal, forecast and what needs a look), the level forecast, a plan for tonight, split times, your trend and the week.
-*   **Goals:** **attunements** with every chain step (a click leads to the quest giver, or the dungeon entrance), **class quests**, **dungeon quests** with the entrance and "post to group", **Where is ...?**, guides and reputation.
-*   **Story:** journal, **chapters** (every zone stretch with time, quests and levels), **personal records**, your characters and the **guild race**.
+*   **Progress:** **Today** (level, rested XP, streak, goal, forecast, gold per hour and what needs a look), the level forecast, a plan for tonight, split times, your trend and the week.
+*   **Goals:** **attunements** with every chain step (a click leads to the quest giver, or the dungeon entrance), **class quests**, **dungeon quests** with the entrance and "post to group", **Where is ...?**, guides, **gathering spots** and **reputation**.
+*   **Reputation:** where you stand with each faction, what the quests in your log and the quests you can take bring, and whether that is enough for the next rank; every quest leads you to its giver.
+*   **Story:** journal, **chapters** (every zone stretch with time, quests and levels), **dungeon runs** with time, quests, blue items, deaths and best times, **personal records**, your characters and the **guild race**.
 *   **Zones** and **Where next:** every zone from Questie with the quests you can take now, a level plan, quest chains and dungeons; when moving on pays off and how.
 *   **Route, history, settings and help**, all with search. "Copy as text" works on every page.
 
 ## Finding your way
 
-*   **Where is ...? (`/fqn nearest inn`, `mailbox`, `flight`, `repair`, `bank`, ...):** the arrow to the nearest innkeeper, flight master, mailbox, repair merchant, banker, auction house, class trainer, weapon master, stable master, spirit healer or meeting stone of your faction.
+*   **Where is ...? (`/fqn nearest inn`, `mailbox`, `flight`, `repair`, `food`, `ammo`, ...):** the arrow to the nearest innkeeper, flight master, mailbox, repair merchant, banker, auction house, class trainer, weapon master, stable master, spirit healer or meeting stone of your faction, and to vendors for food, drink, ammunition, reagents, poisons, bags, potions and trade goods.
+*   **Gathering spots:** FQN remembers where you picked herbs and mined ore and shows them as green and orange dots on the world map; the page leads you to your most used spot.
 *   **Guides:** follow the route of your fastest character, or import a simple text guide; every step is clickable.
 *   **World map:** zone badges with the number of fitting quests, a card with the nearest quest giver, FQN pins, numbered stops and a route line. The round FQN compass button holds the legend, the forecast, attunements and "clear markers".
 *   **Learned ways:** FQN remembers the paths you walk and prefers them; a TomTom stand-in for other addons is available (off by default).
@@ -50,7 +54,7 @@ Everything is a page with tiles, sections and clickable rows: a click leads you 
 
 *   **Quest rewards:** the upgrade for your class (only armor and weapons it can use) or the most valuable item gets a border and a small FQN tag.
 *   Old spell ranks, weapon skills and unspent talent points; mail reminder; selling grey items and repairing at merchants (both off by default); a quest window summary; one-key flight.
-*   Short hint cards: quests ready to turn in, turn-ins nearby, bags filling up, leftover quest items, supplies before you leave town, the hearthstone at a good inn, the class trainer. At most one every 90 seconds; right-click mutes a kind. `/fqn active` lists every extra with a switch.
+*   Short hint cards: quests ready to turn in, turn-ins nearby, bags filling up, leftover quest items, items in your bags that start a quest (and "do not sell" at the merchant), failed quests with the way back to the giver, supplies before you leave town (with a button to the nearest vendor), the hearthstone at a good inn, the class trainer. At most one every 90 seconds; right-click mutes a kind. `/fqn active` lists every extra with a switch.
 *   At the level cap: gold per hour, reputation and the next attunement step. A streamer bar (off by default) and a data broker feed for Titan Panel, ElvUI and Bazooka.
 
 ## Marking targets
@@ -84,11 +88,12 @@ Useful commands:
 *   `/fqn` — show or hide the navigator
 *   `/fqn tools` — the main window
 *   `/fqn today` — what matters now
-*   `/fqn nearest inn` — arrow to the nearest innkeeper (also mailbox, flight, repair, bank, ...)
+*   `/fqn nearest inn` — arrow to the nearest innkeeper (also mailbox, flight, repair, bank, food, ammo, ...)
 *   `/fqn pace` — level forecast
 *   `/fqn attune` — attunements, step by step
 *   `/fqn classquests` — class quests
 *   `/fqn guide` — guides
+*   `/fqn gathering` and `/fqn runs` — gathering spots and dungeon runs
 *   `/fqn way 45 60` — a waypoint
 *   `/fqn menu` — all commands, searchable
 *   `/fqn settings` — settings with search
@@ -96,7 +101,7 @@ Useful commands:
 
 ## Questie integration
 
-FQN works with the game's quest log and map data on its own. For spawn locations, quest givers, nearby offers, the zone overview, attunement and class quest pages, "Where is ...?" and follow-up planning, install the **Forever-compatible versions of Questie and QuestieDB**. TomTom is optional.
+FQN works with the game's quest log and map data on its own. For spawn locations, quest givers, nearby offers, the zone overview, attunement and class quest pages, "Where is ...?", vendors, reputation rewards and follow-up planning, install the **Forever-compatible versions of Questie and QuestieDB**. TomTom is optional.
 
 ## How to read the recommendations
 

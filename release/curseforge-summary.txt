@@ -1,1 +1,1 @@
-Quest recommendations with an arrow to quests, givers, attunements and the nearest inn, plus a safety net and Questie integration.
+Quest recommendations with an arrow to quests, givers, attunements, vendors and the nearest inn, plus reputation goals, a safety net and Questie integration.
