@@ -311,3 +311,15 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Voice navigation on: "Quest done" is spoken once when a quest becomes ready.
 - [ ] Progress: "Today" first, every row opens its page. Story: Journal, Chapters (a card after leaving a zone), Records, Characters, Guild race (off by default; nothing sent until switched on).
 - [ ] Hub: ">" goes forward again after "<"; /fqn tools after /reload opens the page you had open last; 8 tabs fit.
+
+## Discovery: start items, failed quests, gathering, runs, gold, vendors, reputation
+
+- [ ] /fqn check features runs every new page (Today, Where is, Class, Dungeons, Chapters, Records, Guild race, Gathering, Runs, Forecast, Attunements ...) without an error.
+- [ ] An item in the bags that starts a quest: one hint; at a merchant: "Do not sell".
+- [ ] A failed escort or timed quest: a card "To the quest giver" sets the arrow to the giver.
+- [ ] Herbs or ore gathered: green/orange dots on the world map (also without a target); Goals > Gathering lists zones, a click leads to the most used spot.
+- [ ] A dungeon run: on leaving a card with time, quests, blue items and deaths; a corpse run does not end the run; Story > Runs with best times.
+- [ ] Today shows "~... per hour at level 11–20" after 10 minutes of play; selling at a merchant does not count.
+- [ ] /fqn nearest food (drink, ammo, reagents, poison, bags, potions, trade goods); the supplies hint in town has "Nearest vendor".
+- [ ] Reputation page: "Quests you can take for reputation" per faction; a click leads to the quest giver.
+- [ ] Safety net escape way: the distance to the safe point is plausible when you crossed into another zone.

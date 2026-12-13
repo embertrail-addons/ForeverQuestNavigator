@@ -193,6 +193,7 @@ Active.ADDED = {
         "safeLevels", "learnPaths", "ghostPath", "breakHint", "mountPlan", "dailyTip", "safetyNet", "carefulMode", "preflight",
         "chapters", "records", "guildRace", "ghostGuide", "deathRecap", "classCheck", "mailHint", "autoSellGrey", "autoRepair",
         "rewardValue", "questSummary", "streamerBar", "brokerFeed", "endgame", "wayCommand", "tomtomBridge"},
+    ["0.11.0"] = {"questStartItems", "failedQuests", "gathering", "dungeonRuns", "goldRate"},
     ["0.9.0"] = {"hintBudget", "questBundles", "returnPlanner", "departureSupplies", "bagForecast", "groupNeed",
         "navigatorWheel", "hoverDetails", "progressRing", "newsTour", "levelPace", "nextStep"},
     ["0.8.0"] = {"learnedWays", "minimapTrail", "routeDanger", "deathSpots", "flashOnAttack", "cityVisit", "bankItems",

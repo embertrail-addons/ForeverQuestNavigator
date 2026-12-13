@@ -101,6 +101,20 @@ function addon.NavigatorComfort.Install(S, F)
                     chip = "+" .. entry.value, chipRole = "success", fraction = top > 0 and entry.value / top or nil}
             end
             if #list == 0 then blocks[#blocks + 1] = {kind = "text", text = L.ReputationNone} end
+            -- Quests you can take now, per faction; a click leads to the quest giver.
+            local open = addon.RepQuests(S.atlasRunner and S.atlasRunner.zones, RepRewards, 4)
+            if #open > 0 then blocks[#blocks + 1] = {kind = "section", text = L.RepOpenTitle, count = #open} end
+            for index, faction in ipairs(open) do
+                if index > 8 then break end
+                blocks[#blocks + 1] = {kind = "text", text = L.RepOpenFaction:format(FactionName(faction.id) or tostring(faction.id), faction.value)}
+                for _, quest in ipairs(faction.quests) do
+                    local giver = F.QuestGiver and F.QuestGiver(quest.id)
+                    blocks[#blocks + 1] = {kind = "row", title = quest.title or L.QuestNumber:format(quest.id),
+                        detail = (giver and giver.name and (giver.name .. " · ") or "") .. (quest.zone or ""), chip = "+" .. quest.value, chipRole = "success",
+                        icon = "Interface\\GossipFrame\\AvailableQuestIcon", tooltip = L.AttuneGoHelp,
+                        run = function() if F.GoToQuest then F.GoToQuest(quest.id) end end}
+                end
+            end
             return {blocks = blocks}
         end)
     end

@@ -55,7 +55,9 @@ function addon.NavigatorCompanion.Install(S, F)
     function F.FindCandidates(kind)
         local source = Source()
         if not (source and source.townsfolk) then return nil end
-        local ok, ids = pcall(source.townsfolk, kind.questie)
+        local ok, ids
+        if kind.vendor then ok, ids = pcall(source.vendors or function() end, kind.vendor)
+        else ok, ids = pcall(source.townsfolk, kind.questie) end
         if not ok or type(ids) ~= "table" then return {} end
         local list, maps = {}, {}
         local function MapOf(area)
@@ -434,6 +436,7 @@ function addon.NavigatorCompanion.Install(S, F)
             Row(F.PreflightLine(), nil, "warning", L.TodayCheck)
             Row(F.AttuneLine and F.AttuneLine(), "attune")
             Row(F.EndgameLine and F.EndgameLine(), "pace")
+            Row(F.GoldLine and F.GoldLine(), "pace")
             local leftovers = F.LeftoverNames and F.LeftoverNames() or {}
             if #leftovers > 0 then Row(L.LeftoverItems:format(table.concat(leftovers, ", ")), nil, "muted") end
             blocks[#blocks + 1] = {kind = "section", text = L.TodayMore}

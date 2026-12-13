@@ -45,10 +45,11 @@ function Hub.Configure(actions, options)
         {key = "goals", label = L.HubGoals, pages = {Definition("attune", L.HubAttune, L.AttuneTitle),
             Definition("classquests", L.HubClassQuests, L.ClassQuestsTitle), Definition("dungeonquests", L.HubDungeons, L.DungeonsTitle),
             Definition("find", L.HubFind, L.FindTitle), Definition("guide", L.HubGuide, L.GuideTitle),
-            Definition("reputation", L.HubReputation, L.ReputationTitle)}},
+            Definition("reputation", L.HubReputation, L.ReputationTitle), Definition("gathering", L.HubGathering, L.GatherTitle)}},
         {key = "story", label = L.HubStory, pages = {Definition("journal", L.HubJournal, L.HubJournal),
             Definition("chapters", L.HubChapters, L.ChaptersTitle), Definition("records", L.HubRecords, L.RecordsTitle),
-            Definition("alts", L.HubAlts, L.AltTitle), Definition("guildrace", L.HubRace, L.RaceTitle)}},
+            Definition("alts", L.HubAlts, L.AltTitle), Definition("dungeonruns", L.HubRuns, L.RunsTitle),
+            Definition("guildrace", L.HubRace, L.RaceTitle)}},
         {key = "history", label = L.HubHistory, pages = {
             Definition("session", L.HubSession, L.SessionTitle), Definition("notices", L.HubNotices, L.NoticesTitle),
             Definition("heat", L.HubHeat, L.HeatTitle), Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},

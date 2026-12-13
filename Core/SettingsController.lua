@@ -55,7 +55,7 @@ function addon.SettingsController.Register(context)
         hintBudget = "general", questBundles = "advice", returnPlanner = "advice", departureSupplies = "hints", bagForecast = "hints",
         groupNeed = "group", navigatorWheel = "window", hoverDetails = "window", progressRing = "way", newsTour = "general", levelPace = "advice", nextStep = "advice", lookahead = "advice", groupMatch = "group", followLeader = "group",
         smartKeyQuests = "way", focusMode = "window",
-        safetyNet = "advice", carefulMode = "advice", preflight = "hints", chapters = "hints", records = "hints", guildRace = "group", ghostGuide = "advice", deathRecap = "advice", classCheck = "advice", mailHint = "advice", autoSellGrey = "advice", autoRepair = "advice", rewardValue = "advice", questSummary = "advice", streamerBar = "window", brokerFeed = "window", endgame = "advice", wayCommand = "way", tomtomBridge = "way",
+        safetyNet = "advice", carefulMode = "advice", preflight = "hints", chapters = "hints", records = "hints", guildRace = "group", questStartItems = "hints", failedQuests = "hints", gathering = "hints", dungeonRuns = "hints", goldRate = "advice", ghostGuide = "advice", deathRecap = "advice", classCheck = "advice", mailHint = "advice", autoSellGrey = "advice", autoRepair = "advice", rewardValue = "advice", questSummary = "advice", streamerBar = "window", brokerFeed = "window", endgame = "advice", wayCommand = "way", tomtomBridge = "way",
         splits = "advice", levelCard = "advice", levelPhoto = "advice", safeLevels = "advice", learnPaths = "way", ghostPath = "way", breakHint = "advice", mountPlan = "advice", dailyTip = "advice",
     }
     addon.SettingsController.CATEGORY = CATEGORY
@@ -397,6 +397,11 @@ function addon.SettingsController.Register(context)
         {"chapters", "FOREVERQUESTNAVIGATOR_CHAPTERS", "ChaptersSetting", "ChaptersSettingHelp", true},
         {"records", "FOREVERQUESTNAVIGATOR_RECORDS", "RecordsSetting", "RecordsSettingHelp", true},
         {"guildRace", "FOREVERQUESTNAVIGATOR_GUILD_RACE", "GuildRaceSetting", "GuildRaceSettingHelp", false},
+        {"questStartItems", "FOREVERQUESTNAVIGATOR_QUEST_START_ITEMS", "StartItemsSetting", "StartItemsSettingHelp", true},
+        {"failedQuests", "FOREVERQUESTNAVIGATOR_FAILED_QUESTS", "FailedQuestsSetting", "FailedQuestsSettingHelp", true},
+        {"gathering", "FOREVERQUESTNAVIGATOR_GATHERING", "GatheringSetting", "GatheringSettingHelp", true},
+        {"dungeonRuns", "FOREVERQUESTNAVIGATOR_DUNGEON_RUNS", "DungeonRunsSetting", "DungeonRunsSettingHelp", true},
+        {"goldRate", "FOREVERQUESTNAVIGATOR_GOLD_RATE", "GoldRateSetting", "GoldRateSettingHelp", true},
         {"ghostGuide", "FOREVERQUESTNAVIGATOR_GHOST_GUIDE", "GhostGuide", "GhostGuideHelp", true},
         {"deathRecap", "FOREVERQUESTNAVIGATOR_DEATH_RECAP", "DeathRecap", "DeathRecapHelp", true},
         {"classCheck", "FOREVERQUESTNAVIGATOR_CLASS_CHECK", "ClassCheck", "ClassCheckHelp", true},

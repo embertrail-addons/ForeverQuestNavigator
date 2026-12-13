@@ -21,6 +21,15 @@ local Find = {TYPES = {
     {key = "stable", questie = "Stable Master", words = {"stable", "stall", "stallmeister"}},
     {key = "spirit", questie = "Spirit Healer", words = {"spirit", "geistheiler", "engel"}},
     {key = "stone", questie = "Meeting Stones", object = true, words = {"stone", "meeting", "versammlungsstein", "stein"}},
+    -- Vendors from Questie's vendor lists (already for your faction and level).
+    {key = "food", vendor = "Food", words = {"food", "essen", "nahrung"}},
+    {key = "drink", vendor = "Drink", words = {"drink", "water", "trinken", "wasser", "getränke"}},
+    {key = "ammo", vendor = "Ammo", words = {"ammo", "arrows", "bullets", "munition", "pfeile", "kugeln"}},
+    {key = "reagents", vendor = "Reagents", words = {"reagents", "reagent", "reagenzien"}},
+    {key = "poisons", vendor = "Poisons", words = {"poisons", "poison", "gifte", "gift"}},
+    {key = "bags", vendor = "Bags", words = {"bags", "bag", "taschen", "tasche"}},
+    {key = "potions", vendor = "Potions", words = {"potions", "potion", "tränke", "trank"}},
+    {key = "tradegoods", vendor = "Trade Goods", words = {"tradegoods", "trade", "handwerkswaren", "handwerk"}},
 }}
 addon.Find = Find
 

@@ -7,7 +7,7 @@ function Canvas.New(map, api, create)
     if not (map and map.GetCanvas and map.GetMapID and map.IsShown) then return end
     local canvas = map:GetCanvas()
     if not canvas or not canvas.GetWidth or not canvas.GetHeight then return end
-    local self = {map = map, api = api, pins = {}, lines = {}, dashes = {}, ghost = {}, clocks = {}, revision = 0, count = 0, lineCount = 0}
+    local self = {map = map, api = api, pins = {}, lines = {}, dashes = {}, ghost = {}, gather = {}, clocks = {}, revision = 0, count = 0, lineCount = 0}
     self.watcher = create("Frame", nil, map)
     self.watcher:Hide()
     local function Remove()
@@ -121,8 +121,37 @@ function Canvas.New(map, api, create)
         end
         self.ghostCount = count
     end
+    -- Gathering spots of this map (Canvas.GatherSpots(mapID) -> {{x, y, kind, n}}): small dots,
+    -- green for herbs, orange for ore; drawn also when there is no target.
+    function self:DrawGather()
+        for _, dot in ipairs(self.gather) do dot:Hide() end
+        self.gatherCount = 0
+        local spots = Canvas.GatherSpots and self.map:IsShown() and Canvas.GatherSpots(self.map:GetMapID())
+        if not (spots and canvas.CreateTexture) then return end
+        local width, height = canvas:GetWidth(), canvas:GetHeight()
+        local canvasScale = canvas.GetEffectiveScale and canvas:GetEffectiveScale() or 1
+        local uiScale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+        local scale = uiScale / canvasScale
+        if not (width > 0 and height > 0 and scale > 0 and scale < math.huge) then return end
+        for index, spot in ipairs(spots) do
+            if index > 400 then break end
+            local dot = self.gather[index] or canvas:CreateTexture(nil, "OVERLAY")
+            self.gather[index] = dot
+            if dot.SetTexture then dot:SetTexture("Interface\\Buttons\\WHITE8X8") end
+            if dot.SetVertexColor then
+                if spot.kind == "herb" then dot:SetVertexColor(.35, .95, .35, .8) else dot:SetVertexColor(1, .6, .2, .8) end
+            end
+            local size = (spot.n >= 3 and 7 or 5) * scale
+            dot:SetSize(size, size)
+            dot:ClearAllPoints()
+            dot:SetPoint("CENTER", canvas, "TOPLEFT", width * spot.x, -height * spot.y)
+            dot:Show()
+            self.gatherCount = index
+        end
+    end
     function self:Refresh()
         local started = addon.Performance:Begin()
+        self:DrawGather()
         self.refreshing = true
         for _, line in ipairs(self.ghost) do line:Hide() end
         for _, pin in ipairs(self.pins) do pin:Hide() end
@@ -231,7 +260,7 @@ function Canvas.New(map, api, create)
     function self:Set(target, remove, route)
         self.target, self.remove, self.route = target, remove, target and route or nil
         self.revision = self.revision + 1
-        self:Refresh() self.watcher:SetShown(target ~= nil)
+        self:Refresh() self.watcher:SetShown(target ~= nil or Canvas.GatherSpots ~= nil)
     end
     function self:Describe()
         local visible = 0

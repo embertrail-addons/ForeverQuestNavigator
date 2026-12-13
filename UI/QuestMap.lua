@@ -160,7 +160,8 @@ function addon.ShowQuestMapMarker(target, removeMarker, route)
     if addon.UpdateMapLegend then addon.UpdateMapLegend(WorldMapFrame, target) end
     pending = nil
     if pendingWatch then pendingWatch:Hide() end
-    if not canvasMarkers and target then canvasMarkers = addon.CanvasMarkers.New(WorldMapFrame, C_Map, CreateFrame) end
+    -- Also without a target when there are gathering spots to draw.
+    if not canvasMarkers and (target or addon.CanvasMarkers.GatherSpots) then canvasMarkers = addon.CanvasMarkers.New(WorldMapFrame, C_Map, CreateFrame) end
     if canvasMarkers then
         if provider then provider.target, provider.route = nil, nil provider:RemoveAllData() end
         status.backend = "canvas overlay"

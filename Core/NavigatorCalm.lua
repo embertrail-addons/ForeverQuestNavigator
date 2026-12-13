@@ -98,8 +98,13 @@ function addon.NavigatorCalm.Install(S, F)
         if S.settings.departureSupplies ~= false and not state.told.supplies and FarAway(active) then
             state.told.supplies = true
             local counts, needs = F.DepartureCounts()
-            local text = addon.Comfort.Supplies(counts, needs, {food = 10, drink = 10, ammo = 400}, L.DepartureSupplies)
-            if text then addon.Hint("departureSupplies", text, "warning") end
+            local limits = {food = 10, drink = 10, ammo = 400}
+            local text = addon.Comfort.Supplies(counts, needs, limits, L.DepartureSupplies)
+            -- With a known vendor kind: a button that sets the arrow to the nearest vendor.
+            local vendor = text and addon.SupplyVendor(counts, needs, limits)
+            if text and vendor and F.FindPlace and addon.Ask then
+                addon.Ask("departureSupplies", L.SuppliesAskTitle, text, L.SuppliesAskButton, function() F.FindPlace(vendor) end)
+            elseif text then addon.Hint("departureSupplies", text, "warning") end
         end
         local character = Character()
         local rate = character and character.bagRate
@@ -127,6 +132,7 @@ function addon.NavigatorCalm.Install(S, F)
         if F.JourneyTick then F.JourneyTick() end
         if F.ToolkitTick then F.ToolkitTick() end
         if F.CompanionTick then F.CompanionTick() end
+        if F.DiscoveryTick then F.DiscoveryTick() end
         if S.tracker and S.tracker.SetRing then
             -- Only while a quest is under way: nothing at the start, nothing once it is ready
             -- (the quest mark already says so).
@@ -237,7 +243,13 @@ function addon.NavigatorCalm.Install(S, F)
             AddLine = function() end, Show = function() end}
         for _, page in ipairs({{"timeline", F.ShowTimeline}, {"cockpit", F.ShowCockpit}, {"heatmap", F.ShowHeat},
             {"whatif", F.ShowWhatIf}, {"journal", F.ShowJournal}, {"city", F.ShowCityVisit}, {"altroute", F.ShowAltRoute},
-            {"challenge", F.ShowChallenge}, {"active", F.ShowActive}}) do
+            {"challenge", F.ShowChallenge}, {"active", F.ShowActive},
+            -- 0.10.0: report pages and the companion pages.
+            {"pace", F.ShowPace}, {"tonight", F.ShowTonight}, {"splits", F.ShowSplits}, {"trend", F.ShowTrend}, {"week", F.ShowWeek},
+            {"attune", F.ShowAttunements}, {"reputation", F.ShowReputation}, {"alts", F.ShowCharacters},
+            {"today", F.ShowToday}, {"find", F.ShowFind}, {"classquests", F.ShowClassQuests}, {"dungeonquests", F.ShowDungeonQuests},
+            {"chapters", F.ShowChapters}, {"records", F.ShowRecords}, {"guildrace", F.ShowGuildRace}, {"gathering", F.ShowGathering},
+            {"dungeonruns", F.ShowDungeonRuns}}) do
             if page[2] then Step("page:" .. page[1], Quiet(page[2])) end
         end
         Step("stage", function() F.StageUpdate(active, {}) end)
@@ -253,6 +265,12 @@ function addon.NavigatorCalm.Install(S, F)
         Step("groupneed", function() if active then F.GroupNeedLine(active.id) end end)
         Step("ring", function() if S.tracker.SetRing then S.tracker:SetRing(.5) end end)
         Step("tour", function() local frame = F.ShowTour() if frame then frame:Hide() end end)
+        Step("toolkit:status", function() if F.ToolkitStatus then F.ToolkitStatus() end end)
+        Step("companion:status", function() if F.CompanionStatus then F.CompanionStatus() end end)
+        Step("preflight", function() if F.PreflightLine then F.PreflightLine() end end)
+        Step("attune:line", function() if F.AttuneLine then F.AttuneLine() end end)
+        Step("endgame:line", function() if F.EndgameLine then F.EndgameLine() end end)
+        Step("gold:line", function() if F.GoldLine then F.GoldLine() end end)
         local results = addon.UISelfTest.Run(steps)
         if hub and hub.root then hub.root:SetAlpha(1) if not wasShown then hub.root:Hide() end end
         local text = addon.UISelfTest.Describe(results)

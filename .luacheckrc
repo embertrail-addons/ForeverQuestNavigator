@@ -33,6 +33,8 @@ read_globals = {
     "GetWeaponEnchantInfo",
     "UnitIsAFK",
     "UnitClassification",
+    "GetLootSlotInfo",
+    "GetLootSlotLink",
     "IsAddOnLoaded",
     "UnitCreatureType",
     "GetActionInfo",

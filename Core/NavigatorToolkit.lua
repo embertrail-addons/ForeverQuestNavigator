@@ -38,7 +38,8 @@ function addon.NavigatorToolkit.Install(S, F)
     local function Distance(a, b)
         local metric = a and b and addon.QuestLocation.GetDistanceMetric(C_Map, a)
         if not metric then return nil end
-        return metric({mapID = a.mapID, x = a.x, y = a.y}, {mapID = a.mapID, x = b.x, y = b.y})
+        -- Each point on its own map (world coordinates); nil across continents.
+        return metric({mapID = a.mapID, x = a.x, y = a.y}, {mapID = b.mapID or a.mapID, x = b.x, y = b.y})
     end
     local function Done(id)
         local check = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted or IsQuestFlaggedCompleted

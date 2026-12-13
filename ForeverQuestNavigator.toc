@@ -107,6 +107,7 @@ Core\Lookahead.lua
 Core\Journey.lua
 Core\Toolkit.lua
 Core\Companion.lua
+Core\Discovery.lua
 Core\Milestones.lua
 Core\Integrations.lua
 Core\DemoData.lua
@@ -213,4 +214,5 @@ Core\NavigatorLookahead.lua
 Core\NavigatorJourney.lua
 Core\NavigatorToolkit.lua
 Core\NavigatorCompanion.lua
+Core\NavigatorDiscovery.lua
 Core\Bootstrap.lua

@@ -47,6 +47,12 @@ function Atlas.QuestieSource(questAPI)
                 return db and type(db.townsfolk) == "table" and db.townsfolk[key] or nil
             end,
             item = function(id, name) return questDB.QueryItemSingle and questDB.QueryItemSingle(id, name) end,
+            -- Questie's vendor lists ("Food", "Drink", "Ammo", "Reagents", ...): NPC ids for your faction and level.
+            vendors = function(key)
+                local db = type(Questie) == "table" and Questie.db and Questie.db.char
+                local list = db and type(db.vendorList) == "table" and db.vendorList[key]
+                return type(list) == "table" and list or nil
+            end,
             -- Area ID of a zone by Questie's fixed English key (ZoneDB.zoneIDs.TANARIS = 440).
             zoneKey = function(key)
                 local ids = zoneDB and zoneDB.zoneIDs
