@@ -69,11 +69,11 @@ return function(test, equal, near, mockUI, loadAddon)
         equal(ui.NewsTour.Due({introSeen = true}), true) equal(ui.NewsTour.Due({introSeen = true, newsTour = false}), false)
         equal(ui.NewsTour.Due({}), false) equal(ui.NewsTour.Due({introSeen = true, tourVersion = ui.NewsTour.VERSION}), false)
 
-        local catalog = {{key = "hintBudget", name = "Calm", kind = "boolean"}, {key = "journal", name = "Journal", kind = "boolean"},
+        local catalog = {{key = "safetyNet", name = "Calm", kind = "boolean"}, {key = "journal", name = "Journal", kind = "boolean"},
             {key = "zenMode", name = "Zen", kind = "boolean"}, {key = "language", name = "Language", kind = "string"},
             {key = "toastNotices", name = "Toasts", kind = "boolean"}}
-        local list = ui.ActiveList.List(catalog, {hintBudget = true, journal = true, zenMode = false, toastNotices = true, language = "auto"})
-        equal(#list.fresh, 1) equal(list.fresh[1].key, "hintBudget") equal(#list.on, 1) equal(list.on[1].key, "journal")
+        local list = ui.ActiveList.List(catalog, {safetyNet = true, journal = true, zenMode = false, toastNotices = true, language = "auto"})
+        equal(#list.fresh, 1) equal(list.fresh[1].key, "safetyNet") equal(#list.on, 1) equal(list.on[1].key, "journal")
 
         local text, slow = ui.PerfCheck.Describe({{name = "plan", mean = 9, worst = 12, budget = 8}, {name = "stage", mean = .5, worst = -1, budget = 2},
             {name = "calm", mean = .2, worst = .3, budget = 2}}, 2048)
@@ -215,12 +215,12 @@ return function(test, equal, near, mockUI, loadAddon)
         -- What is on: switch off from the page, it shows up below and comes back.
         local values = {}
         local function Control(key) return {SetValue = function(_, value) values[key] = value S.settings[key] = value end} end
-        ui.SettingsController.catalog = {{key = "hintBudget", name = "Calm hints", kind = "boolean", control = Control("hintBudget")},
+        ui.SettingsController.catalog = {{key = "safetyNet", name = "Safety net", kind = "boolean", control = Control("safetyNet")},
             {key = "journal", name = "Journal", kind = "boolean", control = Control("journal")}}
         ui.SettingsController.settings = S.settings
-        S.settings.hintBudget, S.settings.journal = true, true
+        S.settings.safetyNet, S.settings.journal = true, true
         local data = F.ActiveData()
-        equal(data.fresh[1].key, "hintBudget") equal(data.on[1].key, "journal")
+        equal(data.fresh[1].key, "safetyNet") equal(data.on[1].key, "journal")
         local actionsUsed = {}
         ui.UI.ToolHub.Show = function(frame, key) actionsUsed.page = key end
         local page = F.ShowActive()
@@ -235,9 +235,11 @@ return function(test, equal, near, mockUI, loadAddon)
         -- News tour: try, turn off, done marks the version.
         S.settings.introSeen = true
         local tour = F.ShowTour()
-        equal(tour.index, 1) equal(tour.heading2.text, ui.L.Tour_budgetTitle)
-        tour.off:Click() equal(values.hintBudget, false) equal(tour.index, 2)
-        for _ = 1, #ui.NewsTour.CARDS - 2 do tour.nextCard:Click() end
+        equal(tour.index, 1) equal(tour.heading2.text, ui.L.Tour_pagesTitle)
+        tour.nextCard:Click() tour.nextCard:Click()
+        equal(tour.index, 3) equal(tour.heading2.text, ui.L.Tour_safetyTitle)
+        tour.off:Click() equal(values.safetyNet, false) equal(tour.index, 4)
+        for _ = 1, #ui.NewsTour.CARDS - 4 do tour.nextCard:Click() end
         equal(tour.nextCard.text or tour.nextCard:GetText(), ui.L.TourDone)
         tour.nextCard:Click()
         equal(tour:IsShown(), false) equal(S.settings.tourVersion, ui.NewsTour.VERSION)

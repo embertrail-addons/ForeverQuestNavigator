@@ -209,7 +209,8 @@ function addon.NavigatorCalm.Install(S, F)
     -- News tour on the first start of the version.
     local tourActions = {
         try = function(card)
-            if card.page == "active" then F.ShowActive() end
+            if card.page == "active" then F.ShowActive()
+            elseif card.page and addon.UI.ToolHub and addon.UI.ToolHub.Open then addon.UI.ToolHub.Open(card.page) end
             if card.setting then local entry = addon.SettingEntry(card.setting) if entry and entry.control then entry.control:SetValue(true) end end
         end,
         off = function(card) if card.setting then addon.MuteHint(card.setting) end end,

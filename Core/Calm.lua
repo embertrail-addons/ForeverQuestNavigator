@@ -169,13 +169,13 @@ end
 
 ---------------------------------------------------------------------------------------------
 -- News tour: a few cards on the first start of a version, each with "Try it" and "Turn off".
-local Tour = {VERSION = "0.9.0", CARDS = {
-    {key = "budget", setting = "hintBudget", page = "active"},
-    {key = "bundles", setting = "questBundles"},
-    {key = "return", setting = "returnPlanner"},
-    {key = "ring", setting = "progressRing"},
-    {key = "pace", setting = "levelPace"},
-    {key = "next", setting = "nextStep"},
+local Tour = {VERSION = "0.10.0", CARDS = {
+    {key = "pages", page = "today"},
+    {key = "nearest", page = "find"},
+    {key = "safety", setting = "safetyNet"},
+    {key = "reward", setting = "rewardValue"},
+    {key = "guide", setting = "ghostGuide", page = "guide"},
+    {key = "story", setting = "chapters", page = "chapters"},
 }}
 addon.NewsTour = Tour
 -- Only after the introduction (which comes first for new players) and once per version.
@@ -189,6 +189,10 @@ local Active = {}
 addon.ActiveList = Active
 -- Settings added per version (the newest are marked "New").
 Active.ADDED = {
+    ["0.10.0"] = {"lookahead", "groupMatch", "followLeader", "smartKeyQuests", "focusMode", "splits", "levelCard", "levelPhoto",
+        "safeLevels", "learnPaths", "ghostPath", "breakHint", "mountPlan", "dailyTip", "safetyNet", "carefulMode", "preflight",
+        "chapters", "records", "guildRace", "ghostGuide", "deathRecap", "classCheck", "mailHint", "autoSellGrey", "autoRepair",
+        "rewardValue", "questSummary", "streamerBar", "brokerFeed", "endgame", "wayCommand", "tomtomBridge"},
     ["0.9.0"] = {"hintBudget", "questBundles", "returnPlanner", "departureSupplies", "bagForecast", "groupNeed",
         "navigatorWheel", "hoverDetails", "progressRing", "newsTour", "levelPace", "nextStep"},
     ["0.8.0"] = {"learnedWays", "minimapTrail", "routeDanger", "deathSpots", "flashOnAttack", "cityVisit", "bankItems",
