@@ -515,6 +515,16 @@ function addon.NavigatorRender.Install(S, F, shown)
             and SameNearbyStops(shown.nearbyStops, nearbyStops) and SameApproachStops(shown.approachStops, approachStops) then
             return
         end
+        -- Only numbers moved (distances while walking or working a camp): rebuild the tracker at
+        -- most every 3 s. The arrow and the navigator distance update on their own every frame.
+        local signature = addon.TrackerPresentation.Signature({quest = quest, objectives = text, routeNote = routeNote,
+            routeDetails = routeDetails, reason = reason, rewardDetails = rewardDetails, noteRevision = S.insights.noteRevision or 0,
+            hasMap = hasMap, alternatives = alternatives, alternativeRoutes = alternativeRoutes, zones = zones, rewards = rewards,
+            nearbyStops = nearbyStops, approachStops = approachStops, preview = preview, area = area, targets = targets})
+        local now = F.SessionTime()
+        if S.shownQuests and S.shownQuests[1] == quest and shown.signature == signature
+            and shown.renderedAt and now - shown.renderedAt < 3 and now >= shown.renderedAt then return end
+        shown.signature, shown.renderedAt = signature, now
 
         shown.objectives = text
         shown.reason = reason
@@ -530,7 +540,9 @@ function addon.NavigatorRender.Install(S, F, shown)
         shown.nearbyStops = nearbyStops
         shown.approachStops = approachStops
         shown.rewards = rewards
+        local started = addon.Performance:Begin()
         S.tracker:RenderSnapshot(S.navigationSnapshot, S.skippedQuestIDs)
+        addon.Performance:Finish("render:tracker", started)
     end
 
     F.RenderQuestList = RenderQuestList

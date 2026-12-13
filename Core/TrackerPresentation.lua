@@ -130,6 +130,38 @@ function Presentation.SameTargets(a, b)
     end
     return true
 end
+-- The view without its changing numbers (distances, minutes, XP): when only numbers moved the
+-- tracker can wait a moment before it rebuilds. Objective progress and XP stay exact.
+local function Shape(text) return type(text) == "string" and (text:gsub("[%d%.,]+", "#")) or tostring(text) end
+function Presentation.Signature(view)
+    local parts = {view.quest and view.quest.id or 0, tostring(view.quest and view.quest.readyToTurnIn), Shape(view.objectives),
+        Shape(view.routeNote), Shape(view.routeDetails), Shape(view.reason), tostring(view.rewardDetails), tostring(view.noteRevision),
+        tostring(view.hasMap)}
+    local function Add(value) parts[#parts + 1] = value end
+    for index, quest in ipairs(view.alternatives or {}) do
+        Add(quest.id) Add(Shape(view.alternativeRoutes and view.alternativeRoutes[index]))
+    end
+    for index = 1, #(view.alternatives or {}) + 1 do
+        Add(tostring(view.zones and view.zones[index])) Add(tostring(view.rewards and view.rewards[index]))
+    end
+    Add("n") for _, stop in ipairs(view.nearbyStops or {}) do Add(stop.quest and stop.quest.id or 0) end
+    Add("a") for _, stop in ipairs(view.approachStops or {}) do Add(stop.quest and stop.quest.id or 0) end
+    Add("p") for _, stop in ipairs(view.preview or {}) do Add((stop.quest and stop.quest.id or 0) .. (stop.action or "")) end
+    local area = view.area
+    if area then
+        Add("z" .. tostring(area.zoneID) .. ":" .. tostring(area.objectives) .. ":" .. tostring(area.turnIns))
+        for _, entry in ipairs(area.entries or {}) do Add(entry.quest and entry.quest.id or 0) end
+    end
+    local targets = view.targets
+    if targets then
+        Add("t" .. tostring(targets.index) .. tostring(targets.locked) .. tostring(targets.avoidedCount))
+        for _, goal in ipairs(targets) do
+            Add(table.concat({tostring(goal.index), tostring(goal.text), tostring(goal.finished), tostring(goal.numFulfilled),
+                tostring(goal.selectable), tostring(goal.avoided), tostring(goal.kind), tostring(goal.sharedText)}, ";"))
+        end
+    end
+    return table.concat(parts, "|")
+end
 function Presentation.Route(quest, route)
     local L = addon.L
     local first = quest.readyToTurnIn and L.TurnIn or L.FinishAndTurnIn

@@ -107,6 +107,23 @@ return function(test, equal, near, mockUI, loadAddon)
         ui.CanvasMarkers.GatherSpots = nil
     end)
 
+    test("Tracker rebuild: distances alone wait, progress, XP and a new quest do not", function()
+        local ui = Load()
+        local quest, other = {id = 1}, {id = 2}
+        local function View(yards, done, xp, alternative)
+            return {quest = quest, reason = ("Camp %d yd · %d min"):format(yards, yards / 50), routeDetails = ("%d yd"):format(yards),
+                rewards = {xp}, alternatives = {alternative}, alternativeRoutes = {("%d yd"):format(yards * 2)},
+                area = {zoneID = 5, objectives = 2, turnIns = 0, entries = {{quest = quest, yards = yards}}},
+                targets = {index = 1, {index = 1, text = ("Owlbeast slain: %d/20"):format(done), numFulfilled = done, yards = yards}}}
+        end
+        local Signature = ui.TrackerPresentation.Signature
+        local base = Signature(View(120, 18, "~175 XP", other))
+        equal(Signature(View(80, 18, "~175 XP", other)), base)
+        assert(Signature(View(120, 19, "~175 XP", other)) ~= base, "progress counts")
+        assert(Signature(View(120, 18, "~190 XP", other)) ~= base, "XP counts")
+        assert(Signature(View(120, 18, "~175 XP", {id = 3})) ~= base, "another quest counts")
+    end)
+
     test("Navigator on arrival: the ring stays, no gap on the left without it, four status lines", function()
         local ui = Load()
         local navigation = ui.CreateNavigationDisplay({opacityPercent = 80})
