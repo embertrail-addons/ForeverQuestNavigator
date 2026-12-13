@@ -71,7 +71,8 @@ function addon.NavigatorWays.Install(S, F)
     -- Text to speak (or a tone when the client cannot speak).
     local function Speak(cue)
         local parts = {}
-        if cue.arrived then parts[1] = L.VoiceArrived
+        if cue.text then parts[1] = cue.text
+        elseif cue.arrived then parts[1] = L.VoiceArrived
         else
             if type(cue.yards) == "number" and cue.yards >= 30 then parts[#parts + 1] = L.VoiceYards:format(math.floor(cue.yards / 10 + .5) * 10) end
             if cue.turn then parts[#parts + 1] = L["VoiceTurn_" .. cue.turn] end
@@ -100,6 +101,9 @@ function addon.NavigatorWays.Install(S, F)
         end
         return text
     end
+
+    -- Any short sentence through the same voice (e.g. "Quest done" from NavigatorCompanion).
+    function F.SpeakText(text) return Speak({text = text}) end
 
     -- Called by NavigatorMotion with the direction the arrow would show. Returns the
     -- direction to show (your own way when it is clearly better) and extra status text.
@@ -158,6 +162,11 @@ function addon.NavigatorWays.Install(S, F)
                 state.told[spot] = now
                 addon.Notice(L.DeathSpotNear:format(spot.n), "warning")
             end
+        end
+        -- The target itself lies where you died before.
+        if settings.deathSpots ~= false and target and not arrived then
+            local spot = addon.Danger.Near(Deaths(), target, 1)
+            if spot then lines[#lines + 1] = L.DeathSpotTarget:format(spot.n) end
         end
         -- A zone far above your level on the way to the target.
         if settings.routeDanger ~= false and target and outdoors and not arrived and not working then

@@ -32,6 +32,7 @@ read_globals = {
     "QuestLog_Update",
     "GetWeaponEnchantInfo",
     "UnitIsAFK",
+    "UnitClassification",
     "IsAddOnLoaded",
     "UnitCreatureType",
     "GetActionInfo",

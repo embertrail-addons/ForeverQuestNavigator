@@ -104,10 +104,36 @@ Compare.WEIGHTS = {
 }
 -- Best reward choice for the class: choices = {{index, itemID, name}}. Returns {index, name,
 -- score, deltas} for the choice that beats the equipped item most, or nil when none does.
-function Compare.Pick(choices, api, class)
+-- Can the class wear or use it? classID/subclassID from GetItemInfo (armor 4, weapon 2).
+-- Mail and plate come at level 40 for hunters/shamans and warriors/paladins.
+local HEAVY = {WARRIOR = true, PALADIN = true}
+local NO_LEATHER = {PRIEST = true, MAGE = true, WARLOCK = true}
+local SHIELD = {WARRIOR = true, PALADIN = true, SHAMAN = true}
+local RANGED = {WARRIOR = true, HUNTER = true, ROGUE = true}
+local WAND = {PRIEST = true, MAGE = true, WARLOCK = true}
+function Compare.CanUse(classID, subclassID, class, level)
+    if not (Number(classID) and Number(subclassID) and class) then return true end
+    level = Number(level) and level or 60
+    if classID == 4 then
+        if subclassID == 2 then return not NO_LEATHER[class] end
+        if subclassID == 3 then return HEAVY[class] == true or ((class == "HUNTER" or class == "SHAMAN") and level >= 40) end
+        if subclassID == 4 then return HEAVY[class] == true and level >= 40 end
+        if subclassID == 6 then return SHIELD[class] == true end
+        return true
+    end
+    if classID == 2 then
+        if subclassID == 2 or subclassID == 3 or subclassID == 18 or subclassID == 16 then return RANGED[class] == true end
+        if subclassID == 19 then return WAND[class] == true end
+    end
+    return true
+end
+function Compare.Pick(choices, api, class, level)
     local weights, best = Compare.WEIGHTS[class] or {}, nil
     for _, item in ipairs(choices or {}) do
-        for _, comparison in ipairs((Compare.Read(item, api))) do
+        local info = item.itemID and type(api.info) == "function" and {pcall(api.info, item.itemID)} or {}
+        -- {pcall(GetItemInfo)}: [1] = ok, so classID is [13] and subclassID [14].
+        local usable = not info[1] or Compare.CanUse(info[13], info[14], class, level)
+        for _, comparison in ipairs(usable and (Compare.Read(item, api)) or {}) do
             local score = 0
             for _, delta in ipairs(comparison.deltas) do
                 score = score + delta.value * (delta.key == "RESISTANCE0_NAME" and .02 or weights[delta.key] or .1)

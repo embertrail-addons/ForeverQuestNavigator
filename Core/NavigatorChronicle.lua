@@ -31,7 +31,8 @@ function addon.NavigatorChronicle.Install(S, F)
     local function Me()
         local name = UnitName and UnitName("player") or "?"
         local realm = GetRealmName and GetRealmName() or ""
-        local _, class = UnitClass and UnitClass("player")
+        local class
+        if UnitClass then class = select(2, UnitClass("player")) end
         return {key = name .. "-" .. realm, name = name, class = class, faction = UnitFactionGroup and UnitFactionGroup("player")}
     end
     local function Record()

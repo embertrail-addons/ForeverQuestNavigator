@@ -247,12 +247,13 @@ function addon.NavigatorToolkit.Install(S, F)
         local inCombat = InCombatLockdown and InCombatLockdown() == true
         local health = Health("player")
         local attackers = Attackers()
-        local kind = addon.SafetyNet.Check({health = health, attackers = attackers, inCombat = inCombat})
+        local careful = S.settings.carefulMode == true
+        local kind = addon.SafetyNet.Check({health = health, attackers = attackers, inCombat = inCombat, careful = careful})
         if kind == "escape" then
             local here = PlayerPoint()
             local point, yards
             if here then point, yards = addon.SafetyNet.SafePoint(state.trail, here, Distance) end
-            if point and health <= addon.SafetyNet.CRITICAL and not state.fled then
+            if point and health <= addon.SafetyNet.Limits(careful).CRITICAL and not state.fled then
                 state.fled = true
                 SetDetour(point, L.EscapeName)
             end
@@ -410,17 +411,45 @@ function addon.NavigatorToolkit.Install(S, F)
 
     ---------------------------------------------------------------------------------------
     -- Rewards: glow on the pick; without an upgrade the most valuable choice.
-    function F.RewardGlow(index)
-        local button = index and (_G["QuestInfoRewardsFrameQuestInfoItem" .. index] or _G["QuestInfoItem" .. index])
+    -- The chosen reward: a gold item border around its icon and a faint shine on its name,
+    -- like Blizzard's own highlight (the old full-size glow looked shifted).
+    function F.RewardGlow(index, kind)
+        if state.rewardGlow then state.rewardGlow:Hide() end
+        local name = index and ((_G["QuestInfoRewardsFrameQuestInfoItem" .. index] and "QuestInfoRewardsFrameQuestInfoItem" .. index)
+            or (_G["QuestInfoItem" .. index] and "QuestInfoItem" .. index))
+        local button = name and _G[name]
         if not (button and CreateFrame) then return end
+        local icon = button.Icon or _G[name .. "IconTexture"] or button
         local glow = state.rewardGlow or CreateFrame("Frame", nil, button)
         state.rewardGlow = glow
         glow:SetParent(button) glow:ClearAllPoints() glow:SetAllPoints(button)
-        if not glow.texture then
-            glow.texture = glow:CreateTexture(nil, "OVERLAY")
-            glow.texture:SetAllPoints() glow.texture:SetTexture("Interface\\Buttons\\CheckButtonGlow")
-            if glow.texture.SetBlendMode then glow.texture:SetBlendMode("ADD") end
+        if glow.SetFrameLevel and button.GetFrameLevel then glow:SetFrameLevel(button:GetFrameLevel() + 2) end
+        if not glow.border then
+            glow.border = glow:CreateTexture(nil, "OVERLAY")
+            glow.border:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+            if glow.border.SetBlendMode then glow.border:SetBlendMode("ADD") end
+            glow.shine = glow:CreateTexture(nil, "ARTWORK")
+            glow.shine:SetTexture("Interface\\Buttons\\WHITE8X8")
+            if glow.shine.SetBlendMode then glow.shine:SetBlendMode("ADD") end
+            glow.tag = glow:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         end
+        local size = (icon.GetWidth and icon:GetWidth() or 37)
+        size = (size and size > 0 and size or 37) * 1.85
+        glow.border:ClearAllPoints() glow.border:SetSize(size, size) glow.border:SetPoint("CENTER", icon, "CENTER", 0, 0)
+        local nameFrame = _G[name .. "NameFrame"] or button.NameFrame
+        glow.shine:ClearAllPoints()
+        if nameFrame then glow.shine:SetPoint("TOPLEFT", nameFrame, "TOPLEFT", 12, -8) glow.shine:SetPoint("BOTTOMRIGHT", nameFrame, "BOTTOMRIGHT", -12, 8)
+        else glow.shine:SetPoint("TOPLEFT", icon, "TOPRIGHT", 4, 0) glow.shine:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 2) end
+        local upgrade = kind ~= "value"
+        if glow.border.SetVertexColor then
+            if upgrade then glow.border:SetVertexColor(.3, 1, .3, .9) else glow.border:SetVertexColor(1, .82, .1, .9) end
+        end
+        if glow.shine.SetVertexColor then
+            if upgrade then glow.shine:SetVertexColor(.3, 1, .3, .12) else glow.shine:SetVertexColor(1, .82, .1, .12) end
+        end
+        -- A tiny caption over the icon: "FQN" plus why.
+        glow.tag:ClearAllPoints() glow.tag:SetPoint("BOTTOMLEFT", icon, "TOPLEFT", 0, 1)
+        glow.tag:SetText(upgrade and L.RewardTagUpgrade or L.RewardTagValue)
         glow:Show()
     end
     function F.RewardValueHint(choices)
@@ -437,7 +466,7 @@ function addon.NavigatorToolkit.Install(S, F)
         end
         local best, value = addon.Vendor.BestValue(list)
         if not best then return nil end
-        F.RewardGlow(best.index)
+        F.RewardGlow(best.index, "value")
         addon.Hint("rewardValue", L.RewardValuePick:format(best.name or "?", Money(value), best.auction and L.RewardAuction or L.RewardVendor))
         return best
     end

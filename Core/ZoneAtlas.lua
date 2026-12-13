@@ -37,6 +37,15 @@ function Atlas.QuestieSource(questAPI)
                 return questAPI and questAPI.IsQuestFlaggedCompleted and questAPI.IsQuestFlaggedCompleted(id) == true
             end,
             npc = function(id, name) return questDB.QueryNPCSingle and questDB.QueryNPCSingle(id, name) end,
+            object = function(id, name) return questDB.QueryObjectSingle and questDB.QueryObjectSingle(id, name) end,
+            -- Questie's townsfolk lists ("Innkeeper", "Flight Master", "Mailbox", "Class Trainer", ...): NPC or object ids.
+            townsfolk = function(key)
+                local found, module = pcall(QuestieLoader.ImportModule, QuestieLoader, "Townsfolk")
+                local list = found and type(module) == "table" and type(module.townsfolk) == "table" and module.townsfolk[key]
+                if type(list) == "table" then return list end
+                local db = type(Questie) == "table" and Questie.db and Questie.db.char
+                return db and type(db.townsfolk) == "table" and db.townsfolk[key] or nil
+            end,
             item = function(id, name) return questDB.QueryItemSingle and questDB.QueryItemSingle(id, name) end,
             -- Area ID of a zone by Questie's fixed English key (ZoneDB.zoneIDs.TANARIS = 440).
             zoneKey = function(key)

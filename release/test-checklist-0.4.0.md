@@ -299,3 +299,15 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] Guide: steps and the ghost guide's quests are clickable and lead there; "Use guide" and "Remove guide" buttons.
 - [ ] "Copy as text" on every page gives the plain text; journal, city visit, level changes and the other reports also open as pages.
 - [ ] World map FQN button menu: Forecast and Attunements entries.
+
+## Companion: where is, class and dungeon quests, safety, story
+
+- [ ] Quest reward window: the FQN pick has a round border on its icon and a small "FQN: upgrade" / "FQN: most value" tag, nothing stretched over the window; plate is not suggested to a warrior below 40, leather not to a mage.
+- [ ] /fqn nearest inn (mail, flight, repair, bank, ...) sets the arrow to the nearest one of your faction; without a word the "Where is" page opens.
+- [ ] Goals: "Class" lists class quests in the log and those you can take (click: arrow to the giver); "Dungeons" shows dungeons with quests, pick-ups, entrance and "post to group".
+- [ ] Flight master with full bags, worn gear or hearthstone on cooldown: one "Before you fly" hint.
+- [ ] Careful mode (off by default): escape way at half health, a warning on elite and much higher targets and once for elite/group quests.
+- [ ] Target where you died before: the navigator says so.
+- [ ] Voice navigation on: "Quest done" is spoken once when a quest becomes ready.
+- [ ] Progress: "Today" first, every row opens its page. Story: Journal, Chapters (a card after leaving a zone), Records, Characters, Guild race (off by default; nothing sent until switched on).
+- [ ] Hub: ">" goes forward again after "<"; /fqn tools after /reload opens the page you had open last; 8 tabs fit.

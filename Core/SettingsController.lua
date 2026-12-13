@@ -55,7 +55,7 @@ function addon.SettingsController.Register(context)
         hintBudget = "general", questBundles = "advice", returnPlanner = "advice", departureSupplies = "hints", bagForecast = "hints",
         groupNeed = "group", navigatorWheel = "window", hoverDetails = "window", progressRing = "way", newsTour = "general", levelPace = "advice", nextStep = "advice", lookahead = "advice", groupMatch = "group", followLeader = "group",
         smartKeyQuests = "way", focusMode = "window",
-        safetyNet = "advice", ghostGuide = "advice", deathRecap = "advice", classCheck = "advice", mailHint = "advice", autoSellGrey = "advice", autoRepair = "advice", rewardValue = "advice", questSummary = "advice", streamerBar = "window", brokerFeed = "window", endgame = "advice", wayCommand = "way", tomtomBridge = "way",
+        safetyNet = "advice", carefulMode = "advice", preflight = "hints", chapters = "hints", records = "hints", guildRace = "group", ghostGuide = "advice", deathRecap = "advice", classCheck = "advice", mailHint = "advice", autoSellGrey = "advice", autoRepair = "advice", rewardValue = "advice", questSummary = "advice", streamerBar = "window", brokerFeed = "window", endgame = "advice", wayCommand = "way", tomtomBridge = "way",
         splits = "advice", levelCard = "advice", levelPhoto = "advice", safeLevels = "advice", learnPaths = "way", ghostPath = "way", breakHint = "advice", mountPlan = "advice", dailyTip = "advice",
     }
     addon.SettingsController.CATEGORY = CATEGORY
@@ -392,6 +392,11 @@ function addon.SettingsController.Register(context)
         {"mountPlan", "FOREVERQUESTNAVIGATOR_MOUNT_PLAN", "MountPlanSetting", "MountPlanSettingHelp", true},
         {"dailyTip", "FOREVERQUESTNAVIGATOR_DAILY_TIP", "DailyTip", "DailyTipHelp", true},
         {"safetyNet", "FOREVERQUESTNAVIGATOR_SAFETY_NET", "SafetyNet", "SafetyNetHelp", true},
+        {"carefulMode", "FOREVERQUESTNAVIGATOR_CAREFUL_MODE", "CarefulMode", "CarefulModeHelp", false},
+        {"preflight", "FOREVERQUESTNAVIGATOR_PREFLIGHT", "PreflightSetting", "PreflightSettingHelp", true},
+        {"chapters", "FOREVERQUESTNAVIGATOR_CHAPTERS", "ChaptersSetting", "ChaptersSettingHelp", true},
+        {"records", "FOREVERQUESTNAVIGATOR_RECORDS", "RecordsSetting", "RecordsSettingHelp", true},
+        {"guildRace", "FOREVERQUESTNAVIGATOR_GUILD_RACE", "GuildRaceSetting", "GuildRaceSettingHelp", false},
         {"ghostGuide", "FOREVERQUESTNAVIGATOR_GHOST_GUIDE", "GhostGuide", "GhostGuideHelp", true},
         {"deathRecap", "FOREVERQUESTNAVIGATOR_DEATH_RECAP", "DeathRecap", "DeathRecapHelp", true},
         {"classCheck", "FOREVERQUESTNAVIGATOR_CLASS_CHECK", "ClassCheck", "ClassCheckHelp", true},

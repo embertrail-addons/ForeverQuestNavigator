@@ -1,6 +1,6 @@
 local _, addon = ...
 local L = addon.L
-local Hub = {actions = {}, history = {}, pages = {}, groups = {}}
+local Hub = {actions = {}, history = {}, forward = {}, pages = {}, groups = {}}
 addon.UI.ToolHub = Hub
 
 local function Demo() return addon.DemoMode and addon.DemoMode.IsActive() end
@@ -16,6 +16,7 @@ local BOTTOM_NAV = 76
 local ICONS = {next = "Interface\\Icons\\INV_Misc_Spyglass_03", atlas = "Interface\\Icons\\INV_Misc_Map_01",
     route = "Interface\\Icons\\Ability_Rogue_Sprint", history = "Interface\\Icons\\INV_Misc_PocketWatch_01",
     journey = "Interface\\Icons\\Ability_Hunter_Pathfinding", goals = "Interface\\Icons\\INV_Misc_Key_14",
+    story = "Interface\\Icons\\INV_Misc_Book_09",
     settings = "Interface\\Icons\\INV_Misc_Gear_01", help = "Interface\\Icons\\INV_Misc_QuestionMark"}
 -- advanced pages are hidden in simple mode unless they are the page being shown.
 local function Definition(key, label, title, advanced) return {key = key, label = label, title = title, advanced = advanced} end
@@ -38,12 +39,16 @@ function Hub.Configure(actions, options)
             Definition("outing", L.HubOutingPage, L.ExcursionTitle, true), Definition("adventure", L.HubAdventure, L.AdventureTitle, true),
             Definition("detour", L.HubDetour, L.TemporaryDetour, true)}},
         -- Report pages (UI/ReportPage.lua): progress and goals.
-        {key = "journey", label = L.HubJourney, pages = {Definition("pace", L.HubPace, L.PaceTitle),
+        {key = "journey", label = L.HubJourney, pages = {Definition("today", L.HubToday, L.TodayTitle), Definition("pace", L.HubPace, L.PaceTitle),
             Definition("tonight", L.HubTonight, L.TonightTitle), Definition("splits", L.HubSplits, L.SplitsTitle),
             Definition("trend", L.HubTrend, L.TrendTitle), Definition("week", L.HubWeek, L.WeekTitle)}},
         {key = "goals", label = L.HubGoals, pages = {Definition("attune", L.HubAttune, L.AttuneTitle),
-            Definition("guide", L.HubGuide, L.GuideTitle), Definition("reputation", L.HubReputation, L.ReputationTitle),
-            Definition("alts", L.HubAlts, L.AltTitle), Definition("journal", L.HubJournal, L.HubJournal)}},
+            Definition("classquests", L.HubClassQuests, L.ClassQuestsTitle), Definition("dungeonquests", L.HubDungeons, L.DungeonsTitle),
+            Definition("find", L.HubFind, L.FindTitle), Definition("guide", L.HubGuide, L.GuideTitle),
+            Definition("reputation", L.HubReputation, L.ReputationTitle)}},
+        {key = "story", label = L.HubStory, pages = {Definition("journal", L.HubJournal, L.HubJournal),
+            Definition("chapters", L.HubChapters, L.ChaptersTitle), Definition("records", L.HubRecords, L.RecordsTitle),
+            Definition("alts", L.HubAlts, L.AltTitle), Definition("guildrace", L.HubRace, L.RaceTitle)}},
         {key = "history", label = L.HubHistory, pages = {
             Definition("session", L.HubSession, L.SessionTitle), Definition("notices", L.HubNotices, L.NoticesTitle),
             Definition("heat", L.HubHeat, L.HeatTitle), Definition("changes", L.HubAdjust, L.AdjustTitle, true)}},
@@ -195,23 +200,37 @@ local function EnsureRoot()
     root.subheading:SetPoint("TOPLEFT", 14, -36) root.subheading:SetText("Forever Quest Navigator")
     -- Title of the shown page above its content, with a hairline under it.
     root.pageTitle = addon.UI.CreateLabel(root, "GameFontNormal")
-    root.pageTitle:SetPoint("TOPLEFT", SIDEBAR + 44, -12) root.pageTitle:SetPoint("TOPRIGHT", -48, -12)
+    root.pageTitle:SetPoint("TOPLEFT", SIDEBAR + 70, -12) root.pageTitle:SetPoint("TOPRIGHT", -48, -12)
     root.pageTitle:SetJustifyH("LEFT") root.pageTitle:SetMaxLines(1)
     root.pageLine = addon.UI.Kit.Divider(root)
     root.pageLine:SetPoint("TOPLEFT", SIDEBAR + 1, -31) root.pageLine:SetPoint("TOPRIGHT", -1, -31)
     root.close = addon.UI.CreateUtilityButton(root, "×", 28, function() root:Hide() end)
     root.close:SetPoint("TOPRIGHT", -10, -10)
+    -- Back and forward like a browser: going back keeps the page for "forward".
+    local function Restore(entry)
+        Hub.restoring = true
+        if entry.frame.hubTitle == L.QuestWorkspace then Hub.Open(entry.key)
+        else Hub.Present(entry.frame, entry.key) if entry.frame.Refresh then entry.frame:Refresh() end end
+        Hub.restoring = nil
+    end
     root.back = addon.UI.CreateUtilityButton(root, "<", 24, function()
         local entry = table.remove(Hub.history)
         if entry then
-            Hub.restoring = true
-            if entry.frame.hubTitle == L.QuestWorkspace then Hub.Open(entry.key)
-            else Hub.Present(entry.frame, entry.key) if entry.frame.Refresh then entry.frame:Refresh() end end
-            Hub.restoring = nil
+            if Hub.active then Hub.forward[#Hub.forward + 1] = {frame = Hub.active, key = Hub.key} end
+            Restore(entry)
         end
     end)
     root.back:SetPoint("TOPLEFT", SIDEBAR + 12, -8) root.back:SetSize(24, 20)
     if addon.UI.BindTooltip then addon.UI.BindTooltip(root.back, function() return L.HubBack end) end
+    root.forward = addon.UI.CreateUtilityButton(root, ">", 24, function()
+        local entry = table.remove(Hub.forward)
+        if entry then
+            if Hub.active then Hub.history[#Hub.history + 1] = {frame = Hub.active, key = Hub.key} end
+            Restore(entry)
+        end
+    end)
+    root.forward:SetPoint("LEFT", root.back, "RIGHT", 2, 0) root.forward:SetSize(24, 20)
+    if addon.UI.BindTooltip then addon.UI.BindTooltip(root.forward, function() return L.HubForward end) end
     -- Search across quests, commands and settings.
     root.search = CreateFrame("EditBox", nil, root, "InputBoxTemplate")
     root.search:SetSize(SIDEBAR - 30, 20) root.search:SetPoint("TOPLEFT", 20, -56)
@@ -289,7 +308,7 @@ local function EnsureRoot()
         end
     end
     root.tabs = {}
-    for index = 1, 5 do
+    for index = 1, 8 do
         local button = addon.UI.CreateUtilityButton(root, "", 100, function() end)
         button.selection = button:CreateTexture(nil, "ARTWORK")
         button.selection:SetPoint("BOTTOMLEFT") button.selection:SetPoint("BOTTOMRIGHT") button.selection:SetHeight(2)
@@ -334,11 +353,15 @@ function Hub.Present(frame, key)
     local previous = Hub.active
     if previous and (previous ~= frame or Hub.key ~= key) and not Hub.restoring then
         Hub.history[#Hub.history + 1] = {frame = previous, key = Hub.key}
+        Hub.forward = {}
         if #Hub.history > 12 then table.remove(Hub.history, 1) end
     end
     if previous and previous ~= frame then previous:Hide() end
     Hub.active, Hub.key = frame, key
     Hub.lastPages = Hub.lastPages or {} Hub.lastPages[page.group.key] = key
+    -- Remembered over /reload: /fqn tools opens the page you had open last.
+    local remembered = Hub.options and Hub.options.settings
+    if remembered and not page.group.hidden then remembered.hubPage = key end
     frame.hubPage, frame.embedded = key, true
     -- Embedded pages hide their own heading, so they start 24 px higher, right below the tabs.
     frame:SetParent(Hub.root) frame:ClearAllPoints()
@@ -371,6 +394,7 @@ function Hub.Present(frame, key)
         end
     end
     Hub.root.back:SetEnabled(#Hub.history > 0) Hub.root.back:SetAlpha(#Hub.history > 0 and 1 or .35)
+    Hub.root.forward:SetEnabled(#Hub.forward > 0) Hub.root.forward:SetAlpha(#Hub.forward > 0 and 1 or .35)
     Hub.root.pageTitle:SetText(page.title or page.label)
     Hub.root:Show() frame:Show()
     if Hub.root.levelBar then Hub.root.levelBar:Update() end

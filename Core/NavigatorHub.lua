@@ -244,6 +244,9 @@ function addon.NavigatorHub.Install(S, F)
             trend = function() F.ShowTrend() end, week = function() F.ShowWeek() end, attune = function() F.ShowAttunements() end,
             guide = function() F.Guide("") end, reputation = function() F.ShowReputation() end, alts = function() F.ShowCharacters() end,
             journal = function() F.ShowJournal() end,
+            today = function() F.ShowToday() end, find = function() F.ShowFind() end, classquests = function() F.ShowClassQuests() end,
+            dungeonquests = function() F.ShowDungeonQuests() end, chapters = function() F.ShowChapters() end, records = function() F.ShowRecords() end,
+            guildrace = function() F.ShowGuildRace() end,
             access = F.ShowAccessManager, detour = function() addon.OpenDetourTools() end,
             session = F.ShowSession, history = function() addon.ShowUndoHistory(addon.Undo) end,
             changes = function()

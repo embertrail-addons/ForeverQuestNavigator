@@ -55,7 +55,7 @@ function Defaults.Normalize(settings, limits, isNew)
         "hintBudget", "questBundles", "returnPlanner", "departureSupplies", "bagForecast", "groupNeed", "navigatorWheel",
         "hoverDetails", "progressRing", "newsTour", "levelPace", "nextStep",
         "lookahead", "groupMatch", "followLeader", "smartKeyQuests", "splits", "levelCard", "safeLevels", "learnPaths",
-        "ghostPath", "breakHint", "mountPlan", "dailyTip", "safetyNet", "ghostGuide", "deathRecap", "classCheck", "mailHint", "rewardValue", "questSummary", "brokerFeed", "endgame", "wayCommand"}) do
+        "ghostPath", "breakHint", "mountPlan", "dailyTip", "safetyNet", "preflight", "chapters", "records", "ghostGuide", "deathRecap", "classCheck", "mailHint", "rewardValue", "questSummary", "brokerFeed", "endgame", "wayCommand"}) do
         settings[key] = On(settings[key])
     end
     for _, key in ipairs({"areaOverviewExpanded", "allowTrackerResize", "lockTrackerPosition",

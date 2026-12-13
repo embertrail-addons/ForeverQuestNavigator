@@ -99,15 +99,20 @@ end
 
 ---------------------------------------------------------------------------------------
 -- Safety: escape way, adds and runners.
-local Safety = {LOW = .35, CRITICAL = .25, ADDS = 2, RUNNER = .25}
+local Safety = {LOW = .35, CRITICAL = .25, ADDS = 2, RUNNER = .25,
+    -- Careful mode (setting): earlier warnings, the escape way at half health.
+    CAREFUL = {LOW = .5, CRITICAL = .4, ADDS = 1}}
 addon.SafetyNet = Safety
 
--- input = {health (0..1), attackers, inCombat}. Returns "escape", "adds" or nil.
+-- Thresholds for the mode: {LOW, CRITICAL, ADDS}.
+function Safety.Limits(careful) return careful and Safety.CAREFUL or Safety end
+-- input = {health (0..1), attackers, inCombat, careful}. Returns "escape", "adds" or nil.
 function Safety.Check(input)
     if not input.inCombat or not Number(input.health) then return nil end
+    local limits = Safety.Limits(input.careful)
     local attackers = input.attackers or 0
-    if input.health <= Safety.LOW and attackers >= Safety.ADDS then return "escape" end
-    if attackers > Safety.ADDS then return "adds" end
+    if input.health <= limits.LOW and attackers >= math.max(1, limits.ADDS) and (attackers >= 2 or input.careful) then return "escape" end
+    if attackers > limits.ADDS then return "adds" end
     return nil
 end
 -- A humanoid target at low health tends to flee and bring friends.

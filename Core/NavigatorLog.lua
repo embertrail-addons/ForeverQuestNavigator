@@ -112,10 +112,10 @@ function addon.NavigatorLog.Install(S, F)
         local api = {info = GetItemInfo or (C_Item and C_Item.GetItemInfo),
             stats = GetItemStats or (C_Item and C_Item.GetItemStats), equipped = GetInventoryItemLink}
         local _, class = UnitClass("player")
-        local best = addon.RewardComparison.Pick(choices, api, class)
+        local best = addon.RewardComparison.Pick(choices, api, class, addon.Client.Level())
         -- No upgrade: the most valuable choice (Core/NavigatorToolkit.lua).
         if not best then return F.RewardValueHint and F.RewardValueHint(choices) or nil end
-        if F.RewardGlow then F.RewardGlow(best.index) end
+        if F.RewardGlow then F.RewardGlow(best.index, "upgrade") end
         local values = {}
         for _, delta in ipairs(best.deltas) do values[#values + 1] = ("%+d %s"):format(delta.value, _G[delta.key] or delta.key) end
         addon.Hint("upgradeHint", L.UpgradePick:format(best.name or "?", table.concat(values, ", ")))
