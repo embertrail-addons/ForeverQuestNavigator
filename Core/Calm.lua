@@ -169,13 +169,13 @@ end
 
 ---------------------------------------------------------------------------------------------
 -- News tour: a few cards on the first start of a version, each with "Try it" and "Turn off".
-local Tour = {VERSION = "0.10.0", CARDS = {
-    {key = "pages", page = "today"},
-    {key = "nearest", page = "find"},
-    {key = "safety", setting = "safetyNet"},
-    {key = "reward", setting = "rewardValue"},
-    {key = "guide", setting = "ghostGuide", page = "guide"},
-    {key = "story", setting = "chapters", page = "chapters"},
+local Tour = {VERSION = "0.11.0", CARDS = {
+    {key = "items", setting = "questStartItems"},
+    {key = "gathering", setting = "gathering", page = "gathering"},
+    {key = "runs", setting = "dungeonRuns", page = "dungeonruns"},
+    {key = "gold", setting = "goldRate", page = "today"},
+    {key = "reputation", page = "reputation"},
+    {key = "vendors", page = "find"},
 }}
 addon.NewsTour = Tour
 -- Only after the introduction (which comes first for new players) and once per version.
