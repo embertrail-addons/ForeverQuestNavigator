@@ -115,6 +115,7 @@ read_globals = {
     "GetItemInfo",
     "GetItemInfoInstant",
     "GetFactionInfoByID",
+    "GetWatchedFactionInfo",
     "GetXPExhaustion",
     "ChatFrame_OpenChat",
     "GetBindingKey",

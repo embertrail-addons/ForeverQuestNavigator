@@ -191,7 +191,7 @@ function addon.RepQuests(zones, rewards, limit)
                     if Number(faction) and Number(value) and value > 0 then
                         local entry = byFaction[faction]
                         if not entry then entry = {id = faction, value = 0, quests = {}} byFaction[faction] = entry list[#list + 1] = entry end
-                        entry.value = entry.value + value
+                        entry.value, entry.count = entry.value + value, (entry.count or 0) + 1
                         entry.quests[#entry.quests + 1] = {id = quest.id, title = quest.title, level = quest.level, zone = zone.name, value = value}
                     end
                 end
@@ -204,4 +204,113 @@ function addon.RepQuests(zones, rewards, limit)
     end
     table.sort(list, function(a, b) if a.value ~= b.value then return a.value > b.value end return a.id < b.id end)
     return list
+end
+
+-- Faction names when the client does not know a faction (not met yet, or no GetFactionInfoByID):
+-- English and German; other languages use the English name.
+addon.FactionNames = {
+    [21] = {"Booty Bay", "Beutebucht"}, [47] = {"Ironforge", "Eisenschmiede"}, [54] = {"Gnomeregan Exiles", "Gnomeregangnome"},
+    [59] = {"Thorium Brotherhood", "Thoriumbruderschaft"}, [67] = {"Horde", "Horde"}, [68] = {"Undercity", "Unterstadt"},
+    [69] = {"Darnassus", "Darnassus"}, [72] = {"Stormwind", "Sturmwind"}, [76] = {"Orgrimmar", "Orgrimmar"},
+    [81] = {"Thunder Bluff", "Donnerfels"}, [87] = {"Bloodsail Buccaneers", "Blutsegelbukaniere"}, [92] = {"Gelkis Clan Centaur", "Gelkisklan"},
+    [93] = {"Magram Clan Centaur", "Magramklan"}, [169] = {"Steamwheedle Cartel", "Dampfdruckkartell"}, [270] = {"Zandalar Tribe", "Stamm der Zandalar"},
+    [349] = {"Ravenholdt", "Rabenholdt"}, [369] = {"Gadgetzan", "Gadgetzan"}, [469] = {"Alliance", "Allianz"}, [470] = {"Ratchet", "Ratschet"},
+    [471] = {"Wildhammer Clan", "Wildhammerklan"}, [509] = {"The League of Arathor", "Der Bund von Arathor"}, [510] = {"The Defilers", "Die Entweihten"},
+    [529] = {"Argent Dawn", "Argentumdämmerung"}, [530] = {"Darkspear Trolls", "Dunkelspeertrolle"}, [576] = {"Timbermaw Hold", "Holzschlundfeste"},
+    [577] = {"Everlook", "Ewige Warte"}, [589] = {"Wintersaber Trainers", "Wintersäblerausbilder"}, [609] = {"Cenarion Circle", "Zirkel des Cenarius"},
+    [729] = {"Frostwolf Clan", "Frostwolfklan"}, [730] = {"Stormpike Guard", "Sturmlanzengarde"}, [749] = {"Hydraxian Waterlords", "Hydraxianer"},
+    [809] = {"Shen'dralar", "Shen'dralar"}, [889] = {"Warsong Outriders", "Vorhut des Kriegshymnenklans"}, [890] = {"Silverwing Sentinels", "Silberschwingen"},
+    [909] = {"Darkmoon Faire", "Dunkelmond-Jahrmarkt"}, [910] = {"Brood of Nozdormu", "Brut Nozdormus"},
+}
+function addon.FactionNames.Get(id, locale)
+    local names = addon.FactionNames[id]
+    if type(names) ~= "table" then return nil end
+    return locale == "deDE" and names[2] or names[1]
+end
+
+-- Reputation plan per faction: where you stand, what the quests in your log and the quests you
+-- can take bring, and which rank that reaches. Ranks 1..8 (hated .. exalted) with the classic
+-- borders; standing(id) = {name, rank, value (absolute), watched} or nil (not met: neutral).
+local BORDERS = {-42000, -6000, -3000, 0, 3000, 9000, 21000, 42000, 43000}
+addon.RepPlan = {BORDERS = BORDERS}
+function addon.RepPlan.Rank(value)
+    for rank = 8, 1, -1 do if value >= BORDERS[rank] then return rank end end
+    return 1
+end
+function addon.RepPlan.Build(quests, rewards, open, standing)
+    local byFaction, list = {}, {}
+    local function Entry(id)
+        local entry = byFaction[id]
+        if entry then return entry end
+        local known = standing(id)
+        local value = known and Number(known.value) and known.value or 0
+        local rank = known and Number(known.rank) and known.rank or addon.RepPlan.Rank(value)
+        entry = {id = id, ids = {id}, name = known and known.name, rank = rank, value = value, unmet = known == nil,
+            watched = known and known.watched == true, logGain = 0, logQuests = {}, openGain = 0, openCount = 0, openQuests = {}}
+        byFaction[id] = entry
+        list[#list + 1] = entry
+        return entry
+    end
+    for _, quest in ipairs(quests or {}) do
+        local ok, gains = pcall(rewards, quest.id)
+        for _, reward in ipairs(ok and type(gains) == "table" and gains or {}) do
+            local faction, value = type(reward) == "table" and reward[1], type(reward) == "table" and reward[2]
+            if Number(faction) and Number(value) and value > 0 then
+                local entry = Entry(faction)
+                entry.logGain = entry.logGain + value
+                entry.logQuests[#entry.logQuests + 1] = {id = quest.id, title = quest.title, value = value, ready = quest.readyToTurnIn == true}
+            end
+        end
+    end
+    for _, faction in ipairs(open or {}) do
+        if Number(faction.id) then
+            local entry = Entry(faction.id)
+            entry.openGain, entry.openCount = faction.value or 0, faction.count or #(faction.quests or {})
+            entry.openQuests = faction.quests or {}
+        end
+    end
+    -- Factions with exactly the same quests (the goblin towns and their cartel) become one entry.
+    local merged, seen = {}, {}
+    local function Key(entry)
+        local ids = {}
+        for _, quest in ipairs(entry.logQuests) do ids[#ids + 1] = "l" .. quest.id .. ":" .. quest.value end
+        for _, quest in ipairs(entry.openQuests) do ids[#ids + 1] = "o" .. quest.id .. ":" .. quest.value end
+        table.sort(ids)
+        return entry.rank .. "|" .. math.floor(entry.value / 100) .. "|" .. entry.openGain .. "|" .. table.concat(ids, ",")
+    end
+    for _, entry in ipairs(list) do
+        local key = Key(entry)
+        local first = seen[key]
+        if first then
+            first.ids[#first.ids + 1] = entry.id
+            first.others = first.others or {}
+            first.others[#first.others + 1] = entry
+            first.watched = first.watched or entry.watched
+        else
+            seen[key] = entry
+            merged[#merged + 1] = entry
+        end
+    end
+    local result, exalted = {}, {}
+    for _, entry in ipairs(merged) do
+        if entry.rank >= 8 then exalted[#exalted + 1] = entry
+        else
+            entry.floor, entry.ceiling = BORDERS[entry.rank], BORDERS[entry.rank + 1]
+            entry.current, entry.size = entry.value - entry.floor, entry.ceiling - entry.floor
+            entry.toNext = entry.ceiling - entry.value
+            entry.afterLog = entry.value + entry.logGain
+            entry.afterAll = entry.afterLog + entry.openGain
+            entry.reachLog, entry.reachAll = addon.RepPlan.Rank(entry.afterLog), addon.RepPlan.Rank(entry.afterAll)
+            result[#result + 1] = entry
+        end
+    end
+    table.sort(result, function(a, b)
+        if a.watched ~= b.watched then return a.watched end
+        local aUp, bUp = a.reachLog > a.rank, b.reachLog > b.rank
+        if aUp ~= bUp then return aUp end
+        if a.logGain ~= b.logGain then return a.logGain > b.logGain end
+        if a.openGain ~= b.openGain then return a.openGain > b.openGain end
+        return a.id < b.id
+    end)
+    return result, exalted
 end

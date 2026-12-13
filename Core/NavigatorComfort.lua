@@ -84,7 +84,41 @@ function addon.NavigatorComfort.Install(S, F)
         local ok, rewards = pcall(function() return source and source.field(questID, "reputationReward") end)
         return ok and type(rewards) == "table" and rewards or nil
     end
-    local function FactionName(id) return addon.Client.Text(GetFactionInfoByID, id) end
+    -- What the client knows about the factions: by ID (GetFactionInfoByID) or from the visible
+    -- reputation list (collapsed headers hide their children; then the built-in names help).
+    local function FactionList()
+        local byID, byName = {}, {}
+        if not (GetNumFactions and GetFactionInfo) then return byID, byName end
+        local watchedName = GetWatchedFactionInfo and addon.Client.Text(GetWatchedFactionInfo)
+        for index = 1, GetNumFactions() or 0 do
+            local ok, name, _, rank, _, _, value, _, _, header, _, hasRep, _, _, factionID = pcall(GetFactionInfo, index)
+            if ok and type(name) == "string" and (not header or hasRep) and type(value) == "number" then
+                local info = {name = name, rank = rank, value = value, watched = name == watchedName}
+                byName[name] = info
+                if type(factionID) == "number" then byID[factionID] = info end
+            end
+        end
+        return byID, byName
+    end
+    local function Standing(id, byID, byName)
+        if GetFactionInfoByID then
+            local ok, name, _, rank, _, _, value = pcall(GetFactionInfoByID, id)
+            if ok and type(name) == "string" and type(value) == "number" and type(rank) == "number" then
+                local watchedName = GetWatchedFactionInfo and addon.Client.Text(GetWatchedFactionInfo)
+                return {name = name, rank = rank, value = value, watched = name == watchedName}
+            end
+        end
+        if byID and byID[id] then return byID[id] end
+        local fallback = addon.FactionNames.Get(id, GetLocale and GetLocale())
+        local alternative = addon.FactionNames[id] and addon.FactionNames[id][1]
+        return byName and (byName[fallback or ""] or byName[alternative or ""]) or nil
+    end
+    local function FactionName(id)
+        local known = Standing(id, FactionList())
+        return known and known.name or addon.FactionNames.Get(id, GetLocale and GetLocale()) or nil
+    end
+    local RANKS = {"Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted"}
+    local function RankName(rank) return _G["FACTION_STANDING_LABEL" .. tostring(rank)] or RANKS[rank] or tostring(rank) end
     function F.ReputationLine(questID)
         local list = Comfort.Reputation({{id = questID}}, RepRewards, FactionName)
         local parts = {}
@@ -93,27 +127,57 @@ function addon.NavigatorComfort.Install(S, F)
     end
     function F.ShowReputation()
         return addon.ShowReport("reputation", L.ReputationTitle, function()
-            local list = Comfort.Reputation(S.eligibleQuests, RepRewards, FactionName)
-            local blocks = {{kind = "text", text = L.ReputationHelp, muted = true}}
-            local top = list[1] and list[1].value or 0
-            for _, entry in ipairs(list) do
-                blocks[#blocks + 1] = {kind = "row", title = entry.name, detail = L.RepQuestCount:format(entry.quests),
-                    chip = "+" .. entry.value, chipRole = "success", fraction = top > 0 and entry.value / top or nil}
-            end
-            if #list == 0 then blocks[#blocks + 1] = {kind = "text", text = L.ReputationNone} end
-            -- Quests you can take now, per faction; a click leads to the quest giver.
-            local open = addon.RepQuests(S.atlasRunner and S.atlasRunner.zones, RepRewards, 4)
-            if #open > 0 then blocks[#blocks + 1] = {kind = "section", text = L.RepOpenTitle, count = #open} end
-            for index, faction in ipairs(open) do
-                if index > 8 then break end
-                blocks[#blocks + 1] = {kind = "text", text = L.RepOpenFaction:format(FactionName(faction.id) or tostring(faction.id), faction.value)}
-                for _, quest in ipairs(faction.quests) do
-                    local giver = F.QuestGiver and F.QuestGiver(quest.id)
-                    blocks[#blocks + 1] = {kind = "row", title = quest.title or L.QuestNumber:format(quest.id),
-                        detail = (giver and giver.name and (giver.name .. " · ") or "") .. (quest.zone or ""), chip = "+" .. quest.value, chipRole = "success",
-                        icon = "Interface\\GossipFrame\\AvailableQuestIcon", tooltip = L.AttuneGoHelp,
-                        run = function() if F.GoToQuest then F.GoToQuest(quest.id) end end}
+            local byID, byName = FactionList()
+            local open = addon.RepQuests(S.atlasRunner and S.atlasRunner.zones, RepRewards, 3)
+            local plan, exalted = addon.RepPlan.Build(S.eligibleQuests, RepRewards, open, function(id) return Standing(id, byID, byName) end)
+            local function Name(entry)
+                local names = {}
+                for index, id in ipairs(entry.ids) do
+                    local other = index == 1 and entry or entry.others[index - 1]
+                    names[index] = other.name or addon.FactionNames.Get(id, GetLocale and GetLocale()) or L.RepUnknownFaction:format(id)
                 end
+                return table.concat(names, ", ")
+            end
+            local blocks = {{kind = "text", text = L.RepPlanHelp, muted = true}}
+            local function QuestRow(quest, inLog)
+                local giver = not inLog and F.QuestGiver and F.QuestGiver(quest.id)
+                local detail = inLog and (quest.ready and L.RepInLogReady or L.RepInLog)
+                    or ((giver and giver.name and (giver.name .. " · ") or "") .. (quest.zone or ""))
+                blocks[#blocks + 1] = {kind = "row", title = quest.title or L.QuestNumber:format(quest.id), detail = detail,
+                    chip = "+" .. quest.value, chipRole = "success", tooltip = L.AttuneGoHelp,
+                    icon = inLog and (quest.ready and "Interface\\GossipFrame\\ActiveQuestIcon" or "Interface\\GossipFrame\\IncompleteQuestIcon")
+                        or "Interface\\GossipFrame\\AvailableQuestIcon",
+                    run = function() if F.GoToQuest then F.GoToQuest(quest.id) end end}
+            end
+            for index, entry in ipairs(plan) do
+                if index > 6 then
+                    blocks[#blocks + 1] = {kind = "text", text = L.RepMore:format(#plan - 6), muted = true}
+                    break
+                end
+                local nextRank = RankName(entry.rank + 1)
+                blocks[#blocks + 1] = {kind = "section", text = Name(entry)}
+                blocks[#blocks + 1] = {kind = "row", title = RankName(entry.rank) .. (entry.watched and (" · " .. L.RepWatched) or ""),
+                    detail = entry.unmet and L.RepUnmet or L.RepProgress:format(entry.current, entry.size, entry.toNext, nextRank),
+                    fraction = entry.size > 0 and entry.current / entry.size or nil, chip = entry.logGain + entry.openGain > 0
+                        and ("+" .. (entry.logGain + entry.openGain)) or nil, chipRole = "success"}
+                if entry.logGain > 0 then
+                    local reached = entry.reachLog > entry.rank
+                    blocks[#blocks + 1] = {kind = "text", text = reached and L.RepLogReach:format(entry.logGain, RankName(entry.reachLog))
+                        or L.RepLogShort:format(entry.logGain, entry.ceiling - entry.afterLog, nextRank)}
+                end
+                if entry.openGain > 0 then
+                    local reached = entry.reachAll > entry.rank
+                    blocks[#blocks + 1] = {kind = "text", text = reached and L.RepOpenReach:format(entry.openCount, entry.openGain, RankName(entry.reachAll))
+                        or L.RepOpenShort:format(entry.openCount, entry.openGain, entry.ceiling - entry.afterAll, nextRank), muted = true}
+                end
+                for _, quest in ipairs(entry.logQuests) do QuestRow(quest, true) end
+                for _, quest in ipairs(entry.openQuests) do QuestRow(quest, false) end
+            end
+            if #plan == 0 then blocks[#blocks + 1] = {kind = "text", text = L.ReputationNone} end
+            if #exalted > 0 then
+                local names = {}
+                for _, entry in ipairs(exalted) do names[#names + 1] = Name(entry) end
+                blocks[#blocks + 1] = {kind = "text", text = L.RepExaltedList:format(table.concat(names, ", ")), muted = true}
             end
             return {blocks = blocks}
         end)

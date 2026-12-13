@@ -107,6 +107,55 @@ return function(test, equal, near, mockUI, loadAddon)
         ui.CanvasMarkers.GatherSpots = nil
     end)
 
+    test("Reputation plan: standing, what the quests bring, the next rank, the goblin towns as one", function()
+        local ui = Load({GetLocale = function() return "deDE" end})
+        local Plan = ui.RepPlan
+        equal(Plan.Rank(0), 4) equal(Plan.Rank(2999), 4) equal(Plan.Rank(3000), 5) equal(Plan.Rank(-1), 3) equal(Plan.Rank(42500), 8)
+        equal(ui.FactionNames.Get(21, "deDE"), "Beutebucht") equal(ui.FactionNames.Get(21, "frFR"), "Booty Bay") equal(ui.FactionNames.Get(2827), nil)
+        local rewards = {[1] = {{76, 250}}, [2] = {{76, 150}, {81, 75}}, [3] = {{21, 150}, {369, 150}}, [4] = {{529, 500}}}
+        local standings = {[76] = {name = "Orgrimmar", rank = 4, value = 2700}, [81] = {name = "Donnerfels", rank = 5, value = 3500, watched = true},
+            [529] = {name = "Argentumdämmerung", rank = 8, value = 42100}}
+        local open = {{id = 76, value = 300, count = 2, quests = {{id = 9, value = 150}, {id = 10, value = 150}}}}
+        local plan, exalted = Plan.Build({{id = 1, readyToTurnIn = true}, {id = 2}, {id = 3}, {id = 4}}, function(id) return rewards[id] end, open,
+            function(id) return standings[id] end)
+        equal(#exalted, 1) equal(exalted[1].id, 529)
+        equal(plan[1].id, 81) -- watched first
+        local orgrimmar = plan[2]
+        equal(orgrimmar.id, 76) equal(orgrimmar.logGain, 400) equal(orgrimmar.current, 2700) equal(orgrimmar.size, 3000) equal(orgrimmar.toNext, 300)
+        equal(orgrimmar.reachLog, 5) equal(#orgrimmar.logQuests, 2) equal(orgrimmar.logQuests[1].ready, true)
+        equal(orgrimmar.openGain, 300) equal(orgrimmar.openCount, 2) equal(orgrimmar.afterAll, 3400)
+        local goblins = plan[3]
+        equal(#goblins.ids, 2) equal(goblins.unmet, true) equal(goblins.logGain, 150) equal(goblins.reachLog, 4)
+    end)
+
+    test("Reputation page: names instead of numbers, rank, verdict and clickable quests", function()
+        local ui, env = Load({GetLocale = function() return "deDE" end,
+            GetNumFactions = function() return 2 end, GetWatchedFactionInfo = function() return "Orgrimmar" end,
+            GetFactionInfo = function(index)
+                if index == 1 then return "Horde", "", 4, 0, 0, 0, false, false, true, false, false, false, false, 67 end
+                return "Orgrimmar", "", 4, 0, 3000, 2700, false, false, false, false, true, false, true, 76
+            end})
+        local L = ui.L
+        local source = {field = function(id, field) if field == "reputationReward" then return ({[1] = {{76, 400}}, [2] = {{21, 150}, {2827, 25}}})[id] end end}
+        ui.ZoneAtlas.QuestieSource = function() return source end
+        local pages, went = {}, nil
+        ui.ShowReport = function(key, _, build) pages[key] = build() return pages[key] end
+        local S = {settings = {}, insights = {}, eligibleQuests = {{id = 1, title = "Blood", readyToTurnIn = true}, {id = 2, title = "Pirates"}},
+            atlasRunner = {zones = {}}}
+        local F = {GoToQuest = function(id) went = id end, ScheduleRefresh = function() end}
+        ui.NavigatorComfort.Install(S, F)
+        local page = F.ShowReputation()
+        local text = ui.Report.Text(page)
+        assert(text:find("Orgrimmar", 1, true) and text:find("Beutebucht", 1, true) and text:find(L.RepUnknownFaction:format(2827), 1, true), text)
+        assert(not text:find("\n21", 1, true), text)
+        assert(text:find(L.RepLogReach:format(400, _G.FACTION_STANDING_LABEL5 or "Friendly"), 1, true), text)
+        assert(text:find(L.RepProgress:format(2700, 3000, 300, _G.FACTION_STANDING_LABEL5 or "Friendly"), 1, true), text)
+        for _, block in ipairs(page.blocks) do if block.title == "Blood" then block.run() end end
+        equal(went, 1)
+        equal(F.ReputationLine(1), L.ReputationQuest:format("+400 Orgrimmar"))
+        local _ = env
+    end)
+
     test("Tracker rebuild: distances alone wait, progress, XP and a new quest do not", function()
         local ui = Load()
         local quest, other = {id = 1}, {id = 2}
