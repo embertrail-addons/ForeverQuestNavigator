@@ -221,7 +221,7 @@ function addon.NavigatorPace.Install(S, F)
         end
         if not state.lineAt or now - state.lineAt >= 5 then
             state.lineAt = now
-            state.line = F.LevelPace()
+            state.line = F.LevelPace() or (F.EndgameLine and F.EndgameLine())
             local split = state.line and F.SplitShort and F.SplitShort()
             if split then state.line = state.line .. " · " .. split end
             if S.tracker and S.tracker.SetPace then S.tracker:SetPace(state.line) end
@@ -276,6 +276,7 @@ function addon.NavigatorPace.Install(S, F)
         local week = F.WeekGoalLine and F.WeekGoalLine()
         if week then lines[#lines + 1] = week end
         for _, line in ipairs(F.JourneyLines and F.JourneyLines() or {}) do lines[#lines + 1] = line end
+        for _, line in ipairs(F.ToolkitLines and F.ToolkitLines() or {}) do lines[#lines + 1] = line end
         local group = F.GroupMatchLine and F.GroupMatchLine()
         if group then lines[#lines + 1] = group end
         local decision = F.NextStepDecision(false)

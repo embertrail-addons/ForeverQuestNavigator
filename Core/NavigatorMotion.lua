@@ -144,7 +144,8 @@ function addon.NavigatorMotion.Install(S, F, shared)
         if extra then status = status and (status .. "\n" .. extra) or extra end
         for _, more in ipairs({wayNote or false, F.ChronicleStatus and F.ChronicleStatus(active, working) or false,
             F.StageStatus and F.StageStatus() or false, F.CalmStatus and F.CalmStatus() or false,
-            F.LookaheadStatus and F.LookaheadStatus(active) or false, F.JourneyStatus and F.JourneyStatus(active) or false}) do
+            F.LookaheadStatus and F.LookaheadStatus(active) or false, F.JourneyStatus and F.JourneyStatus(active) or false,
+            F.ToolkitStatus and F.ToolkitStatus() or false}) do
             if more then status = status and (status .. "\n" .. more) or more end
         end
         if F.ChronicleUpdate then F.ChronicleUpdate(active) end

@@ -50,6 +50,7 @@ assert(loadfile("tests/features_0_10.lua"))()(test, equal, near, mockUI, loadAdd
 assert(loadfile("tests/features_0_11.lua"))()(test, equal, near, mockUI, loadAddon)
 assert(loadfile("tests/features_0_12.lua"))()(test, equal, near, mockUI, loadAddon)
 assert(loadfile("tests/features_0_13.lua"))()(test, equal, near, mockUI, loadAddon)
+assert(loadfile("tests/features_0_14.lua"))()(test, equal, near, mockUI, loadAddon)
 assert(loadfile("tests/languages.lua"))()(test, equal, near, mockUI, loadAddon, noOp)
 assert(loadfile("tests/integration.lua"))()(test, equal, near, mockUI, loadAddon, noOp, mapType, addonName)
 

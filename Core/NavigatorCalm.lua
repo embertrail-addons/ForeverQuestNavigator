@@ -125,6 +125,7 @@ function addon.NavigatorCalm.Install(S, F)
         if F.PaceTick then F.PaceTick() end
         if F.LookaheadTick then F.LookaheadTick(active) end
         if F.JourneyTick then F.JourneyTick() end
+        if F.ToolkitTick then F.ToolkitTick() end
         if S.tracker and S.tracker.SetRing then
             -- Only while a quest is under way: nothing at the start, nothing once it is ready
             -- (the quest mark already says so).

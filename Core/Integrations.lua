@@ -37,7 +37,8 @@ function Integrations.Start(settings, navigator)
 end
 
 function Integrations.HasTomTom()
-    return type(TomTom) == "table" and type(TomTom.AddWaypoint) == "function"
+    -- FQN's own stand-in (setting tomtomBridge) is not TomTom.
+    return type(TomTom) == "table" and type(TomTom.AddWaypoint) == "function" and not TomTom.fqnBridge
 end
 
 -- target: {mapID, x, y} with x/y 0..1.

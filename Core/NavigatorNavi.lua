@@ -155,6 +155,7 @@ function addon.NavigatorNavi.Install(S, F)
         for index = 1, ok and type(count) == "number" and math.min(count, 100) or 0 do
             local named, name = pcall(TaxiNodeName, index)
             local button = _G["TaxiButton" .. index]
+            if named and name == fly.to.name then addon.SmartKey.taxiIndex = index end
             if named and name == fly.to.name and button then
                 local glow = S.insights.naviGlow or CreateFrame("Frame", nil, button)
                 S.insights.naviGlow = glow
@@ -168,7 +169,10 @@ function addon.NavigatorNavi.Install(S, F)
             end
         end
     end
-    function F.NaviTaxiClosed() if S.insights.naviGlow then S.insights.naviGlow:Hide() end end
+    function F.NaviTaxiClosed()
+        addon.SmartKey.taxiIndex = nil
+        if S.insights.naviGlow then S.insights.naviGlow:Hide() end
+    end
 
     -- Take-off and landing: the flight time between the two flight points is remembered.
     function F.NaviFlightChanged(flying)

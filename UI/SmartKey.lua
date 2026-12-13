@@ -35,6 +35,8 @@ end
 -- the reward), "reward" (only without a choice), "gossip" (first quest offered or ready).
 function Smart.Dialog()
     local function Shown(frame) return frame ~= nil and frame.IsShown ~= nil and frame:IsShown() == true end
+    -- Flight map open with FQN's suggested flight point: one key flies there.
+    if Shown(TaxiFrame) and Smart.taxiIndex then return "taxi" end
     if Shown(QuestFrame) then
         if Shown(QuestFrameAcceptButton) then return "accept" end
         if Shown(QuestFrameCompleteButton) and (not QuestFrameCompleteButton.IsEnabled or QuestFrameCompleteButton:IsEnabled()) then return "complete" end
@@ -52,7 +54,8 @@ function Smart.Dialog()
 end
 
 function Smart.RunDialog(kind)
-    if kind == "accept" and AcceptQuest then AcceptQuest()
+    if kind == "taxi" and TakeTaxiNode and Smart.taxiIndex then TakeTaxiNode(Smart.taxiIndex)
+    elseif kind == "accept" and AcceptQuest then AcceptQuest()
     elseif kind == "complete" and CompleteQuest then CompleteQuest()
     elseif kind == "reward" and GetQuestReward then GetQuestReward(GetNumQuestChoices and GetNumQuestChoices() == 1 and 1 or nil)
     elseif kind == "gossip" and C_GossipInfo then

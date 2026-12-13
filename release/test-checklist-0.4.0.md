@@ -269,3 +269,23 @@ Tick what you saw working in the real client. Everything starts after a full gam
 - [ ] /fqn route shows a code; on another character /fqn route <code> loads that order.
 - [ ] Journal (/fqn journal): days at the top with zone, quests, levels and deaths.
 - [ ] /fqn trend after some play this week (and last week); one tip of the day a few minutes after login.
+
+## Toolkit: guides, safety, classic gaps, comfort, level cap
+
+- [ ] Second character of the same faction, room in the log: status line "<alt> took next here: <quest>"; /fqn guide lists the next 10.
+- [ ] /fqn guide import with a Guidelime text: steps in the status line, arrow to [G] points, quest steps select the quest; /fqn guide off.
+- [ ] Without TomTom: /way 45 60 sets the arrow. With the TomTom stand-in switched on (and /reload): Questie's waypoint lands in FQN's arrow.
+- [ ] Fight with 3+ enemies: "3 enemies on you"; at low health with 2+: escape line and (under 25 %) arrow back the way you came.
+- [ ] Humanoid target under 25 %: "Target is about to flee".
+- [ ] After a death: recap with hits, damage, biggest hit and school, plus a tip.
+- [ ] After the trainer: "Old ranks on your action bars: …" for spells with an older rank on the bars.
+- [ ] Weapon skill well below the cap (after it rose once): hint once per level and a line in /fqn pace.
+- [ ] Unspent talent points: one hint per level.
+- [ ] New mail near a mailbox you used before: status line; mail with items expiring in under 3 days: hint after login.
+- [ ] Merchant (both settings on): grey items sold (max 12) and repaired, with chat lines; both off by default.
+- [ ] Reward choice without an upgrade: the most valuable one glows, hint names vendor or auction price (Auctionator).
+- [ ] Quest giver window: one line under it with XP, minutes at your pace, level warning and objective.
+- [ ] Flight map with a suggested flight point: the next action key flies there.
+- [ ] Streamer bar (off by default): movable, shows level time/best, quest and XP/h.
+- [ ] With Titan Panel/ElvUI/Bazooka: a FQN entry with the forecast; click opens /fqn pace.
+- [ ] Level 60: progress line shows gold per hour (and top reputation); from 55 /fqn pace names the next attunement step; /fqn attune lists all.

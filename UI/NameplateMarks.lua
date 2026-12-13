@@ -144,6 +144,17 @@ function Marks.OtherPlayers()
     return count
 end
 
+-- Hostile units on nameplates that target you (for the adds warning and the escape way).
+function Marks.Attackers()
+    local count = 0
+    for unit in pairs(units) do
+        if Client.Flag(UnitCanAttack, "player", unit) == true and Alive(unit) and Client.Flag(UnitIsUnit, unit .. "target", "player") == true then
+            count = count + 1
+        end
+    end
+    return count
+end
+
 function Marks.LootCount()
     return addon.LootReminder.Count(loot, lootNames, Now())
 end
