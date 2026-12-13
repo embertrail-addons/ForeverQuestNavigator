@@ -107,6 +107,36 @@ return function(test, equal, near, mockUI, loadAddon)
         ui.CanvasMarkers.GatherSpots = nil
     end)
 
+    test("Navigator on arrival: the ring stays, no gap on the left without it, four status lines", function()
+        local ui = Load()
+        local navigation = ui.CreateNavigationDisplay({opacityPercent = 80})
+        navigation:Show() navigation:SetQuestState(nil)
+        navigation.goal:SetText("Wild owlbeast slain: 18/20")
+        navigation.distance:SetText("Arrived")
+        -- Walking: arrow shown, text after the arrow.
+        navigation.arrow:SetDirection(1, 0)
+        navigation:SetStatus("Line")
+        equal(navigation.arrow:IsShown(), true) equal(navigation.status.points.TOPLEFT[2], 47)
+        -- Arrived while working the camp: the ring keeps its place.
+        navigation.arrow:SetRing(.9)
+        navigation.arrow:SetDirection(nil)
+        navigation:SetStatus("In the quest spawn area\nAbout 1 min left\nChapter 2/3\nOne more")
+        equal(navigation.arrow:IsShown(), true) equal(navigation.status.points.TOPLEFT[2], 47)
+        -- Without a ring: no empty space on the left.
+        navigation.arrow:SetRing(nil)
+        navigation:SetStatus("In the quest spawn area")
+        equal(navigation.arrow:IsShown(), false) equal(navigation.status.points.TOPLEFT[2], 10)
+        equal(navigation.goal.points.TOPLEFT[2], 10)
+        -- Pointing again: the needle and the indent come back.
+        navigation.arrow:SetDirection(0, 1)
+        navigation:SetStatus("x")
+        equal(navigation.arrow:IsShown(), true) equal(navigation.status.points.TOPLEFT[2], 47)
+        -- The height is measured again in the next frame.
+        equal(navigation.remeasure, true)
+        navigation.scripts.OnUpdate(navigation, .01)
+        equal(navigation.remeasure, nil)
+    end)
+
     test("Discovery wiring: start items, merchant, failed quests, gathering, runs, gold and pages", function()
         local inside, ghost, money = nil, false, 1000
         local spells = {[2366] = "Herb Gathering", [2368] = "Herb Gathering", [2575] = "Mining", [133] = "Fireball"}

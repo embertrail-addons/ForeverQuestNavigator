@@ -57,9 +57,14 @@ function addon.CreateDirectionArrow(parent, size)
         if right == lastRight and forward == lastForward then return end
         lastRight, lastForward = right, forward
         if not right then
-            self:Hide()
+            -- No direction (arrived, working the camp): the needle goes, the progress ring stays.
+            self.pointing = false
+            for _, line in ipairs(lines) do line:Hide() end
+            self:SetShown(self.ringLit == true)
             return
         end
+        self.pointing = true
+        for _, line in ipairs(lines) do line:Show() end
         local scale = size / 20
         local bold = style == "bold"
         local tipX, tipY = (bold and 9 or 8) * scale * right, (bold and 9 or 8) * scale * forward
@@ -121,7 +126,13 @@ function addon.CreateDirectionArrow(parent, size)
         local key = lit and (lit .. ":" .. tostring(role)) or nil
         if key == ringKey then return end
         ringKey = key
-        if not lit then for _, dot in ipairs(dots or {}) do dot:Hide() end return end
+        self.ringLit = lit ~= nil
+        if not lit then
+            for _, dot in ipairs(dots or {}) do dot:Hide() end
+            if not self.pointing then self:Hide() end
+            return
+        end
+        if not self.pointing then self:Show() end
         if not dots then
             dots = {}
             local radius, dotSize = size / 2 + 2, math.max(2, math.floor(size / 14))
@@ -247,7 +258,7 @@ function addon.CreateNavigationDisplay(settings)
     navigation.status:SetPoint("TOPLEFT", 47, -43)
     navigation.status:SetPoint("TOPRIGHT", -9, -43)
     navigation.status:SetJustifyH("LEFT")
-    navigation.status:SetMaxLines(2)
+    navigation.status:SetMaxLines(4)
     navigation.status:Hide()
     navigation.notice = addon.UI.CreateLabel(navigation, "GameFontNormalSmall")
     navigation.notice:SetJustifyH("LEFT")
@@ -262,7 +273,10 @@ function addon.CreateNavigationDisplay(settings)
         self.state:SetText(special and addon.QuestState.Read(quest, false, manual) or "")
         self.state:SetShown(special == true)
     end
-    function navigation:UpdateLayout()
+    function navigation:UpdateLayout(remeasure)
+        -- Text sizes are only right once the game has laid out the new anchors: measure again
+        -- in the next frame (otherwise an old two-line height leaves a gap under the goal).
+        if not remeasure then self.remeasure = true end
         if self.noticeDeadline and GetTime and GetTime() >= self.noticeDeadline then
             self.noticeDeadline, self.noticeSeconds = nil, nil
             self.notice:Hide()
@@ -274,26 +288,28 @@ function addon.CreateNavigationDisplay(settings)
         local compact = settings.compactBar == true or edge
         self.arrow:SetScale(compact and .65 or 1)
         self:SetWidth(edge and 380 or compact and 220 or 260)
-        local left = compact and 32 or 47
+        -- Without arrow and ring the text starts at the left edge instead of leaving a gap.
+        local left = not self.arrow:IsShown() and 10 or compact and 32 or 47
         self.title:SetShown(self.expanded == true)
         local hasGoal = self.goal:GetText() and self.goal:GetText() ~= ""
         -- Keep a useful action even for quests without an objective counter.
         local primary = hasGoal and self.goal or self.title
         if not hasGoal then self.title:Show() end
         primary:ClearAllPoints()
+        self.state:ClearAllPoints() self.state:SetPoint("TOPLEFT", left - 2, -7)
         primary:SetPoint("TOPLEFT", self.state:IsShown() and left + 14 or left, -6)
         primary:SetPoint("TOPRIGHT", -math.max(52, (self.distance:GetStringWidth() or 0) + 20), -6)
         self.distance:ClearAllPoints()
         self.distance:SetPoint("TOPRIGHT", -9, -6)
         if hasGoal and self.expanded then
             self.title:ClearAllPoints()
-            self.title:SetPoint("TOPLEFT", 47, -26)
+            self.title:SetPoint("TOPLEFT", left, -26)
             self.title:SetPoint("TOPRIGHT", -9, -26)
         end
         local bottom = math.max(26, 10 + math.max(primary:GetStringHeight(), self.distance:GetStringHeight() + (self.progress and 5 or 0)))
         if hasGoal and self.expanded then bottom = math.max(bottom, 30 + self.title:GetStringHeight()) end
         self.status:ClearAllPoints()
-        self.status:SetPoint("TOPLEFT", 47, -bottom)
+        self.status:SetPoint("TOPLEFT", left, -bottom)
         self.status:SetPoint("TOPRIGHT", -9, -bottom)
         local height = math.max(44, bottom + 6)
         if compact then
@@ -304,7 +320,7 @@ function addon.CreateNavigationDisplay(settings)
         if self.status:IsShown() then height = bottom + self.status:GetStringHeight() + 6 end
         if self.notice:IsShown() then
             self.notice:ClearAllPoints()
-            self.notice:SetPoint("TOPLEFT", 47, -height)
+            self.notice:SetPoint("TOPLEFT", left, -height)
             self.notice:SetPoint("TOPRIGHT", -9, -height)
             height = height + self.notice:GetStringHeight() + 7
         end
@@ -319,6 +335,7 @@ function addon.CreateNavigationDisplay(settings)
         self:UpdateLayout()
     end
     navigation:SetScript("OnUpdate", function(self, elapsed)
+        if self.remeasure then self.remeasure = nil self:UpdateLayout(true) end
         if not self.noticeSeconds then return end
         self.noticeSeconds = self.noticeSeconds - elapsed
         if self.noticeSeconds <= 0 then
